@@ -2,6 +2,7 @@ import { loadAll } from "./data.js";
 import * as storage from "./storage.js";
 import * as ar from "./ar.js";
 import { applyDetectedMove, isMoveForCurrentPlayer, isDiceMatch } from "./flow.js";
+import { createArScene, isWebGLAvailable, prefersReducedMotion } from "./ar-scene.js";
 import {
   PHASE, createGame, canRoll, rollDice,
   resolveQuiz, resolveCard, resolveStation, useHint, attachBoard, rankPlayers,
@@ -13,6 +14,73 @@ let detecting = false;
 let detectGen = 0;
 let lastDetection = null;
 let lastCvText = "";
+let arScene = null;
+let lastCorners = null;
+let rafStarted = false;
+
+function cameraBox() {
+  const wrap = document.querySelector(".cam-wrap");
+  const box = wrap?.getBoundingClientRect();
+  return { width: box?.width || 320, height: box?.height || 180 };
+}
+
+function ensureArScene() {
+  if (arScene) return;
+  if (!isWebGLAvailable()) {
+    setCvStatus("WebGL 不可用：已停用 3D 疊合，棋盤操作不受影響。");
+    return;
+  }
+  const { width, height } = cameraBox();
+  try {
+    arScene = createArScene($("ar-canvas"), { width, height, reducedMotion: prefersReducedMotion() });
+  } catch (e) {
+    setCvStatus(`3D 疊合初始化失敗（${e.message}），可繼續用手動選格。`);
+  }
+  if (arScene && !rafStarted) {
+    rafStarted = true;
+    requestAnimationFrame(animateAr);
+  }
+}
+
+function updateAr(result) {
+  if (!result?.corners || result.corners.length < 4) return;
+  lastCorners = result.corners;
+  try {
+    ensureArScene();
+    if (!arScene) return;
+    const video = $("cam");
+    const box = cameraBox();
+    arScene.update(lastCorners, result.tiles ?? [], ctx.vision, {
+      srcWidth: video.videoWidth || ctx.board.tiles.length * 50,
+      srcHeight: video.videoHeight || ctx.board.tiles.length * 50,
+      width: box.width,
+      height: box.height,
+    });
+  } catch (e) {
+    setCvStatus(`3D 疊合失敗（${e.message}），可繼續用手動選格。`);
+  }
+}
+
+function clearAr() {
+  lastCorners = null;
+  arScene?.update([], [], ctx.vision);
+}
+
+// 狀態變更後讓 3D 標記跟著棋子走（使用核心狀態的位置）。
+function updateArFromState() {
+  if (!arScene || !lastCorners) return;
+  updateAr({
+    corners: lastCorners,
+    tiles: state.players.map((p, i) => ({ id: ctx.vision.playerIds[i], tile: p.position })),
+  });
+}
+
+function animateAr() {
+  if (!arScene) { rafStarted = false; return; } // 無 AR 時不空轉
+  arScene.setReducedMotion(prefersReducedMotion());
+  arScene.render();
+  requestAnimationFrame(animateAr);
+}
 // 開發用測試接縫：?fakeCv=1 以固定辨識結果驗證整合流程，不必載入 11MB  OpenCV.js。
 const fakeCv = new URLSearchParams(location.search).get("fakeCv") === "1";
 
@@ -141,6 +209,7 @@ function startDetection() {
           const p = state.players[state.turnIndex];
           result = {
             tiles: [{ id: ctx.vision.playerIds[state.turnIndex], tile: (p.position + state.dice) % ctx.board.tiles.length }],
+            corners: ctx.vision.cornerReference,
             stable: true,
           };
         } else {
@@ -150,7 +219,10 @@ function startDetection() {
             : null;
         }
         if (result?.tiles?.length) {
-          if (result.stable) lastDetection = result.tiles;
+          if (result.stable) {
+            lastDetection = result.tiles;
+            updateAr(result);
+          }
           const move = result.tiles.find((t) =>
             isMoveForCurrentPlayer(state, t.id, t.tile, ctx.vision)
           );
@@ -183,6 +255,7 @@ function advanceFlow(s) {
   state = attachBoard(s, ctx.board);
   storage.save(state);
   render();
+  updateArFromState();
   if (state.phase === PHASE.QUIZ) openQuiz();
   else if (state.phase === PHASE.CARD) openCard();
   else if (state.phase === PHASE.STATION) openStation();
@@ -402,6 +475,7 @@ async function toggleAr() {
   if (ar.isRunning()) {
     ar.stop($("cam"));
     stopDetection();
+    clearAr();
     ar.releaseDetection();
     panel.hidden = true;
     btn.textContent = "啟動辨識";
@@ -439,6 +513,7 @@ function newGame() {
     return;
   }
   stopDetection();
+  clearAr();
   lastDetection = null;
   storage.clear();
   state = attachBoard(createGame({ players: names, config: ctx.config, board: ctx.board, cards: ctx.cards }), ctx.board);
@@ -502,8 +577,17 @@ async function boot() {
   // 離開頁面時釋放攝影機與辨識資源
   window.addEventListener("pagehide", () => {
     stopDetection();
+    clearAr();
     ar.stop($("cam"));
     ar.releaseDetection();
+    arScene?.dispose();
+    arScene = null;
+  });
+
+  window.addEventListener("resize", () => {
+    if (!arScene) return;
+    const box = cameraBox();
+    arScene.resize(box.width, box.height);
   });
 
   advanceFlow(state);

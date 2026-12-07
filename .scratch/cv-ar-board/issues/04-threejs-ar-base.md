@@ -22,6 +22,11 @@
 - 以合成測試夾具驗證對位；瀏覽器實測零 console 錯誤。
 - AR 模組只讀取狀態，不修改遊戲狀態。
 
+## E2E 執行紀錄（2026-12-07）
+
+- `prototype/tests/e2e-smoke.mjs`：假 CV 全流程與手動滑鼠／鍵盤路徑皆 `errors=[]`；`arCanvas=true`、`arOverlay=true`、`arAligned=true`（canvas 與影片 bounding rect 對齊）。
+- 限制：headless 環境 WebGL 可能不可用，未做像素／標記可見性斷言；3D 對位正確性由 `ar-render.test.mjs` 的非單位單應透視夾具與 letterbox 測試驗證。
+
 ## 阻塞關係
 
 - 阻塞：02、03。

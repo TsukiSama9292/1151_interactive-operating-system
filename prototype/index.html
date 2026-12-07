@@ -41,7 +41,10 @@
     </section>
     <section class="panel ar-panel" id="ar-panel" hidden>
       <h2>AR 辨識</h2>
-      <video id="cam" playsinline muted></video>
+      <div class="cam-wrap">
+        <video id="cam" playsinline muted></video>
+        <canvas id="ar-canvas" class="ar-canvas" aria-hidden="true"></canvas>
+      </div>
       <p id="ar-status" class="hint-line"></p>
     </section>
   </aside>

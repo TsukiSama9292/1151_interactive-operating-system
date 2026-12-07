@@ -58,7 +58,7 @@ export function classifyMarkers(markers, refs) {
 }
 
 // 4 組 (u,v)->(x,y) 求 3×3 單應矩陣，把影像座標映射到棋盤座標。
-function homography(src, dst) {
+export function homography(src, dst) {
   const A = [];
   const b = [];
   for (let i = 0; i < 4; i++) {

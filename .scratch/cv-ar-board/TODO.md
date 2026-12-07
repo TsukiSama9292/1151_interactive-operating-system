@@ -35,11 +35,11 @@
 
 ## 工單 04 — Three.js AR 底座
 
-- [ ] 04 TDD：先寫測試（對位映射、降級路徑）
-- [ ] 04 實作：Three.js 本機載入＋透明疊合＋棋盤姿態＋棋子 3D 標記
-- [ ] 04 全量閘門綠燈
-- [ ] 04 code-review（Standards＋Spec 雙代理）＋修復
-- [ ] 04 commit＋auto-push
+- [x] 04 TDD：先寫測試（單應對位、透視、letterbox、reduced-motion）
+- [x] 04 實作：Three.js r180 本機載入＋影片透明疊合＋RAF 即時渲染＋棋子 3D 光環
+- [x] 04 全量閘門綠燈（44/44）＋E2E 兩路徑零 console 錯誤、canvas 與影片對齊
+- [x] 04 code-review（Standards＋Spec 雙代理）＋修復（座標空間、跟隨棋子、材質、資源釋放、降級提示）
+- [x] 04 commit＋auto-push
 
 ## 工單 05 — AR 內容
 
