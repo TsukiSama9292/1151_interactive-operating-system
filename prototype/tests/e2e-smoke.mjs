@@ -49,6 +49,8 @@ async function fakeCvFlow() {
   out.arCanvas = await c.ev(`!!document.getElementById('ar-canvas')`);
   out.arOverlay = await c.ev(`!!document.querySelector('.cam-wrap #ar-canvas')`);
   out.arAligned = await c.ev(`(()=>{const c=document.getElementById('ar-canvas').getBoundingClientRect();const v=document.getElementById('cam').getBoundingClientRect();return Math.abs(c.left-v.left)<2&&Math.abs(c.top-v.top)<2&&Math.abs(c.width-v.width)<2&&Math.abs(c.height-v.height)<2})()`);
+  out.arFailure = await c.ev(`document.getElementById('cv-status').textContent.includes('失敗')`);
+  out.fxLabel = await c.ev(`(()=>{const el=document.getElementById('fx-label');return el.hidden||el.getClientRects().length===0 ? '' : el.textContent})()`);
   out.errors = c.errs;
   c.ws.close();
   return out;

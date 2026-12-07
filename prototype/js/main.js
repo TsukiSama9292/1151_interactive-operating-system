@@ -3,6 +3,7 @@ import * as storage from "./storage.js";
 import * as ar from "./ar.js";
 import { applyDetectedMove, isMoveForCurrentPlayer, isDiceMatch } from "./flow.js";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "./ar-scene.js";
+import { effectSpec } from "./ar-content.js";
 import {
   PHASE, createGame, canRoll, rollDice,
   resolveQuiz, resolveCard, resolveStation, useHint, attachBoard, rankPlayers,
@@ -55,6 +56,9 @@ function updateAr(result) {
       srcHeight: video.videoHeight || ctx.board.tiles.length * 50,
       width: box.width,
       height: box.height,
+    }, {
+      board: ctx.board,
+      players: state.players.map((p, i) => ({ id: ctx.vision.playerIds[i], stations: p.stations })),
     });
   } catch (e) {
     setCvStatus(`3D 疊合失敗（${e.message}），可繼續用手動選格。`);
@@ -63,7 +67,29 @@ function updateAr(result) {
 
 function clearAr() {
   lastCorners = null;
+  hideEffectUi();
+  arScene?.skipEffect();
   arScene?.update([], [], ctx.vision);
+}
+
+let fxTimer = null;
+
+function hideEffectUi() {
+  clearTimeout(fxTimer);
+  $("fx-label").hidden = true;
+  $("fx-skip").hidden = true;
+}
+
+function triggerEffect(kind) {
+  const spec = effectSpec(kind, { reducedMotion: prefersReducedMotion() });
+  $("fx-label").textContent = `${spec.icon} ${spec.label}`;
+  $("fx-label").hidden = false;
+  $("fx-skip").hidden = false;
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(hideEffectUi, spec.duration);
+  if (!arScene) return;
+  arScene.effect(spec);
+  arScene.render();
 }
 
 // 狀態變更後讓 3D 標記跟著棋子走（使用核心狀態的位置）。
@@ -311,6 +337,7 @@ function normalize(s) {
 
 function finishQuiz(correct) {
   $("quiz-modal").hidden = true;
+  triggerEffect(correct ? "quizCorrect" : "quizWrong");
   state = resolveQuiz(state, { correct, config: ctx.config });
   advanceFlow(state);
 }
@@ -375,6 +402,7 @@ function openCard() {
 
 function closeCard() {
   $("card-modal").hidden = true;
+  triggerEffect("card");
   state = resolveCard(state, ctx);
   advanceFlow(state);
 }
@@ -553,6 +581,10 @@ async function boot() {
   });
   $("btn-ar").addEventListener("click", toggleAr);
   $("btn-confirm").addEventListener("click", manualConfirm);
+  $("fx-skip").addEventListener("click", () => {
+    hideEffectUi();
+    arScene?.skipEffect();
+  });
 
   $("quiz-submit").addEventListener("click", submitQuiz);
   $("quiz-reveal").addEventListener("click", revealAnswer);

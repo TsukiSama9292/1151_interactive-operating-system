@@ -194,6 +194,13 @@ html, body {
 .log li { padding-left: var(--sp-3); border-left: 2px solid var(--c-border); }
 
 .ar-panel video { width: 100%; border-radius: var(--r-md); background: #000; aspect-ratio: 16/9; object-fit: contain; }
+.fx-label {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  text-align: center;
+  color: var(--c-accent-strong);
+}
 
 /* ---------- 模態 ---------- */
 .modal {

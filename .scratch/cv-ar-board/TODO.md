@@ -43,11 +43,11 @@
 
 ## 工單 05 — AR 內容
 
-- [ ] 05 TDD：先寫測試（狀態→AR 內容映射、特效不阻塞）
-- [ ] 05 實作：算力站模型＋格位指示＋答題／抽卡特效＋reduced-motion
-- [ ] 05 全量閘門綠燈
-- [ ] 05 code-review（Standards＋Spec 雙代理）＋修復
-- [ ] 05 commit＋auto-push
+- [x] 05 TDD：先寫測試（狀態→AR 內容映射、圖示＋文字、特效不阻塞）
+- [x] 05 實作：算力站 3D 模型＋格位型別指示＋答題／抽卡特效＋跳過＋reduced-motion
+- [x] 05 全量閘門綠燈（49/49）＋E2E 特效文字可見、無 AR 失敗
+- [x] 05 code-review（Standards＋Spec 雙代理）＋修復（資料形狀、特效被清、文字可見性、token 化）
+- [x] 05 commit＋auto-push
 
 ## 工單 06 — 整合驗收與文件同步
 
