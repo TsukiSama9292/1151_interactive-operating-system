@@ -1,0 +1,11 @@
+services:
+  monopoly-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      # 只改 .env 的 HOST_PORT 就能換對外埠；容器內固定 3000。
+      - "${HOST_PORT:-48080}:3000"
+    environment:
+      NODE_ENV: production
+    restart: unless-stopped

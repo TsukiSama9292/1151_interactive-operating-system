@@ -5,7 +5,8 @@ export default defineConfig({
   fullyParallel: false,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    // 本機 dev 用 3000；要對容器驗證時用 E2E_BASE_URL=http://127.0.0.1:48080。
+    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000",
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

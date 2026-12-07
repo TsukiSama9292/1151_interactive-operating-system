@@ -1,0 +1,20 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+pnpm-debug.log*
+
+# 環境檔不進建置上下文（standalone 會把建置期的 .env 複製進執行目錄）
+.env
+.env.*
+!.env.example
+
+# 測試與本機輸出
+test-results
+playwright-report
+coverage
+
+# 版控與編輯器
+.git
+.DS_Store
+*.swp
