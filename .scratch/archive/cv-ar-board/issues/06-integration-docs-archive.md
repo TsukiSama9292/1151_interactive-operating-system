@@ -1,6 +1,6 @@
 # 06 — 整合驗收與文件同步
 
-- Status: open
+- Status: completed
 - Feature: `cv-ar-board`
 - 對應 User Stories: 5、8
 
@@ -21,6 +21,17 @@
 
 - 以無頭瀏覽器與合成夾具做整合驗收；手動降級情境逐項勾檢。
 - 本張完成才會把 spec 翻為 completed 並歸檔。
+
+## E2E 執行紀錄（2026-12-07）
+
+- `prototype/tests/e2e-smoke.mjs` 已加入明確斷言，失敗時非零退出（不再只是印 JSON）。五情境全數零 console 錯誤：
+  - 假 CV 全流程：`nextPlayer=true`、`saved=true`、`fxLabel="! 答錯"`、`arFailure=false`。
+  - 手動滑鼠／鍵盤：`mouseQuiz=true`、`keyboardModal=quiz-modal`、`tileFocusable=0`。
+  - 無 WebGL（個別模擬）：`webglDisabled=true`、`stillPlayable=true`、`nextPlayer=true`。
+  - 減少動態效果（個別模擬）：`reducedMotion=true`、`stillPlayable=true`、`nextPlayer=true`。
+  - 破產結算：`gameOver=true`、`winner=true`；此測試抓到並修復 `openOver()` 對字串呼叫 `join` 的 bug。
+- 核心＋CV＋AR 共 49 項 `node --test` 全綠；pre-commit 5 項全過。
+- 文件同步：PoC 定位（不做前後測）已寫入開發計畫／遊戲規則／README；研究文件加「僅背景參考」註記。
 
 ## 阻塞關係
 

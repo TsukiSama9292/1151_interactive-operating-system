@@ -51,13 +51,13 @@
 
 ## 工單 06 — 整合驗收與文件同步
 
-- [ ] 06 TDD：先寫測試（全流程 E2E、三種降級情境）
-- [ ] 06 實作：整合驗收＋文件同步＋spec／工單 completed＋歸檔
-- [ ] 06 全量閘門綠燈
-- [ ] 06 code-review（Standards＋Spec 雙代理）＋修復
-- [ ] 06 commit＋auto-push
+- [x] 06 TDD：先寫測試（全流程 E2E、三種降級情境）
+- [x] 06 實作：整合驗收＋文件同步＋spec／工單 completed＋歸檔
+- [x] 06 全量閘門綠燈（49/49）＋三情境 E2E 零 console 錯誤
+- [x] 06 code-review（Standards＋Spec 雙代理）＋修復（E2E 斷言、文件矛盾、破產畫面 bug）
+- [x] 06 commit＋auto-push
 
 ## 收尾
 
-- [ ] 最後一次 code-review＋修復（依 dev-workflow）
-- [ ] 回報完成情況（詳細、通俗說明）
+- [x] 最後一次 code-review＋修復（與 06 合併）
+- [x] 回報完成情況（詳細、通俗說明）

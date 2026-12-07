@@ -1,6 +1,6 @@
 # 04 — Three.js AR 底座
 
-- Status: open
+- Status: completed
 - Feature: `cv-ar-board`
 - 對應 User Stories: 2、7、8
 

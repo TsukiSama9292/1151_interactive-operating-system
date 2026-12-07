@@ -2,7 +2,8 @@
 //   1) python3 -m http.server 8126 -d prototype
 //   2) chromium --headless=new --no-sandbox --remote-debugging-port=9225 --user-data-dir=/tmp/opencode/e2e about:blank
 //   3) node prototype/tests/e2e-smoke.mjs
-// 驗證：假 CV 全流程、手動滑鼠選格、鍵盤 Enter 選格，且 console 零錯誤。
+// 驗證五情境：假 CV 全流程、手動滑鼠／鍵盤選格、無 WebGL、減少動態效果、破產結算。
+// 每項都有明確斷言，失敗時非零退出。
 // 限制：headless 環境 WebGL 可能不可用，故只檢查 canvas 與影片的幾何對齊，
 //       不做像素／標記位置斷言；對位正確性由 ar-render.test.mjs 的合成透視夾具驗證。
 const BASE = process.env.E2E_BASE ?? "http://127.0.0.1:8126";
@@ -79,6 +80,82 @@ async function manualFlow() {
   return out;
 }
 
-const result = { fakeCv: await fakeCvFlow(), manual: await manualFlow() };
+// 降級情境：無 WebGL 與 prefers-reduced-motion 分開驗證
+async function degradedFlow({ webgl = false, reduced = false } = {}) {
+  const page = await newPage();
+  const c = connect(page);
+  await new Promise((r) => c.ws.addEventListener("open", r));
+  await c.send("Runtime.enable"); await c.send("Page.enable");
+  if (webgl) {
+    await c.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...rest){return /webgl/i.test(type)?null:orig.call(this,type,...rest)}})()`,
+    });
+  }
+  if (reduced) {
+    await c.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  }
+  await c.send("Page.navigate", { url: `${BASE}/index.html` }); await sleep(1200);
+  await c.ev(`localStorage.clear()`);
+  await c.send("Page.navigate", { url: `${BASE}/index.html` }); await sleep(1500);
+  const out = {};
+  out.reducedMotion = await c.ev(`matchMedia('(prefers-reduced-motion: reduce)').matches`);
+  out.webglDisabled = await c.ev(`!document.createElement('canvas').getContext('webgl')`);
+  await c.ev(`document.getElementById('btn-roll').click()`); await sleep(250);
+  await c.ev(`document.querySelector('[data-index="1"]').click()`); await sleep(250);
+  out.stillPlayable = await c.ev(`!document.getElementById('quiz-modal').hidden`);
+  await c.ev(`document.getElementById('quiz-answer').value='不知道';document.getElementById('quiz-submit').click()`); await sleep(120);
+  await c.ev(`document.getElementById('quiz-submit').click()`); await sleep(300);
+  out.nextPlayer = await c.ev(`document.querySelectorAll('#players li')[1].textContent.includes('目前回合')`);
+  out.errors = c.errs;
+  c.ws.close();
+  return out;
+}
+
+// 破產結局：把存檔中玩家 GPU 調低，答錯後立刻進入 GAME_OVER
+async function gameOverFlow() {
+  const page = await newPage();
+  const c = connect(page);
+  await new Promise((r) => c.ws.addEventListener("open", r));
+  await c.send("Runtime.enable"); await c.send("Page.enable");
+  const url = `${BASE}/index.html`;
+  await c.send("Page.navigate", { url }); await sleep(1200);
+  await c.ev(`localStorage.clear()`);
+  await c.send("Page.navigate", { url }); await sleep(1500);
+  await c.ev(`(()=>{const k='monopoly-ai-save-v1';const s=JSON.parse(localStorage.getItem(k));s.players[0].gpu=20;localStorage.setItem(k,JSON.stringify(s))})()`);
+  await c.send("Page.navigate", { url }); await sleep(1500);
+  await c.ev(`document.getElementById('btn-roll').click()`); await sleep(200);
+  await c.ev(`document.querySelector('[data-index="1"]').click()`); await sleep(200);
+  await c.ev(`document.getElementById('quiz-answer').value='不知道';document.getElementById('quiz-submit').click()`); await sleep(120);
+  await c.ev(`document.getElementById('quiz-submit').click()`); await sleep(350);
+  const out = {
+    gameOver: await c.ev(`!document.getElementById('over-modal').hidden`),
+    winner: await c.ev(`document.getElementById('over-ranking').textContent.includes('🏆')`),
+    errors: c.errs,
+  };
+  c.ws.close();
+  return out;
+}
+
+const result = {
+  fakeCv: await fakeCvFlow(),
+  manual: await manualFlow(),
+  noWebgl: await degradedFlow({ webgl: true }),
+  reducedMotion: await degradedFlow({ reduced: true }),
+  gameOver: await gameOverFlow(),
+};
+
+const failures = [];
+const check = (ok, msg) => { if (!ok) failures.push(msg); };
+check(result.fakeCv.rollEnabled && result.fakeCv.modal && result.fakeCv.nextPlayer && result.fakeCv.saved && result.fakeCv.arAligned && !result.fakeCv.arFailure, "假 CV 全流程");
+check(result.fakeCv.fxLabel && result.fakeCv.errors.length === 0, "特效文字與 console");
+check(result.manual.mouseQuiz && result.manual.keyboardModal && result.manual.tileFocusable === "0" && result.manual.errors.length === 0, "手動滑鼠／鍵盤");
+check(result.noWebgl.webglDisabled && result.noWebgl.stillPlayable && result.noWebgl.nextPlayer && result.noWebgl.errors.length === 0, "無 WebGL 降級");
+check(result.reducedMotion.reducedMotion && result.reducedMotion.stillPlayable && result.reducedMotion.nextPlayer && result.reducedMotion.errors.length === 0, "減少動態效果降級");
+check(result.gameOver.gameOver && result.gameOver.winner && result.gameOver.errors.length === 0, "破產結算與勝利判定");
+
+if (failures.length) {
+  console.error(JSON.stringify({ failures, result }, null, 2));
+  process.exit(1);
+}
 console.log(JSON.stringify(result, null, 2));
 process.exit(0);

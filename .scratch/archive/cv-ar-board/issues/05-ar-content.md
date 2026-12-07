@@ -1,6 +1,6 @@
 # 05 — AR 內容
 
-- Status: open
+- Status: completed
 - Feature: `cv-ar-board`
 - 對應 User Stories: 3、4
 

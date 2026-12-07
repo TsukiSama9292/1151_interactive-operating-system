@@ -11,7 +11,7 @@
 | [docs/proposal/](docs/proposal/) | 期末專題企劃書（`archive/` 存舊版） |
 | [docs/design/](docs/design/) | 心智圖、系統架構圖（源檔＋輸出圖） |
 | [docs/gameplay/](docs/gameplay/) | 遊戲規則、題庫與卡片設計 |
-| [docs/research/](docs/research/) | 文獻回顧、研究設計、BibTeX（研究價值基礎） |
+| [docs/research/](docs/research/) | 文獻回顧、研究設計、BibTeX（**僅背景參考，本 PoC 不執行量表**） |
 | [docs/development/](docs/development/) | 開發計畫與紀錄 |
 | [prototype/](prototype/) | **可玩的網頁原型**（純靜態，無 build） |
 | [.opencode/prompts/](.opencode/prompts/) | AGENTS.md 生成片段（勿直接改根目錄 `AGENTS.md`） |
@@ -29,7 +29,9 @@ python3 -m http.server 8000 -d prototype
   機會與命運卡、破產結算與同分裁決。
 - **攝影機需 `localhost` 或 HTTPS**；未授權攝影機時可用滑鼠點選格位移動，
   遊戲功能不打折（無障礙降級路徑）。
-- 核心邏輯測試：`node --test prototype/tests/core.test.mjs`
+- 核心＋CV＋AR 測試：`bash scripts/run-tests.sh`（49 項）。
+- 整合 E2E：`node prototype/tests/e2e-smoke.mjs`（需先開靜態伺服器與 chromium remote debugging；斷言五情境：假 CV、手動滑鼠／鍵盤、無 WebGL、減少動態效果、破產結算；失敗時非零退出）。
+- PoC 定位：ArUco 棋盤角標與棋子貼紙、OpenCV.js 辨識、Three.js 即時 AR 疊合；**不做**前後測問卷（研究文件僅為背景）。詳見 [docs/development/plan.md](docs/development/plan.md)。
 
 ## 開發工作流（每個 clone 裝一次）
 
@@ -45,5 +47,6 @@ sh scripts/git-hooks/install.sh   # pre-commit + post-commit（auto-push）
 ## 研究與文獻
 
 - 研究文件在 `docs/research/`：文獻回顧、研究設計（RQ／前後測）、註解書目、BibTeX。
+  這些是文獻背景；依開發者確認，期末 PoC 不執行前後測問卷與學習成效分析。
 - 本機 Zotero MCP（`http://127.0.0.1:23120/mcp`）可查館藏與匯出 BibTeX；
   Zotero 未開啟時改用網路搜尋查證書目。

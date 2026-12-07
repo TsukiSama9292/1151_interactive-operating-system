@@ -1,6 +1,6 @@
 # 03 — 雙向整合與手動 fallback
 
-- Status: open
+- Status: completed
 - Feature: `cv-ar-board`
 - 對應 User Stories: 1、5、6、7
 
@@ -24,7 +24,7 @@
 
 ## E2E 執行紀錄（2026-12-07）
 
-- 脚本：`prototype/tests/e2e-smoke.mjs`（手動執行，需本機靜態伺服器＋chromium remote debugging）。
+- 腳本：`prototype/tests/e2e-smoke.mjs`（手動執行，需本機靜態伺服器＋chromium remote debugging）。
 - 假 CV 路徑（`?fakeCv=1`）：擲骰 → CV 換格 → 題目面板 → 答錯結算 → 換手；`saved=true`、`errors=[]`。
 - 手動路徑：無相機時不載入 OpenCV.js；滑鼠點格開題、鍵盤 Enter 選格開題；`errors=[]`、格位 `tabindex=0`。
 - 設計取捨：CV 路徑要求棋子格位等於骰子落點（避免誤判被當成繞一圈多領過起點）；主持人「手動確認」可指定任意格。

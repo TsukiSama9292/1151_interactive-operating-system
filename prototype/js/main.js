@@ -450,7 +450,7 @@ function closeStation(action) {
 function openOver() {
   const rank = rankPlayers(state);
   $("over-ranking").innerHTML = rank
-    .map((r, i) => `<li>${i + 1}. ${r.name.join("、")} — ${r.gpu} GPU（${state.winnerIds.includes(r.ids[0]) ? "🏆" : ""}）</li>`)
+    .map((r, i) => `<li>${i + 1}. ${r.name} — ${r.gpu} GPU（${state.winnerIds.includes(r.ids[0]) ? "🏆" : ""}）</li>`)
     .join("");
   $("over-modal").hidden = false;
 }

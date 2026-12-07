@@ -1,8 +1,8 @@
 # CV 辨識與即時 AR 疊合（PoC）
 
 - Slug: `cv-ar-board`
-- Status: draft
-- 階段：to-spec 共識（待開發者確認後才進入 to-tickets）
+- Status: completed
+- 階段：已完成全部六張工單並歸檔
 
 ## Problem Statement
 

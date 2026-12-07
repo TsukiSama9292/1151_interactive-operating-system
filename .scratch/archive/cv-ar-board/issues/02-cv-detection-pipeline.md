@@ -1,6 +1,6 @@
 # 02 — CV 定位管線
 
-- Status: open
+- Status: completed
 - Feature: `cv-ar-board`
 - 對應 User Stories: 1、7
 
