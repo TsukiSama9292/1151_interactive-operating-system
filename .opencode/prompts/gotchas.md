@@ -5,40 +5,40 @@ Hard-won pitfalls. Internalize these before touching related code.
 ## 開發環境
 
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
-  沒裝 pre-commit 就 commit，等於沒有任何閘門（詳見 git-hooks.md）。
-- 攝影機 API 只在 `localhost`／HTTPS 可用；`file://` 開啟會得到空畫面。
-  試玩一律走 `python3 -m http.server 8000 -d prototype`。
-- 本機 3000 埠常被佔用，靜態伺服器用 8000。
+  沒裝 pre-commit 就 commit，等於沒有任何閘門。
+- 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
+- Next.js 用 `pnpm dev`（localhost:3000）；不要再開 `python3 -m http.server`。
+- `pnpm build` 會改寫 `tsconfig.json` 的 `include`（加 `.next/dev/types`），屬正常。
+- 套件 peer 衝突：Next 16 的 ESLint 外掛與 TypeScript 7／ESLint 10 不相容，
+  用 TypeScript 5.9／ESLint 9。
 
 ## AGENTS.md 是生成物
 
-- 根目錄 `AGENTS.md` 由 `bash scripts/build-agents-md.sh` 產生，
+- 根目錄 `AGENTS.md` 由 `bash scripts/build-agents-md.sh` 產生；
   手改會被 pre-commit 覆蓋。**只改 `.opencode/prompts/*.md`。**
-- hook 重組後會暫存，本次 commit 被擋（`files were modified`）是正常流程，
-  再 commit 一次即含新版。
 
-## Mermaid 心智圖
+## Next.js / React
 
-- `tidy-tree` 版面需要 `@mermaid-js/layout-tidy-tree` 註冊；
-  一般編輯器不支援時會退回預設版面——用 `docs/design/mindmap-tree.png` 即可。
-- 改了 `.mmd` 要重輸 `.png`／`.svg`（指令見 commands-and-operations.md）。
-
-## 企劃書 docx
-
-- **絕不更動範本格式、字型、文字大小**（老師明文要求）。
-- 三份 docx 只有 `docs/proposal/期末專題企劃書.docx` 是現行版；
-  archive/ 兩份是歷史快照，不要拿來當基底。
-- docx 內嵌圖片（心智圖、架構圖）更新後要重新插入，不會自動同步。
+- 使用 `window`／`document`／`localStorage`／`getUserMedia` 的元件要 `'use client'`。
+- SSR 期間不可讀 localStorage 或索取攝影機；放在 effect／事件處理裡。
+- CSS 的設計 token 只有一份（`src/styles/tokens.css`），由 layout 的全域樣式引入。
+- 不引入 Tailwind／CSS-in-JS；不引入第二個打包工具。
 
 ## 遊戲邏輯
 
-- 數值散落硬編是最大技術債：一律走 `prototype/data/*.json`。
-- 狀態機轉移只在 `core.js`；UI 模組自己改 `state.phase` 會造成
-  重新整理後存檔不一致。
-- 骰子隨機數要可重現（seed），否則「同題不重複」與測試都無法保證。
+- 數值散落硬編是最大技術債：一律走 `src/data/*.json`。
+- 狀態機轉移只在 `src/lib/core.ts`；UI 自己改 phase 會造成存檔不一致。
+- 骰子與抽題用可重現的 `rngSeed`，否則「同題不重複」與測試都無法保證。
+- CV 路徑要比對骰子落點；手動覆蓋才允許任意格。
+
+## 測試
+
+- `pnpm test` 是 Vitest；需要 DOM 的測試檔加 `// @vitest-environment jsdom`。
+- `pnpm e2e` 是 Playwright；首次需 `pnpm exec playwright install chromium`。
+- E2E 必須有明確斷言與非零退出，不可只印 JSON。
 
 ## Git
 
-- `git status --short` 先看再動；工作區常有半成品，不要還原或混入。
+- `git status --short` 先看再動；不要還原或混入半成品。
 - 不要 `git commit --no-verify`——post-commit 全量 gate 會擋下自動推送。
 - 機密不進版控：`bash scripts/check-tracked-secrets.sh`（always-run）。

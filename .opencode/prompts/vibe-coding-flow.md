@@ -8,7 +8,7 @@
 先配置 pre-commit 與 auto-push hooks，缺了就先補，補完才准動第一行檔案：
 
 ```bash
-uv tool install pre-commit        # 若 pre-commit 不在 PATH
+uv tool install pre-commit  # 僅供安裝 pre-commit，非套件管理
 sh scripts/git-hooks/install.sh
 ```
 

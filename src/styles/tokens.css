@@ -1,0 +1,35 @@
+:root {
+  --c-bg: #f4f6f8;
+  --c-surface: #ffffff;
+  --c-text: #24313a;
+  --c-muted: #5c6b76;
+  --c-border: #d0d8de;
+  --c-accent: #2f6f8f;
+  --c-accent-strong: #1f3a5f;
+  --c-success: #2e7d54;
+  --c-danger: #b4432f;
+  --c-gold: #b8823c;
+  --c-on-accent: #ffffff;
+  --c-token-border: rgba(0, 0, 0, 0.2);
+  --c-overlay: rgba(31, 41, 51, 0.55);
+  --c-video-bg: #000000;
+
+  --tile-start: #2e7d54;
+  --tile-quiz: #4f7fab;
+  --tile-station: #b8823c;
+  --tile-chance: #7561a3;
+  --tile-fate: #b4432f;
+  --tile-charging: #2f6f8f;
+
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
+
+  --fs-sm: 14px; --fs-md: 16px; --fs-lg: 20px; --fs-xl: 28px;
+
+  --shadow-1: 0 1px 2px rgba(31, 41, 51, 0.08);
+  --shadow-2: 0 6px 24px rgba(31, 41, 51, 0.16);
+
+  --font: "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif;
+}

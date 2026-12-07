@@ -5,48 +5,43 @@ Use the narrowest command set that matches the touched surface.
 ## 品質閘門（每個 clone 裝一次）
 
 ```bash
-uv tool install pre-commit
+pnpm install
+uv tool install pre-commit  # 僅供安裝 pre-commit，非套件管理
 sh scripts/git-hooks/install.sh
 pre-commit run --all-files
 ```
 
+## 開發與建置
+
+```bash
+pnpm dev                 # 開發伺服器：http://localhost:3000
+pnpm build && pnpm start # 建置與正式啟動
+pnpm test                # Vitest（單元＋元件）
+pnpm e2e                 # Playwright 端到端
+pnpm typecheck           # tsc --noEmit
+pnpm lint                # ESLint
+```
+
+- Next.js 無 build 步驟以外的打包指令；不用 vite CLI、webpack CLI。
+- 首次跑 E2E 需 `pnpm exec playwright install chromium`。
+- 本機 3000 埠給 Next.js；被佔用時用 `pnpm dev -- -p 3001`。
+
 ## 文件
 
 ```bash
-bash scripts/build-agents-md.sh          # 重建根 AGENTS.md
-bash scripts/check-doc-links.sh          # 相對連結檢查
-bash scripts/check-tracked-secrets.sh    # 機密掃描
+bash scripts/build-agents-md.sh
+bash scripts/check-doc-links.sh
+bash scripts/check-tracked-secrets.sh
 ```
-
-## 原型（prototype/，純靜態）
-
-```bash
-python3 -m http.server 8000 -d prototype # 本地試玩（攝影機需 localhost/HTTPS）
-```
-
-- 無 build 步驟；改完重新整理瀏覽器即可。
-- WebCam 辨識功能需要 `localhost` 或 HTTPS，直接 `file://` 開啟會被擋。
-
-## 心智圖與架構圖
-
-```bash
-mmdc -i docs/design/mindmap-tree.mmd -o docs/design/mindmap-tree.png \
-     -s 2 -b white            # 重輸心智圖（需 @mermaid-js/mermaid-cli）
-mmdc -i docs/design/mindmap-tree.mmd -o docs/design/mindmap-tree.svg -b white
-```
-
-- `architecture.html` 用瀏覽器開啟後截圖／列印輸出為 `architecture.png`。
 
 ## 企劃書 docx
 
-- 內容來源是 `docs/proposal/期末專題企劃書.docx`；用 Word/LibreOffice 編輯，
-  **不動範本格式（字型、大小、表格樣式）**。
-- 舊版本放 `docs/proposal/archive/`，不要覆蓋主檔。
+- 現行版：`docs/proposal/期末專題企劃書.docx`；舊版在 `archive/`。
+- **不改老師範本格式（字型、大小、表格樣式）**，只增刪內容與圖片。
 
 ## Verification Before Final Response
 
 - `git status --short` ＋ 檢查相關 diff。
-- 改 `.opencode/prompts/` → `bash scripts/build-agents-md.sh`。
-- 改 `prototype/` → 開靜態伺服器確認無 console 錯誤。
-- 改 `docs/` → `bash scripts/check-doc-links.sh`。
+- 改 prompts → `bash scripts/build-agents-md.sh`。
+- 改 `src/` → `pnpm test`／`pnpm typecheck`／`pnpm lint`；改 E2E → `pnpm e2e`。
 - 全部結束 → `pre-commit run --all-files`。

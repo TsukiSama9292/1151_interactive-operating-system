@@ -4,7 +4,7 @@
 #
 # commit → push 流程：
 # - pre-commit（本檔）：build-agents-md 重組根 AGENTS.md 並暫存；
-#   文檔檢查（連結、Markdown 尾空白、docx 檔案名）把關提交內容。
+#   文檔檢查（連結、Markdown 尾空白）與 src-tests 把關提交內容。
 # - post-commit（scripts/git-hooks/post-commit.sh，各 clone 裝一次）：
 #   全量 `pre-commit run --all-files` 通過後才 `git push`。
 #   不要用 `git commit --no-verify`：post-commit 全量檢查一樣會擋下自動推送。
@@ -32,11 +32,11 @@ repos:
         files: ^(docs/|README\.md$|AGENTS\.md$)
         pass_filenames: false
 
-      - id: prototype-tests
-        name: prototype tests (核心＋CV 夾具)
-        entry: bash scripts/run-tests.sh
+      - id: src-tests
+        name: src checks (Vitest + tsc + ESLint)
+        entry: bash scripts/run-checks.sh
         language: system
-        files: ^prototype/
+        files: ^(src/|e2e/|package.json|pnpm-lock.yaml|tsconfig.json|vitest.config.ts|eslint.config.mjs|playwright.config.ts|next.config.ts)
         pass_filenames: false
 
       - id: secrets

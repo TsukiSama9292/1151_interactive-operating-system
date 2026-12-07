@@ -16,48 +16,54 @@
 
 - **Language**: Traditional Chinese for all user-facing and academic content
 - **Project**: 「大富翁 AI 通識教育」— AR ＋實體桌遊的 AI 通識教材（期末專題）
-- **Stack**: static web prototype（HTML/CSS/JS + Three.js + OpenCV.js），無後端
+- **Stack**: Next.js（App Router、TypeScript）＋ pnpm、Three.js、OpenCV.js；**無後端**
 - **Repo**: GitHub `TsukiSama9292/1151_interactive-operating-system`
 - **Always verify**: `git status --short` before editing
 
 ### 目錄結構
 
 ```
-docs/proposal/    企劃書 docx（archive/ 存放舊版本）
-docs/design/      心智圖、系統架構圖（.mmd/.png/.svg/.html 源檔）
-docs/gameplay/    遊戲規則、題庫設計、卡片設計
-docs/research/    文獻回顧、研究設計、BibTeX（研究價值基礎）
-docs/development/ 開發計畫與紀錄
-prototype/        可玩的網頁原型（純靜態，可直接開啟）
-scripts/          build-agents-md.sh、檢查腳本、git hooks
-.agents/skills/   agent 技能（grilling / to-spec / to-tickets / tdd / code-review …）
-.opencode/prompts/ AGENTS.md 各組成片段（本目錄）
+src/app/           Next.js App Router 頁面與全域樣式
+src/components/    React 元件（棋盤、面板、按鈕）
+src/lib/           純函式核心（狀態機、flow、vision、AR 規格、storage）
+src/data/          唯一資料來源 JSON（題庫、卡片、棋盤、設定、視覺）
+src/tests/         Vitest 單元／元件測試
+e2e/               Playwright 端到端測試
+docs/              企劃書、設計、玩法、研究、開發紀錄
+scripts/           build-agents-md.sh、檢查腳本、git hooks
+.agents/skills/    agent 技能
+.opencode/prompts/ AGENTS.md 生成片段（本目錄）
+.scratch/          grilling→spec→tickets 工作區（archive/ 存已完成）
 ```
 
 ### 常用指令
 
 ```bash
-bash scripts/build-agents-md.sh      # 重建根 AGENTS.md（冪等）
-bash scripts/git-hooks/install.sh    # 每個 clone 裝一次 hooks
-pre-commit run --all-files           # 全量閘門
-python3 -m http.server 8000 -d prototype   # 本地試玩原型
+pnpm install                 # 安裝依賴（唯一套件管理）
+pnpm dev                     # 本機開發伺服器（http://localhost:3000）
+pnpm build && pnpm start     # 正式建置與啟動
+pnpm test                    # Vitest 單元／元件測試
+pnpm e2e                     # Playwright 端到端測試
+pnpm typecheck && pnpm lint  # TypeScript／ESLint
+pre-commit run --all-files   # 全量閘門
+bash scripts/build-agents-md.sh
 ```
 
 ### 研究與文獻
 
-- Zotero MCP（`http://127.0.0.1:23120/mcp`）可用：查館藏、全文、語意搜尋、匯出 BibTeX
-  （`export_bibliography`）。連不上代表 Zotero 沒開，先提醒使用者啟動。
-- 引用一律先查證再寫入 `docs/research/references.bib`；不確定的書目不要寫。
+- `docs/research/` 是文獻背景；本 PoC **不執行**前後測問卷與學習成效分析。
+- Zotero MCP（`http://127.0.0.1:23120/mcp`）可查館藏；新增條目走 Connector API
+  （`127.0.0.1:23119/connector/saveItems`），書目先從 OpenAlex 依 DOI 查證。
 
 ### Hard rule：先配置好品質閘門，才能開始行動
 
 任何修改檔案／提交的任務開始前，AI 必須先確認（缺了就先補上，再動手）：
 
-1. `.pre-commit-config.yaml` 存在且可執行；
-2. `pre-commit install` 已跑過（`.git/hooks/pre-commit` 存在）；
+1. `.pre-commit-config.yaml` 存在；
+2. `.git/hooks/pre-commit` 已安裝（`pre-commit install`）；
 3. `.git/hooks/post-commit` 已由 `sh scripts/git-hooks/install.sh` 安裝。
 
-未完成以上配置就直接改檔＝違反本專案規範。
+未完成就直接改檔＝違反本專案規範。使用者明確說「跳過 hooks」才可略過。
 
 
 ---
@@ -103,41 +109,41 @@ python3 -m http.server 8000 -d prototype   # 本地試玩原型
 
 # Data Contract — 資料契約（HARD rules）
 
-本專案無後端。所有持久化資料都是 `prototype/data/` 下的 JSON 檔
+本專案無後端、無 API 層。所有持久化資料都是 `src/data/` 下的 JSON 檔
 ＋瀏覽器 `localStorage`。這些是 HARD rules；被規則擋住時停下來問，不要破壞。
 
 ## JSON 資料檔（唯一資料來源）
 
 | 檔案 | 內容 |
 |---|---|
-| `prototype/data/questions.json` | 分級題庫：id、text、answer、level(1-3)、topic、explanation、sdg |
-| `prototype/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
-| `prototype/data/board.json` | 棋盤 24 格：index、type(start/blank/ai_station/chance/fate/charging)、price/toll/question |
-| `prototype/data/config.json` | 遊戲常數：initialGPU、passStart、rentRange、rewardRange … |
+| `src/data/questions.json` | 分級題庫：id、text、answer、level(1-3)、topic、explanation、sdg |
+| `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
+| `src/data/board.json` | 棋盤 24 格：index、type、price/toll/question |
+| `src/data/config.json` | 遊戲常數：initialGPU、passStartGPU、rewardRange … |
+| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻 |
+| `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
 
 規則：
 
-- **程式碼不得硬編遊戲數值**（GPU、價格、題目獎勵、格位配置）。
-  一律從上述 JSON 讀；改平衡＝改 JSON，不改 JS。
+- **程式碼不得硬編遊戲數值**；一律從上述 JSON 讀取（TypeScript `import`）。
 - 每筆資料要有穩定的 `id`（字串），程式以 id 引用，不用陣列索引。
 - `answer` 比對採「去除首尾空白＋全形半形正規化＋不區分大小寫」，
   多重正確答案放 `answers: []` 陣列。
-- 題目必須帶 `level` 與 `topic`，缺一不可（分級獎勵與學習診斷依賴它們）。
-- 新增題目／卡片時同步檢查 `docs/gameplay/` 的規則文件是否需要更新。
+- 題目必須帶 `level` 與 `topic`，缺一不可。
+- 新增題目／卡片時同步檢查 `docs/gameplay/` 規則文件。
 
 ## localStorage 玩家狀態
 
-- 唯一 key：`monopoly-ai-save-v1`（版本化；未來結構變更開 `v2` 並提供迁移）。
+- 唯一 key：`monopoly-ai-save-v1`（版本化；未來結構變更開 `v2` 並提供遷移）。
 - 結構：`{ players[], turnIndex, phase, deckState, rngSeed, savedAt }`。
-- **不存任何個人資訊**（姓名以外的資料一律不存；無帳號系統、無伺服器）。
-- 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態，
-  不要嘗試修復半損的狀態。
-- 設計原則：頁面重新整理後遊戲可繼續（企劃書第四節的狀態機要求）。
+- **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
+- 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態。
+- 只能在客戶端讀寫（Next.js 中於 client component 的 effect／事件裡操作）。
 
-## 擴充介面
+## 模組邊界
 
-- 未來若加多人連線／後端，JSON 讀取層必須集中在單一模組
-  （`prototype/js/data.js`），屆時只換該模組的實作，不動遊戲核心。
+- `src/lib/` 是純函式核心，可單獨測試；React 元件只負責呈現與事件接線。
+- 若日後真的需要後端，JSON 讀取層必須集中在單一模組，只換該模組實作。
 
 
 ---
@@ -149,28 +155,26 @@ python3 -m http.server 8000 -d prototype   # 本地試玩原型
 本專案無帳號、無後端、無登入。這裡的「permission」指**攝影機權限**與
 **資料邊界**，都是 HARD rules。
 
-## 攝影機（getUserMedia）權限
+## 攝影機（getUserMedia）
 
-- 只在使用者**主動點擊「啟動辨識」按鈕**時才呼叫 `getUserMedia`，
-  不在頁面載入時自動索取權限。
+- 只在使用者**主動點擊「啟動辨識」**時才呼叫 `getUserMedia`，
+  不在頁面載入或 SSR 時自動索取權限。
+- 相關程式必須是 client component（Next.js `'use client'`），不得在 server 端執行。
 - 權限被拒／裝置不存在時：顯示可理解的中文錯誤與補救指引
-  （「請允許攝影機，或改用滑鼠點選格位」），遊戲不得因此中斷——
-  手動選格是永遠可用的 fallback。
-- 關閉辨識或離開頁面時，呼叫所有 track 的 `stop()` 釋放攝影機，
-  瀏覽器列的錄製指示燈必須熄滅。
+  （「請允許攝影機，或改用滑鼠點選格位」），遊戲不得中斷。
+- 關閉辨識或離開頁面時，呼叫所有 track 的 `stop()` 釋放攝影機。
 - 攝影機畫面**只留在瀏覽器記憶體**：不截圖、不上傳、不寫 localStorage。
 
 ## 資料邊界（隱私）
 
 - 不收集任何玩家個資；無帳號、無 Cookie、無分析追蹤。
-- localStorage 只存遊戲狀態（見 `api-design.md`），可隨時由使用者在
-  開發者工具清除；提供「清除存檔」按鈕。
-- 第三方資源（Three.js／OpenCV.js／字型）必須可本機載入，
-  遊戲進行中不需連網（企劃書第四節離線要求）。
+- localStorage 只存遊戲狀態（見 api-design.md），提供「清除存檔」按鈕。
+- 所有第三方套件（Three.js／OpenCV.js）由 pnpm 安裝於本機，
+  遊戲進行中不需連網。
 
 ## 無障礙權限情境
 
-- 攝影機不可用者必須能完整玩完遊戲（滑鼠點選格位、鍵盤操作骰子與答題）。
+- 攝影機不可用者必須能完整玩完遊戲（滑鼠點格、鍵盤方向鍵＋Enter）。
 - `prefers-reduced-motion` 時停用 AR 動畫，只保留狀態更新。
 
 
@@ -185,50 +189,45 @@ Use the narrowest command set that matches the touched surface.
 ## 品質閘門（每個 clone 裝一次）
 
 ```bash
-uv tool install pre-commit
+pnpm install
+uv tool install pre-commit  # 僅供安裝 pre-commit，非套件管理
 sh scripts/git-hooks/install.sh
 pre-commit run --all-files
 ```
 
+## 開發與建置
+
+```bash
+pnpm dev                 # 開發伺服器：http://localhost:3000
+pnpm build && pnpm start # 建置與正式啟動
+pnpm test                # Vitest（單元＋元件）
+pnpm e2e                 # Playwright 端到端
+pnpm typecheck           # tsc --noEmit
+pnpm lint                # ESLint
+```
+
+- Next.js 無 build 步驟以外的打包指令；不用 vite CLI、webpack CLI。
+- 首次跑 E2E 需 `pnpm exec playwright install chromium`。
+- 本機 3000 埠給 Next.js；被佔用時用 `pnpm dev -- -p 3001`。
+
 ## 文件
 
 ```bash
-bash scripts/build-agents-md.sh          # 重建根 AGENTS.md
-bash scripts/check-doc-links.sh          # 相對連結檢查
-bash scripts/check-tracked-secrets.sh    # 機密掃描
+bash scripts/build-agents-md.sh
+bash scripts/check-doc-links.sh
+bash scripts/check-tracked-secrets.sh
 ```
-
-## 原型（prototype/，純靜態）
-
-```bash
-python3 -m http.server 8000 -d prototype # 本地試玩（攝影機需 localhost/HTTPS）
-```
-
-- 無 build 步驟；改完重新整理瀏覽器即可。
-- WebCam 辨識功能需要 `localhost` 或 HTTPS，直接 `file://` 開啟會被擋。
-
-## 心智圖與架構圖
-
-```bash
-mmdc -i docs/design/mindmap-tree.mmd -o docs/design/mindmap-tree.png \
-     -s 2 -b white            # 重輸心智圖（需 @mermaid-js/mermaid-cli）
-mmdc -i docs/design/mindmap-tree.mmd -o docs/design/mindmap-tree.svg -b white
-```
-
-- `architecture.html` 用瀏覽器開啟後截圖／列印輸出為 `architecture.png`。
 
 ## 企劃書 docx
 
-- 內容來源是 `docs/proposal/期末專題企劃書.docx`；用 Word/LibreOffice 編輯，
-  **不動範本格式（字型、大小、表格樣式）**。
-- 舊版本放 `docs/proposal/archive/`，不要覆蓋主檔。
+- 現行版：`docs/proposal/期末專題企劃書.docx`；舊版在 `archive/`。
+- **不改老師範本格式（字型、大小、表格樣式）**，只增刪內容與圖片。
 
 ## Verification Before Final Response
 
 - `git status --short` ＋ 檢查相關 diff。
-- 改 `.opencode/prompts/` → `bash scripts/build-agents-md.sh`。
-- 改 `prototype/` → 開靜態伺服器確認無 console 錯誤。
-- 改 `docs/` → `bash scripts/check-doc-links.sh`。
+- 改 prompts → `bash scripts/build-agents-md.sh`。
+- 改 `src/` → `pnpm test`／`pnpm typecheck`／`pnpm lint`；改 E2E → `pnpm e2e`。
 - 全部結束 → `pre-commit run --all-files`。
 
 
@@ -236,37 +235,34 @@ mmdc -i docs/design/mindmap-tree.mmd -o docs/design/mindmap-tree.svg -b white
 
 <!-- source: .opencode/prompts/components.md -->
 
-# Components — 原型元件所有權與共用規則
+# Components — React 元件與模組所有權
 
-`prototype/` 是無 build 的原生 ES module 專案；每個元件＝一個 `.js` 模組
-＋對應的繪製／DOM 更新函式。沒有框架，不引入 UI 函式庫。
+本專案是 **Next.js App Router ＋ TypeScript** 的 React 專案；沒有自造框架。
 
-## 模組劃分
+## 職責劃分
 
-| 模組 | 職責 |
+| 位置 | 職責 |
 |---|---|
-| `js/main.js` | 啟動、事件接線、render 迴圈 |
-| `js/core.js` | 狀態機與結算（純函式，見 database-design.md） |
-| `js/data.js` | 讀取 `data/*.json` 的唯一入口 |
-| `js/board.js` | 棋盤繪製、格位高亮、手動點選格位 |
-| `js/dice.js` | 擲骰 UI 與動畫 |
-| `js/quiz.js` | 填空題面板、答案比對、解析顯示 |
-| `js/cards.js` | 機會／命運卡翻牌與效果套用 UI |
-| `js/ar.js` | WebCam + OpenCV.js 辨識 + Three.js 疊合（可關閉） |
-| `js/storage.js` | localStorage 存檔／讀檔／清除 |
+| `src/app/` | 頁面、layout、全域樣式；需要攝影機／localStorage 的頁面標 `'use client'` |
+| `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、算力站面板、AR canvas） |
+| `src/lib/` | 純函式：core 狀態機、flow 事件整合、vision、ar-render／ar-scene／ar-content、storage |
+| `src/data/` | JSON 資料唯一來源，用 import 讀取 |
+| `src/tests/` | Vitest 單元與 Testing Library 元件測試 |
+| `e2e/` | Playwright 端到端測試 |
 
 ## Extraction Rules
 
-- 同樣的 UI 模式出現兩次才抽共用函式；不預先抽象。
-- 跨模組只透過 `core.js` 的狀態與 `data.js` 的資料互動；
-  `ar.js` 不得直接改遊戲狀態——辨識結果送事件給 `main.js`。
+- 同樣的 UI 模式出現兩次才抽共用元件；不預先抽象。
+- 跨模組只透過 `src/lib/` 的狀態與 `src/data/` 的資料互動；
+  視覺／AR 模組不得直接改遊戲狀態，只能回事件資料給上層。
 - 新增模組前先檢查既有模組是否已涵蓋；功能重疊是 code-review 的退回理由。
 
 ## 渲染規則
 
-- 狀態變更 → `render(state)` 重畫；不做手動 DOM patch 散落各處。
-- 動畫（骰子、翻卡、AR 疊合）不阻塞狀態機：動畫結束發事件，
-  狀轉移本身由 core 決定。
+- 狀態變更 → React 重新 render；不做散落各處的手動 DOM patch。
+- 需要使用 `window`／`document`／`navigator.mediaDevices` 的模組只能在 client 端載入。
+- 動畫（骰子、翻卡、AR）不阻塞狀態機；特效可跳過、不影響結算。
+- SSR 時不得讀取 localStorage 或呼叫 getUserMedia。
 
 
 ---
@@ -276,7 +272,7 @@ mmdc -i docs/design/mindmap-tree.mmd -o docs/design/mindmap-tree.svg -b white
 # Game Core Design — 遊戲核心狀態機（HARD rules）
 
 對應企劃書第四節（三）遊戲核心層。核心邏輯集中在
-`prototype/js/core.js`（純函式、可測試），不碰 DOM、不碰攝影機。
+`src/lib/core.ts`（純函式、可測試），不碰 React、DOM、WebGL、攝影機。
 
 ## 狀態機（唯一合法的流程）
 
@@ -286,28 +282,33 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 ```
 
 - `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰）直接丟例外。
-- 每次轉移後立刻存檔（`localStorage`），保證重新整理可續玩。
+- 每次轉移後立刻存檔（client 端 `localStorage`），保證重新整理可續玩。
 - 「暫停一回合」「前進 N 格」等卡效果在 `SETTLE` 後排入 `pendingEffects`，
   由下一回合開始前消化，不得在效果中途中斷狀態機。
 
 ## GPU 結算（數值來自 config.json，不硬編）
 
-- 初始 1,000；過起點 +200；填空題對 +100/+200/+300（level 1/2/3）、錯 -50。
+- 初始 1,000；過起點 +200；填空題對 +100／+200／+300（level 1/2/3）、錯 -50。
 - 算力站購買 200～400；過路費 50～150；擁有者答對當題過路費加倍、答錯減半。
 - 現金不足 → 半價變賣算力站；仍不足 → 破產 → 立即結算。
 - 破產結算：最高 GPU 勝；同分比算力站總值 → 比答對題數 → 仍同分並列。
+
+## CV 事件整合
+
+- CV 路徑要求棋子落點等於骰子結果，避免誤判被當成繞一圈多領過起點。
+- 手動確認／手動選格可指定任意格，但仍必須走核心函式轉移。
 
 ## 題目判定
 
 - 同一局同題不重複（用 `rngSeed` 決定抽題順序，可重現、可測試）。
 - 答錯顯示一句 `explanation`，記錄到 `player.stats`（答對數、錯題清單、
-  各 topic 表現）——期末報告的學習診斷數據來自這裡。
+  各 topic 表現）。
 
 ## 測試邊界
 
-- `prototype/tests/core.test.mjs` 用 node 直接跑（`node --test`），
-  覆蓋：狀態機合法轉移、破產結算、同分裁決、題目不重複、卡效果排程。
-- core.js 不得 import DOM／WebGL／camera 相關模組；違反即測試失敗。
+- `src/tests/` 用 Vitest；覆蓋狀態機合法轉移、破產結算、同分裁決、
+  題目不重複、卡效果排程、CV 事件一致性。
+- `src/lib/core.ts` 不得 import React／DOM／WebGL／camera；違反即測試失敗。
 
 
 ---
@@ -330,7 +331,6 @@ Issue tracker 為 local markdown：`.scratch/<feature>/`。
 2. **to-spec** — No further interview. Distill into `.scratch/<feature-slug>/spec.md`.
    Spec = conceptual consensus, NOT code: Problem Statement, Solution, numbered
    User Stories, Implementation Decisions, Testing Decisions, Out of Scope.
-   No file paths or code snippets.
 3. **to-tickets** — Split spec into vertical-slice tickets, ONE file each:
    `.scratch/<feature-slug>/issues/<NN>-<slug>.md` (numbered from 01).
    Present, iterate until approved, then write.
@@ -339,7 +339,7 @@ Issue tracker 為 local markdown：`.scratch/<feature>/`。
    implementation → full suite green → **code-review before commit** → commit
    （hooks 自動重組 AGENTS.md 並在全量通過後 auto-push）。
 5. **code-review** — TWO parallel subagents per ticket:
-   - Standards agent: repo conventions（繁中、無 build 依賴、數值集中 data/）+
+   - Standards agent: repo conventions（繁中、pnpm/Next.js、數值集中 data/）+
      functional overlap with existing code.
    - Spec agent: does the work fulfill its `issues/NN-*.md`?
    Fix findings, re-run, then commit. Final ticket also syncs docs.
@@ -364,7 +364,7 @@ Pipeline is a loop: stage-5 findings can bounce back to grilling/spec/tickets.
 每個 clone 要裝一次 hooks，**未配置前不得開始修改檔案**：
 
 ```bash
-uv tool install pre-commit        # 若 pre-commit 不在 PATH
+uv tool install pre-commit  # 僅供安裝 pre-commit，非套件管理
 sh scripts/git-hooks/install.sh   # 裝 pre-commit + post-commit
 ```
 
@@ -372,21 +372,17 @@ sh scripts/git-hooks/install.sh   # 裝 pre-commit + post-commit
 
 ## pre-commit（`.pre-commit-config.yaml`，追蹤中）
 
-1. **`build-agents-md`**：`bash scripts/build-agents-md.sh` 把
-   `.opencode/prompts/AGENTS.md`（頭）＋其餘 `*.md`（字母排序）組合成
-   根目錄 `AGENTS.md`，並 `git add` 暫存。根目錄檔是生成物，
-   手改會被覆蓋——只改 fragments。hook 暫存新內容時本次提交會被擋下
-   （`files were modified`），直接再 `commit` 一次即含新版。
+1. **`build-agents-md`**：`bash scripts/build-agents-md.sh` 重組根 AGENTS.md 並暫存。
+   根目錄檔是生成物，手改會被覆蓋——只改 fragments。
 2. **`markdown-trailing-space`**：Markdown 不得有行尾空白。
-3. **`doc-links`**：`docs/` 與 `README.md` 的相對連結必須存在。
-4. **`prototype-tests`**：改 `prototype/` 時跑 `scripts/run-tests.sh`（核心狀態機＋CV 版面夾具回歸）。
+3. **`doc-links`**：`docs/` 與 `README.md` 的相對連結必須存在（改 `AGENTS.md` 亦會觸發，但實際掃描範圍仍為 `docs/` 與 `README.md`）。
+4. **`src-tests`**：改 `src/` 或套件與設定檔時跑 `pnpm test`（Vitest）、`pnpm typecheck`、`pnpm lint`；**不跑 E2E**，改 `e2e/` 請手動 `pnpm e2e`。
 5. **`secrets`**：無 `files:` 過濾，每次提交必跑。
 
-## post-commit（自動推送，local-only＋追蹤備份）
+## post-commit（自動推送）
 
 - 實際生效檔是 `.git/hooks/post-commit`（各 clone 本地，不進版控）；
-  追蹤中的 source of truth 是 `scripts/git-hooks/post-commit.sh`，
-  兩邊內容保持一致，新 clone 裝一次：`sh scripts/git-hooks/install.sh`。
+  追蹤中的 source of truth 是 `scripts/git-hooks/post-commit.sh`。
 - 行為：跑 `pre-commit run --all-files` 全量 gate，exit 0 才 `git push`；
   失敗只跳過推送，不會撤銷 commit。
 - 不推送測試：`AUTO_PUSH_DRY_RUN=1 sh .git/hooks/post-commit`。
@@ -394,7 +390,7 @@ sh scripts/git-hooks/install.sh   # 裝 pre-commit + post-commit
 ## 常用手動指令
 
 ```bash
-bash scripts/build-agents-md.sh      # 重建根 AGENTS.md（冪等）
+bash scripts/build-agents-md.sh
 bash scripts/check-doc-links.sh
 bash scripts/check-tracked-secrets.sh
 pre-commit run --all-files
@@ -413,41 +409,41 @@ Hard-won pitfalls. Internalize these before touching related code.
 ## 開發環境
 
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
-  沒裝 pre-commit 就 commit，等於沒有任何閘門（詳見 git-hooks.md）。
-- 攝影機 API 只在 `localhost`／HTTPS 可用；`file://` 開啟會得到空畫面。
-  試玩一律走 `python3 -m http.server 8000 -d prototype`。
-- 本機 3000 埠常被佔用，靜態伺服器用 8000。
+  沒裝 pre-commit 就 commit，等於沒有任何閘門。
+- 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
+- Next.js 用 `pnpm dev`（localhost:3000）；不要再開 `python3 -m http.server`。
+- `pnpm build` 會改寫 `tsconfig.json` 的 `include`（加 `.next/dev/types`），屬正常。
+- 套件 peer 衝突：Next 16 的 ESLint 外掛與 TypeScript 7／ESLint 10 不相容，
+  用 TypeScript 5.9／ESLint 9。
 
 ## AGENTS.md 是生成物
 
-- 根目錄 `AGENTS.md` 由 `bash scripts/build-agents-md.sh` 產生，
+- 根目錄 `AGENTS.md` 由 `bash scripts/build-agents-md.sh` 產生；
   手改會被 pre-commit 覆蓋。**只改 `.opencode/prompts/*.md`。**
-- hook 重組後會暫存，本次 commit 被擋（`files were modified`）是正常流程，
-  再 commit 一次即含新版。
 
-## Mermaid 心智圖
+## Next.js / React
 
-- `tidy-tree` 版面需要 `@mermaid-js/layout-tidy-tree` 註冊；
-  一般編輯器不支援時會退回預設版面——用 `docs/design/mindmap-tree.png` 即可。
-- 改了 `.mmd` 要重輸 `.png`／`.svg`（指令見 commands-and-operations.md）。
-
-## 企劃書 docx
-
-- **絕不更動範本格式、字型、文字大小**（老師明文要求）。
-- 三份 docx 只有 `docs/proposal/期末專題企劃書.docx` 是現行版；
-  archive/ 兩份是歷史快照，不要拿來當基底。
-- docx 內嵌圖片（心智圖、架構圖）更新後要重新插入，不會自動同步。
+- 使用 `window`／`document`／`localStorage`／`getUserMedia` 的元件要 `'use client'`。
+- SSR 期間不可讀 localStorage 或索取攝影機；放在 effect／事件處理裡。
+- CSS 的設計 token 只有一份（`src/styles/tokens.css`），由 layout 的全域樣式引入。
+- 不引入 Tailwind／CSS-in-JS；不引入第二個打包工具。
 
 ## 遊戲邏輯
 
-- 數值散落硬編是最大技術債：一律走 `prototype/data/*.json`。
-- 狀態機轉移只在 `core.js`；UI 模組自己改 `state.phase` 會造成
-  重新整理後存檔不一致。
-- 骰子隨機數要可重現（seed），否則「同題不重複」與測試都無法保證。
+- 數值散落硬編是最大技術債：一律走 `src/data/*.json`。
+- 狀態機轉移只在 `src/lib/core.ts`；UI 自己改 phase 會造成存檔不一致。
+- 骰子與抽題用可重現的 `rngSeed`，否則「同題不重複」與測試都無法保證。
+- CV 路徑要比對骰子落點；手動覆蓋才允許任意格。
+
+## 測試
+
+- `pnpm test` 是 Vitest；需要 DOM 的測試檔加 `// @vitest-environment jsdom`。
+- `pnpm e2e` 是 Playwright；首次需 `pnpm exec playwright install chromium`。
+- E2E 必須有明確斷言與非零退出，不可只印 JSON。
 
 ## Git
 
-- `git status --short` 先看再動；工作區常有半成品，不要還原或混入。
+- `git status --short` 先看再動；不要還原或混入半成品。
 - 不要 `git commit --no-verify`——post-commit 全量 gate 會擋下自動推送。
 - 機密不進版控：`bash scripts/check-tracked-secrets.sh`（always-run）。
 
@@ -515,8 +511,8 @@ MCP 只有 `create_collection`／`add_items_to_collection`，**沒有新增條�
 
 ## 與實作的連結
 
-- 研究設計決定的量表／題目，要落到 `prototype/data/` 與問卷文件；
-  不做「文件寫一套、系統做一套」。
+- 研究設計決定的題目／量表構面，若未來採用才落到 `src/data/`；
+  本 PoC 不執行量表，不做「文件寫一套、系統做一套」。
 - 引用的學習理論（遊戲式學習、AR 教育成效）要在 `docs/gameplay/`
   標註對應的遊戲機制，讓文獻與設計互相印證。
 
@@ -536,52 +532,49 @@ ask rather than breaking it.
 在修改任何檔案之前，先確認（缺了就先補，補完才能行動）：
 
 ```bash
-test -f .pre-commit-config.yaml                 # 1. 設定檔存在
-test -x .git/hooks/pre-commit || pre-commit install   # 2. pre-commit 已裝
-test -x .git/hooks/post-commit || sh scripts/git-hooks/install.sh  # 3. auto-push hook 已裝
+test -f .pre-commit-config.yaml
+test -x .git/hooks/pre-commit || pre-commit install
+test -x .git/hooks/post-commit || sh scripts/git-hooks/install.sh
 ```
 
-若 `pre-commit` 不在 PATH：`uv tool install pre-commit` 後重跑安裝腳本。
+若 `pre-commit` 不在 PATH：用 `uv tool install pre-commit` 安裝（僅供安裝 pre-commit，非套件管理），再重跑安裝腳本。
 **沒做到這三件事就開始改檔＝違反規範。** 使用者明確說「跳過 hooks」才可略過。
 
 ## Project Context
 
 - 使用繁體中文撰寫所有文件、註解說明與使用者可見文字。
-- 這是純靜態專案：**不引入 build 依賴**（無 npm、無 bundler、無框架）。
-  原型用原生 HTML/CSS/JS，可直接以靜態伺服器開啟。
-- 企劃書 docx 的格式、字型、文字大小由老師範本決定，**不改範本格式**；
-  只增刪內容文字與圖片。
+- 框架是 **Next.js App Router ＋ TypeScript**，**唯一套件管理是 pnpm**；
+  不得引入第二個框架、monorepo、後端或獨立打包工具。
+- 無後端、無帳號、無資料庫；OpenCV.js／Three.js 由 pnpm 安裝，離線時可本機執行。
+- 企劃書 docx 的格式、字型、文字大小由老師範本決定，**不改範本格式**。
 
 ## Git Workflow
 
-- 動手前先 `git status --short`；工作區常有進行中的半成品，不要還原或混入。
-- 提交走 `git commit`（hooks 會重組 AGENTS.md 並暫存）；**不要用 `--no-verify`**
-  —— post-commit 全量檢查一樣會擋下自動推送，只會留下推不出去的 commit。
+- 動手前先 `git status --short`；不要還原或混入他人半成品。
+- 提交走 `git commit`（hooks 會重組 AGENTS.md 並跑全量檢查）；**不要用 `--no-verify`**。
 - 分支：`main` 為主線；新功能開 `feat/<slug>`，完成後併回 main。
+- post-commit 在全量 gate 通過後自動 push；失敗只跳過 push，不撤銷 commit。
 
 ## 文件規範
 
-- Markdown 一律 LF、無行尾空白；標題層級不跳級。
-- 相對連結必須真實存在（`scripts/check-doc-links.sh` 會擋）。
-- 圖檔源檔（`.mmd` / `.html`）與輸出圖（`.png` / `.svg`）同放 `docs/design/`，
-  改了源檔就要重輸出圖。
-- 研究引用：書目只寫查證過的，同步到 `docs/research/references.bib`。
+- Markdown 一律 LF、無行尾空白；標題層級不跳級；相對連結必須存在。
+- 研究引用只寫查證過的，同步 `docs/research/references.bib`。
+- 研究文件僅背景，本 PoC 不執行前後測問卷。
 
-## 程式碼規範（prototype/）
+## 程式碼規範
 
 - 先看最接近的既有模組，延伸既有模式，不平行造一套。
-- 不為小功能引入新函式庫；3D 用 Three.js、影像用 OpenCV.js 均為既有技術選型。
-- 遊戲規則的數值（GPU、價格、題目分級）以 `prototype/data/*.json` 為唯一來源，
-  不在程式碼裡硬編魔法數字。
-- 不聲稱某功能「完成」而不跑對應檢查；沒跑的檢查要明講。
+- 核心純函式集中在 `src/lib/`，**不 import React／DOM／相機**。
+- 遊戲規則數值（GPU、價格、題目分級）以 `src/data/*.json` 為唯一來源。
+- 不聲稱某功能完成而不跑對應檢查；沒跑的要明講。
 
 ## Verification Before Final Response
 
 - `git status --short` ＋ 檢查相關 diff。
-- 改了 `.opencode/prompts/`：跑 `bash scripts/build-agents-md.sh`。
-- 改了 `prototype/`：`python3 -m http.server 8000 -d prototype` 開起來確認無 console 錯誤。
-- 改了 `docs/`：跑 `bash scripts/check-doc-links.sh`。
-- 最後 `pre-commit run --all-files`。
+- 改 `.opencode/prompts/` → `bash scripts/build-agents-md.sh`。
+- 改 `src/` → `pnpm test`、`pnpm typecheck`、`pnpm lint`；改 E2E → `pnpm e2e`。
+- 改 `docs/` → `bash scripts/check-doc-links.sh`。
+- 全部結束 → `pre-commit run --all-files`。
 
 
 ---
@@ -590,33 +583,31 @@ test -x .git/hooks/post-commit || sh scripts/git-hooks/install.sh  # 3. auto-pus
 
 # Tokens & Styling — 樣式規範
 
-`prototype/css/tokens.css` 是唯一的設計 token 來源；其餘樣式檔只用 token，
-不重複定義顏色／間距。
+`src/styles/tokens.css` 是唯一的設計 token 來源，由 `src/app/layout.tsx`
+的全域樣式引入；其餘樣式檔只用 token，不重複定義顏色／間距。
 
 ## Token（語意化）
 
 - 色彩：`--c-bg` `--c-surface` `--c-text` `--c-muted` `--c-accent`
-  `--c-success` `--c-danger` `--c-gold`（GPU）等語意名，不做 `blue-500` 這類
-  色票名。
-- 間距：`--sp-1`～`--sp-8`（4px 基準）；圓角 `--r-sm/md/lg`；
-  字級 `--fs-sm/md/lg/xl`。
-- 字型：系統字型棧 `"Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif`
-  （與心智圖、企劃書一致），**不 import 新字型**。
+  `--c-success` `--c-danger` `--c-gold`（GPU）等語意名，不做 `blue-500` 這類色票名。
+- 間距：`--sp-1`～`--sp-8`（4px 基準）；圓角 `--r-sm/md/lg`；字級 `--fs-sm/md/lg/xl`。
+- 字型：系統字型棧 `"Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif`，
+  **不 import 新字型**。
 - 金色系只給 GPU／資產數字；紅綠只給答對答錯與破產，不做裝飾性使用。
 
 ## Usage Rules
 
-- 不寫死 hex／rgb／rgba，一律用 `var(--…)`。
+- 不寫死 hex／rgb／rgba，一律用 `var(--…)`；JS 需要顏色時讀 CSS 自訂屬性。
 - 不加 inline style 控制顏色、間距、字級、圓陰（量測類執行期數值除外）。
 - 金額、時間、題號用 `font-variant-numeric: tabular-nums`。
 - 不做巢狀卡片、裝飾光斑、隨機漸層；一頁一個主色調。
-- 棋盤格位的型別顏色（填空／算力站／機會／命運／充電）在 `tokens.css`
-  定義一組 `--tile-*`，board.js 只掛 class。
+- 棋盤格位型別顏色在 tokens.css 定義一組 `--tile-*`，元件只掛 class。
 
 ## 響應式
 
-- 桌機優先（本專案主要情境是投影／共用螢幕），最低支援 1024×768。
+- 桌機優先（投影／共用螢幕），最低支援 1024×768。
 - 棋盤用 `aspect-ratio` 縮放，格位文字用 `clamp()`，不出現橫向捲動。
+- 不引入 Tailwind 或 CSS-in-JS。
 
 
 ---
@@ -640,20 +631,19 @@ UI/UX work must improve task completion, readability, and trust. Do not treat
 ## 答題體驗
 
 - 送出答案後 100ms 內給視覺回饋；解析直接顯示，不藏在 tooltip。
-- 答錯不羞辱玩家：說明文氣是「這個觀念常被誤解」，配 `--c-danger` 只用於
-  數字與圖示。
-- 分級題（level 1-3）在題目前以「基礎／進階／挑戰」標示，獎勵金額同屏可見。
+- 答錯不羞辱玩家：說明文氣是「這個觀念常被誤解」，`--c-danger` 只用於
+  數字與圖示，並加「答錯」文字。
+- 分級題在題目前以「基礎／進階／挑戰」標示，獎勵金額同屏可見。
 
 ## 共玩場景（投影／多人圍看）
 
-- 字級下限：正文 16px、關鍵數字（GPU、骰點）24px 以上；
-  距離 2 公尺可讀是實用標準。
-- 回合切換、抽卡結果等全桌都該看到的事件，用全螢幕橫幅（banner）宣告，
-  不只顯示在側欄。
-- 不依賴顏 alone傳達資訊：格位型別同時有圖示＋文字標籤。
+- 字級下限：正文 16px、關鍵數字（GPU、骰點）24px 以上；距離 2 公尺可讀。
+- 回合切換、抽卡結果等全桌事件用全螢幕橫幅（banner）宣告。
+- 不依賴顏色單獨傳達資訊：格位型別同時有圖示＋文字標籤。
 
-## 完成度聲明
+## 元件與測試
 
+- 用 React 元件封裝重複 UI；Testing Library 驗證關鍵互動與可見文字。
 - 不聲稱 UI 完成而不跑檢查；沒跑的要明講哪些沒跑。
 
 
@@ -671,7 +661,7 @@ UI/UX work must improve task completion, readability, and trust. Do not treat
 先配置 pre-commit 與 auto-push hooks，缺了就先補，補完才准動第一行檔案：
 
 ```bash
-uv tool install pre-commit        # 若 pre-commit 不在 PATH
+uv tool install pre-commit  # 僅供安裝 pre-commit，非套件管理
 sh scripts/git-hooks/install.sh
 ```
 

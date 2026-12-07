@@ -1,0 +1,63 @@
+# 待辦清單 — nextjs-migration
+
+> 追蹤 6 張工單的 TDD／實作、雙代理 code-review＋修復、commit＋auto-push。
+> 每完成一項就勾選；全部完成才回報。
+
+## 前置
+
+- [x] Grilling 共識完成（重構 PoC、Next.js＋pnpm、Three.js、無 api/monorepo/uv/Docker）
+- [x] to-spec：spec.md 已落檔（draft）
+- [x] to-tickets：6 張工單已落檔
+
+## 工單 01 — 工具鏈與硬規則
+
+- [x] 01 TDD／建立 pnpm＋Next.js＋TS＋測試工具鏈（Vitest／Testing Library／Playwright）
+- [x] 01 重寫 .opencode/prompts／重建 AGENTS.md／升級 pre-commit
+- [x] 01 全量閘門綠燈（pnpm test 5/5、typecheck、lint、build）
+- [x] 01 code-review（Standards＋Spec）＋修復（fresh clone 空目錄、token、README、uv 註記）
+- [x] 01 commit＋auto-push
+
+## 工單 02 — 資料與核心邏輯
+
+- [ ] 02 TDD：Vitest 版核心測試先紅
+- [ ] 02 實作：JSON 到 src/data、純函式到 src/lib、49 項測試移植
+- [ ] 02 全量閘門綠燈
+- [ ] 02 code-review＋修復
+- [ ] 02 commit＋auto-push
+
+## 工單 03 — 棋盤 UI
+
+- [ ] 03 TDD：Testing Library 元件測試
+- [ ] 03 實作：棋盤／回合／面板／存檔／滑鼠鍵盤 fallback
+- [ ] 03 全量閘門綠燈
+- [ ] 03 code-review＋修復
+- [ ] 03 commit＋auto-push
+
+## 工單 04 — CV 管線
+
+- [ ] 04 TDD：Vitest 合成夾具測試
+- [ ] 04 實作：pnpm OpenCV.js、vision 移植、鏡頭生命週期
+- [ ] 04 全量閘門綠燈
+- [ ] 04 code-review＋修復
+- [ ] 04 commit＋auto-push
+
+## 工單 05 — AR 渲染與內容
+
+- [ ] 05 TDD：對位與規格測試
+- [ ] 05 實作：pnpm Three.js、光環／算力站／指示／特效／降級
+- [ ] 05 全量閘門綠燈
+- [ ] 05 code-review＋修復
+- [ ] 05 commit＋auto-push
+
+## 工單 06 — E2E／文件／歸檔
+
+- [ ] 06 TDD：Playwright 五情境
+- [ ] 06 實作：移除 prototype、文件同步、spec／工單 completed 並歸檔
+- [ ] 06 全量閘門綠燈
+- [ ] 06 code-review＋修復
+- [ ] 06 commit＋auto-push
+
+## 收尾
+
+- [ ] 最後一次 code-review＋修復
+- [ ] 回報完成情況

@@ -1,31 +1,28 @@
-# Components — 原型元件所有權與共用規則
+# Components — React 元件與模組所有權
 
-`prototype/` 是無 build 的原生 ES module 專案；每個元件＝一個 `.js` 模組
-＋對應的繪製／DOM 更新函式。沒有框架，不引入 UI 函式庫。
+本專案是 **Next.js App Router ＋ TypeScript** 的 React 專案；沒有自造框架。
 
-## 模組劃分
+## 職責劃分
 
-| 模組 | 職責 |
+| 位置 | 職責 |
 |---|---|
-| `js/main.js` | 啟動、事件接線、render 迴圈 |
-| `js/core.js` | 狀態機與結算（純函式，見 database-design.md） |
-| `js/data.js` | 讀取 `data/*.json` 的唯一入口 |
-| `js/board.js` | 棋盤繪製、格位高亮、手動點選格位 |
-| `js/dice.js` | 擲骰 UI 與動畫 |
-| `js/quiz.js` | 填空題面板、答案比對、解析顯示 |
-| `js/cards.js` | 機會／命運卡翻牌與效果套用 UI |
-| `js/ar.js` | WebCam + OpenCV.js 辨識 + Three.js 疊合（可關閉） |
-| `js/storage.js` | localStorage 存檔／讀檔／清除 |
+| `src/app/` | 頁面、layout、全域樣式；需要攝影機／localStorage 的頁面標 `'use client'` |
+| `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、算力站面板、AR canvas） |
+| `src/lib/` | 純函式：core 狀態機、flow 事件整合、vision、ar-render／ar-scene／ar-content、storage |
+| `src/data/` | JSON 資料唯一來源，用 import 讀取 |
+| `src/tests/` | Vitest 單元與 Testing Library 元件測試 |
+| `e2e/` | Playwright 端到端測試 |
 
 ## Extraction Rules
 
-- 同樣的 UI 模式出現兩次才抽共用函式；不預先抽象。
-- 跨模組只透過 `core.js` 的狀態與 `data.js` 的資料互動；
-  `ar.js` 不得直接改遊戲狀態——辨識結果送事件給 `main.js`。
+- 同樣的 UI 模式出現兩次才抽共用元件；不預先抽象。
+- 跨模組只透過 `src/lib/` 的狀態與 `src/data/` 的資料互動；
+  視覺／AR 模組不得直接改遊戲狀態，只能回事件資料給上層。
 - 新增模組前先檢查既有模組是否已涵蓋；功能重疊是 code-review 的退回理由。
 
 ## 渲染規則
 
-- 狀態變更 → `render(state)` 重畫；不做手動 DOM patch 散落各處。
-- 動畫（骰子、翻卡、AR 疊合）不阻塞狀態機：動畫結束發事件，
-  狀轉移本身由 core 決定。
+- 狀態變更 → React 重新 render；不做散落各處的手動 DOM patch。
+- 需要使用 `window`／`document`／`navigator.mediaDevices` 的模組只能在 client 端載入。
+- 動畫（骰子、翻卡、AR）不阻塞狀態機；特效可跳過、不影響結算。
+- SSR 時不得讀取 localStorage 或呼叫 getUserMedia。

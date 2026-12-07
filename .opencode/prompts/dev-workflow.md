@@ -14,7 +14,6 @@ Issue tracker 為 local markdown：`.scratch/<feature>/`。
 2. **to-spec** — No further interview. Distill into `.scratch/<feature-slug>/spec.md`.
    Spec = conceptual consensus, NOT code: Problem Statement, Solution, numbered
    User Stories, Implementation Decisions, Testing Decisions, Out of Scope.
-   No file paths or code snippets.
 3. **to-tickets** — Split spec into vertical-slice tickets, ONE file each:
    `.scratch/<feature-slug>/issues/<NN>-<slug>.md` (numbered from 01).
    Present, iterate until approved, then write.
@@ -23,7 +22,7 @@ Issue tracker 為 local markdown：`.scratch/<feature>/`。
    implementation → full suite green → **code-review before commit** → commit
    （hooks 自動重組 AGENTS.md 並在全量通過後 auto-push）。
 5. **code-review** — TWO parallel subagents per ticket:
-   - Standards agent: repo conventions（繁中、無 build 依賴、數值集中 data/）+
+   - Standards agent: repo conventions（繁中、pnpm/Next.js、數值集中 data/）+
      functional overlap with existing code.
    - Spec agent: does the work fulfill its `issues/NN-*.md`?
    Fix findings, re-run, then commit. Final ticket also syncs docs.
