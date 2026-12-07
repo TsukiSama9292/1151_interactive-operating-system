@@ -120,8 +120,11 @@ test("過路費不足不得放棄：pay 是唯一選項", () => {
   s2.players[1].gpu = 10; // 不足以付 50
   const trig = triggerTile(s2, { board, questions, cards, config });
   assert.equal(trig.pending.canPay, true);
-  assert.throws(() => resolveStation(trig, { action: "decline", config }), /illegal|insufficient|cannot/);
-  assert.throws(() => resolveStation(trig, { action: "pay", config }), /insufficient/);
+  assert.throws(() => resolveStation(trig, { action: "decline", config }), /cannot decline/);
+  // 不足時 pay 是唯一選項：餘額轉負，由 settle() 變賣／破產，不再卡死對話框。
+  const paid = resolveStation(trig, { action: "pay", config });
+  assert.equal(paid.phase, PHASE.OVER);
+  assert.ok(paid.winnerIds.includes("p1"));
 });
 
 test("破產→變賣→仍不足即結束並排名", () => {

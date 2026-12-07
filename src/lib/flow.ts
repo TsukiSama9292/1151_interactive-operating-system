@@ -2,7 +2,7 @@
 // 只負責把「棋子到了哪一格」翻譯成核心狀態機的合法轉移；
 // 真正的 phase 改變仍由 core.js 的 movePlayer／triggerTile 決定。
 
-import { PHASE, movePlayer, triggerTile } from "./core.js";
+import { PHASE, movePlayer, triggerTile } from "./core";
 
 // 是否為「目前玩家」的換格事件；非目前玩家或原地未動一律忽略。
 export function isMoveForCurrentPlayer(state: any, arucoId: any, tile: any, refs: any) {

@@ -1,7 +1,7 @@
 // AR 內容規格 — 純計算，不碰 WebGL／DOM／遊戲狀態。
 // 由 board.json 與玩家狀態產生 3D 模型／指示／特效的資料，渲染層只照規格畫。
 
-import { tileScreenCenter, mapImageToDisplay } from "./ar-render.js";
+import { tileScreenCenter, mapImageToDisplay } from "./ar-render";
 
 const ICONS = { start: "▶", quiz: "?", station: "▣", chance: "✦", fate: "☁", charging: "⚡" };
 const LABELS = { start: "起點", quiz: "填空", station: "算力站", chance: "機會", fate: "命運", charging: "充電" };

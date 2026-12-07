@@ -12,7 +12,9 @@ export const PHASE = {
   CARD: "CARD",
   STATION: "STATION",
   OVER: "GAME_OVER",
-};
+} as const;
+
+export type Phase = (typeof PHASE)[keyof typeof PHASE];
 
 const clone = (s: any) => structuredClone(s);
 const current = (s: any) => s.players[s.turnIndex];
@@ -177,6 +179,11 @@ function effectiveToll(owner: any, tile: any, config: any) {
 
 // ---------- 事件結算 ----------
 
+// 答對獎勵的唯一計算入口（UI 顯示與結算共用，不重複公式）。
+export function quizReward(question: any, config: any, bonus?: { bonus: number; penalty: number }) {
+  return config.questionReward[String(question.level)] + (bonus?.bonus ?? 0);
+}
+
 export function resolveQuiz(state: any, { correct, config }: any) {
   if (state.phase !== PHASE.QUIZ) throw new Error(`illegal transition: cannot resolve quiz in ${state.phase}`);
   const next = clone(state);
@@ -185,29 +192,37 @@ export function resolveQuiz(state: any, { correct, config }: any) {
   const bonus = next.pending.bonus; // 卡片加成 { bonus, penalty }
 
   if (correct) {
-    const reward = config.questionReward[String(q.level)] + (bonus?.bonus ?? 0);
+    const reward = quizReward(q, config, bonus);
     p.gpu += reward;
     p.stats.correct += 1;
     p.stats.topics[q.topic] = (p.stats.topics[q.topic] ?? 0) + 1;
     p.lastQuizCorrect = true;
-    next.banner = `${p.name} 答對 ${q.topicLabel ?? q.topic} +${reward} GPU`;
+    next.banner = `✅ ${p.name} 答對 ${q.topicLabel ?? q.topic} +${reward} GPU`;
   } else {
     const penalty = config.wrongPenalty + (bonus?.penalty ?? 0);
     p.gpu -= penalty;
     p.stats.wrong += 1;
     p.stats.wrongIds.push(q.id);
     p.lastQuizCorrect = false;
-    next.banner = `${p.name} 答錯 −${penalty} GPU：${q.explanation}`;
+    next.banner = `❌ ${p.name} 答錯 −${penalty} GPU：${q.explanation}`;
   }
   next.log.push(`${p.name} ${correct ? "答對" : "答錯"}「${q.text.slice(0, 16)}…」`);
   return settle(next, config);
 }
 
-export function useHint(state: any) {
+export function useHint(state: any, config: any) {
   if (state.phase !== PHASE.QUIZ || state.hintUsed) throw new Error("hint not available");
   const next = clone(state);
+  const q = next.pending.question;
+  const bonus = next.pending.bonus ?? { bonus: 0, penalty: 0 };
+  // 提示使獎勵減半：扣掉的點數寫入 bonus，結算時自然生效，UI 不碰規則。
+  const reduction = Math.floor(config.questionReward[String(q.level)] * (1 - config.hintRewardRatio));
   next.hintUsed = true;
-  next.pending = { ...next.pending, hint: makeHint(next.pending.question) };
+  next.pending = {
+    ...next.pending,
+    hint: makeHint(q),
+    bonus: { ...bonus, bonus: bonus.bonus - reduction },
+  };
   return next;
 }
 
@@ -287,11 +302,14 @@ export function resolveStation(state: any, { action, config }: any) {
     next.banner = `${p.name} 購買 ${tile.name}（${tile.price} GPU）`;
   } else if (action === "pay") {
     if (!canPay) throw new Error("nothing to pay");
-    if (p.gpu < toll) throw new Error("insufficient GPU to pay toll — sell or bankrupt");
+    // 現金不足仍須支付：餘額轉為負，交給 settle() 半價變賣／破產結算。
+    const paid = Math.min(Math.max(p.gpu, 0), toll);
     p.gpu -= toll;
     const owner = next.players.find((pl: any) => pl.id === ownerId);
-    owner.gpu += toll;
-    next.banner = `${p.name} 支付過路費 ${toll} GPU 給 ${owner.name}`;
+    if (owner) owner.gpu += paid;
+    next.banner = p.gpu < 0
+      ? `${p.name} 現金不足支付 ${toll} GPU，變賣算力站中`
+      : `✅ ${p.name} 支付過路費 ${toll} GPU 給 ${owner.name}`;
   } else if (action === "decline") {
     if (canPay) throw new Error("cannot decline: toll is owed");
     if (canBuy) next.banner = `${p.name} 放棄購買 ${tile.name}`;

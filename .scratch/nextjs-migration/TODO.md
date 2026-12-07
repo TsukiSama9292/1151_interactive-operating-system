@@ -23,14 +23,14 @@
 - [x] 02 實作：JSON 到 src/data、純函式到 src/lib、49 項測試移植
 - [x] 02 全量閘門綠燈（60 項／10 檔、typecheck、lint）
 - [x] 02 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
-- [ ] 02 commit＋auto-push
+- [x] 02 commit＋auto-push（0c9fff1）
 
 ## 工單 03 — 棋盤 UI
 
-- [ ] 03 TDD：Testing Library 元件測試
-- [ ] 03 實作：棋盤／回合／面板／存檔／滑鼠鍵盤 fallback
-- [ ] 03 全量閘門綠燈
-- [ ] 03 code-review＋修復
+- [x] 03 TDD：Testing Library 元件測試
+- [x] 03 實作：棋盤／回合／面板／存檔／滑鼠鍵盤 fallback
+- [x] 03 全量閘門綠燈（69 項、typecheck、lint、build）
+- [x] 03 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
 - [ ] 03 commit＋auto-push
 
 ## 工單 04 — CV 管線
