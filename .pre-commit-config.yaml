@@ -32,6 +32,13 @@ repos:
         files: ^(docs/|README\.md$|AGENTS\.md$)
         pass_filenames: false
 
+      - id: core-tests
+        name: prototype core tests (node --test)
+        entry: bash -c 'node --test prototype/tests/core.test.mjs'
+        language: system
+        files: ^prototype/
+        pass_filenames: false
+
       - id: secrets
         name: tracked secrets scan (always)
         entry: bash scripts/check-tracked-secrets.sh

@@ -379,7 +379,8 @@ sh scripts/git-hooks/install.sh   # 裝 pre-commit + post-commit
    （`files were modified`），直接再 `commit` 一次即含新版。
 2. **`markdown-trailing-space`**：Markdown 不得有行尾空白。
 3. **`doc-links`**：`docs/` 與 `README.md` 的相對連結必須存在。
-4. **`secrets`**：無 `files:` 過濾，每次提交必跑。
+4. **`core-tests`**：改 `prototype/` 時跑 `node --test`（核心狀態機回歸）。
+5. **`secrets`**：無 `files:` 過濾，每次提交必跑。
 
 ## post-commit（自動推送，local-only＋追蹤備份）
 

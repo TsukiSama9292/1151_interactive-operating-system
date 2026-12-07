@@ -4,7 +4,7 @@
 
 ## 一、AI 素養的定義與能力框架
 
-AI 素養（AI literacy）的奠基性論述是 Long & Magerko (2020) 在 CHI 發表的〈What is AI literacy? Competencies and design considerations〉。該文透過探索性研究歸納出 AI 素養的核心能力：能辨識何時有 AI 介入、能批判地評估 AI 系統、並能與 AI 適切溝通與協作，同時提出設計上的考量供教學者取用。此定義把 AI 素養從「會用 AI 工具」提升為「理解、批判、共處」三個層次。Ng et al. (2021) 的探索性回顧〈Conceptualizing AI literacy: An exploratory review〉進一步整合各領域對 AI 素養的界定，指出它橫跨認知、倫理、情感與行為等面向，為後續量表編製（如 Ng et al., 2024 的 AILQ）奠定結構基礎。
+AI 素養（AI literacy）的奠基性論述是 Long & Magerko (2020) 在 CHI 發表的〈What is AI literacy? Competencies and design considerations〉。該文透過探索性研究歸納出 AI 素養的核心能力：能辨識何時有 AI 介入、能批判地評估 AI 系統、並能與 AI 適切溝通與協作，同時提出設計上的考量供教學者取用。此定義把 AI 素養從「會用 AI 工具」提升為「理解、批判、共處」三個層次。Ng et al. (2021) 的探索性回顧〈Conceptualizing AI literacy: An exploratory review〉進一步整合 30 篇既有文獻對 AI 素養的界定，提出四個面向：知與理解（know and understand）、用與應用（use and apply）、評估與創造（evaluate and create）、以及倫理議題（ethical issues），為後續量表編製（如 Ng et al., 2024 的 AILQ）奠定結構基礎。
 
 在 K-12 層級，Touretzky et al. (2019) 提出的 AI4K12「五大概念」（Five Big Ideas of AI）——感知（Perception）、表徵與推理（Representation and Reasoning）、學習（Learning）、自然互動（Natural Interaction）、社會影響（Societal Impact）——已成為課程設計的公分母。Casal-Otero et al. (2023) 對 K-12 AI 素養做系統性回顧，分析 179 篇文獻後歸納出「學習經驗」與「理論框架」兩大取向，並明確指出兩項缺口：極少研究真正評量學生在學習後是否理解 AI 概念，以及缺乏能引導課程的共同能力框架。聯合國教科文組織 Miao et al. (2024) 的《AI competency framework for students》則給出官方回應：12 項能力、四個面向（以人為本的心智、AI 倫理、AI 技術與應用、AI 系統設計），並以「理解、應用、創造」三層遞進。歐盟的 DigComp 2.1（Carretero et al., 2017）提供八個熟練度等級的數位能力框架，DigComp 2.2（Vuorikari et al., 2022）再把 AI 與資料素養明確納入，顯示「AI 素養＝數位素養的延伸」已是國際共識。
 
@@ -36,7 +36,7 @@ Radu (2014) 的〈Augmented reality in education: a meta-review and cross-media 
 
 ## 五、AI 倫理教育
 
-AI 倫理已從「附加單元」轉為「嵌入式教學」。Williams et al. (2023) 在《IJAIED》分享三套中學 AI 倫理課程（Creative AI、Dancing with AI、How to Train Your Robot）的實作經驗，提出三項設計原則：主動學習（active learning）、嵌入式倫理（embedded ethics）、降低參與門檻（low barriers to access）；其暑期工作坊由 11 位在職教師共同授課、服務 8 州 78 名學生，驗證了「技術概念與倫理概念同步教學」的可行性。Zhang et al. (2023) 的 DAILy 工作坊進一步主張中學生應同時學習三個核心域：技術概念與流程、倫理與社會意涵、AI 時代的職涯未來；研究發現多數學生在工作坊後能辨識機器學習偏誤並描述緩解方法，近半數學生在結業時已不把 AI 只當成技術科目。
+AI 倫理已從「附加單元」轉為「嵌入式教學」。Williams et al. (2023) 在《IJAIED》分享三套中學 AI 倫理課程（Creative AI、Dancing with AI、How to Train Your Robot）的實作經驗，提出三項設計原則：主動學習（active learning）、嵌入式倫理（embedded ethics）、降低參與門檻（low barriers to access）；其 2020 年暑期線上工作坊招募全美在職中學教師共同授課（11 位教師、78 名學生），驗證了「技術概念與倫理概念同步教學」的可行性。Zhang et al. (2023) 的 DAILy 工作坊進一步主張中學生應同時學習三個核心域：技術概念與流程、倫理與社會意涵、AI 時代的職涯未來；研究發現多數學生在工作坊後能辨識機器學習偏誤並描述緩解方法，近半數學生在結業時已不把 AI 只當成技術科目。
 
 **與本專案的關係**：本專案題庫把資料隱私、著作權、演算法偏誤設為獨立主題，機會／命運卡以 AI 迷因情境引發討論，正是 Williams et al. (2023)「embedded ethics」的落實——倫理不放在課程最後一節，而是分散在每一次答題與抽卡的即時回饋中。Zhang et al. (2023) 的三域模型則對應本專案的題目結構：技術題（AI 基礎、生成式 AI）＋ 倫理題（隱私、偏誤）＋ 永續與職涯視角題（AI 永續），解析文字（`explanation`）提供「從錯題學會反思」的空間。
 
