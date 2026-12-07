@@ -39,14 +39,14 @@
 - [x] 04 實作：pnpm OpenCV.js、vision 移植、鏡頭生命週期、移除 vendor/
 - [x] 04 全量閘門綠燈（76 項、typecheck、lint、build）
 - [x] 04 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
-- [ ] 04 commit＋auto-push
+- [x] 04 commit＋auto-push（42ba7d9）
 
 ## 工單 05 — AR 渲染與內容
 
-- [ ] 05 TDD：對位與規格測試
-- [ ] 05 實作：pnpm Three.js、光環／算力站／指示／特效／降級
-- [ ] 05 全量閘門綠燈
-- [ ] 05 code-review＋修復
+- [x] 05 TDD：對位與規格測試
+- [x] 05 實作：pnpm Three.js、光環／算力站／指示／特效／降級
+- [x] 05 全量閘門綠燈（81 項、typecheck、lint、build）
+- [x] 05 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
 - [ ] 05 commit＋auto-push
 
 ## 工單 06 — E2E／文件／歸檔

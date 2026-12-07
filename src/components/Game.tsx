@@ -7,6 +7,8 @@ import {
 } from "../lib/core";
 import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/flow";
 import * as camera from "../lib/camera";
+import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
+import { effectSpec } from "../lib/ar-content";
 import { config, board, questions, cards, vision } from "../lib/data";
 import * as storage from "../lib/storage";
 import type { DetectedTile, GameContext, GameState } from "../lib/types";
@@ -33,7 +35,13 @@ export default function Game() {
   const [overOpen, setOverOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
+  const cornersRef = useRef<number[][]>([]);
+  const [fx, setFx] = useState<{ icon: string; label: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const arSceneRef = useRef<ReturnType<typeof createArScene> | null>(null);
+  const rafRef = useRef(0);
+  const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generation = useRef(0);
   const fakeCv = useRef(false);
   const stateRef = useRef<GameState | null>(null);
@@ -46,6 +54,99 @@ export default function Game() {
     generation.current += 1;
     camera.stop(videoRef.current);
     camera.releaseDetection();
+    cornersRef.current = [];
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = 0;
+    arSceneRef.current?.dispose();
+    arSceneRef.current = null;
+    if (fxTimer.current) clearTimeout(fxTimer.current);
+    setFx(null);
+  }, []);
+
+  // AR 只讀狀態與辨識資料；WebGL 不可用時回 null 並告知玩家，不影響回合流程。
+  const ensureArScene = useCallback(() => {
+    if (arSceneRef.current) return arSceneRef.current;
+    if (!isWebGLAvailable()) {
+      setCvStatus("WebGL 不可用：已停用 3D 疊合，棋盤操作不受影響。");
+      return null;
+    }
+    const box = canvasRef.current?.getBoundingClientRect();
+    const scene = createArScene(canvasRef.current, {
+      width: box?.width || 320,
+      height: box?.height || 180,
+      reducedMotion: prefersReducedMotion(),
+    });
+    arSceneRef.current = scene;
+    if (scene && !rafRef.current) {
+      const animate = () => {
+        // 跟隨使用者即時切換的 prefers-reduced-motion。
+        arSceneRef.current?.setReducedMotion(prefersReducedMotion());
+        arSceneRef.current?.render();
+        rafRef.current = requestAnimationFrame(animate);
+      };
+      rafRef.current = requestAnimationFrame(animate);
+    }
+    return scene;
+  }, []);
+
+  const updateAr = useCallback((result: { corners: number[][]; tiles: DetectedTile[] }, snapshot = stateRef.current) => {
+    if (!result.corners || result.corners.length < 4) return;
+    const scene = ensureArScene();
+    if (!scene || !snapshot) return;
+    const box = canvasRef.current?.getBoundingClientRect();
+    const video = videoRef.current;
+    scene.update(
+      result.corners,
+      snapshot.players.map((player, index) => ({
+        id: vision.playerIds[index],
+        tile: player.position,
+        stations: player.stations,
+      })),
+      vision,
+      {
+        srcWidth: video?.videoWidth || 1280,
+        srcHeight: video?.videoHeight || 1040,
+        width: box?.width || 320,
+        height: box?.height || 180,
+      },
+      { board, players: snapshot.players }
+    );
+  }, [ensureArScene]);
+
+  // 每次狀態變更都用最後四角刷新光環／算力站／指示，不只在 CV 穩定幀才更新。
+  useEffect(() => {
+    if (!state || cornersRef.current.length < 4) return;
+    updateAr(
+      {
+        corners: cornersRef.current,
+        tiles: state.players.map((player, index) => ({ id: vision.playerIds[index], tile: player.position })),
+      },
+      state
+    );
+  }, [state, updateAr]);
+
+  function triggerEffect(kind: "quizCorrect" | "quizWrong" | "card") {
+    const spec = effectSpec(kind, { reducedMotion: prefersReducedMotion() });
+    setFx({ icon: spec.icon, label: spec.label });
+    if (fxTimer.current) clearTimeout(fxTimer.current);
+    fxTimer.current = setTimeout(() => setFx(null), spec.duration);
+    arSceneRef.current?.effect(spec);
+    arSceneRef.current?.render();
+  }
+
+  function skipEffect() {
+    if (fxTimer.current) clearTimeout(fxTimer.current);
+    setFx(null);
+    arSceneRef.current?.skipEffect();
+  }
+
+  useEffect(() => {
+    const onResize = () => {
+      const box = canvasRef.current?.getBoundingClientRect();
+      arSceneRef.current?.resize(box?.width || 320, box?.height || 180);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   // 測試接縫：?fakeCv=1 用骰子落點代替真實辨識；SSR 不碰 window。
@@ -96,7 +197,11 @@ export default function Game() {
         } else {
           if (!camera.isRunning()) break;
           const result = camera.detectBoard(videoRef.current, cv, vision);
-          if (result?.stable) setLastDetection(result.tiles);
+          if (result?.stable) {
+            cornersRef.current = result.corners;
+            setLastDetection(result.tiles);
+            updateAr({ corners: result.corners, tiles: result.tiles });
+          }
           tiles = result?.tiles;
         }
         const move = (tiles ?? []).find((tile) =>
@@ -179,6 +284,7 @@ export default function Game() {
 
   function answerQuiz(correct: boolean) {
     if (!state || state.phase !== PHASE.QUIZ) return;
+    triggerEffect(correct ? "quizCorrect" : "quizWrong");
     advance(resolveQuiz(state, { correct, config }));
   }
 
@@ -192,6 +298,7 @@ export default function Game() {
 
   function closeCard() {
     if (!state || state.phase !== PHASE.CARD) return;
+    triggerEffect("card");
     advance(resolveCard(state, ctx));
   }
 
@@ -259,6 +366,12 @@ export default function Game() {
             onRoll={doRoll}
             onConfirm={manualConfirm}
           />
+          {fx && (
+            <>
+              <p className="fx-label" role="status" aria-live="polite">{fx.icon} {fx.label}</p>
+              <button className="btn ghost" type="button" onClick={skipEffect}>跳過特效</button>
+            </>
+          )}
         </section>
 
         <aside className="side">
@@ -267,7 +380,7 @@ export default function Game() {
             <h2>AR 辨識</h2>
             <div className="cam-wrap">
               <video ref={videoRef} playsInline muted />
-              <canvas className="ar-canvas" aria-hidden="true" />
+              <canvas ref={canvasRef} className="ar-canvas" aria-hidden="true" />
             </div>
           </section>
           <section className="panel">

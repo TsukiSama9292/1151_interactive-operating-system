@@ -107,6 +107,23 @@ test("算力站面板：購買扣款並記錄擁有", async () => {
   expect(screen.getByText(/800 GPU・算力站 ×1/)).toBeTruthy();
 });
 
+test("特效有圖示＋文字且可跳過，不阻塞結算", async () => {
+  render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
+  fireEvent.click(screen.getByRole("button", { name: "移動到填空格，格位 1" }));
+  const dialog = await screen.findByRole("dialog");
+  const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
+  const question = questions.questions.find((q) => q.text === text)!;
+  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: question.answers[0] } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+
+  const skip = await screen.findByRole("button", { name: "跳過特效" });
+  expect(screen.getByText("✓ 答對")).toBeTruthy();
+  fireEvent.click(skip);
+  expect(screen.queryByRole("button", { name: "跳過特效" })).toBeNull();
+  expect(screen.getByText(/玩家2（目前回合）/)).toBeTruthy();
+});
+
 test("破產結算：結束排名面板出現", async () => {
   const base = createGame({ players: ["A", "B"], config, board, cards, seed: 42 });
   const bankrupt = {
