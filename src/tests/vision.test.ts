@@ -87,6 +87,18 @@ test("遮擋棋子／角標時映射結果正確降級", () => {
   assert.equal(mapToTiles(classifyMarkers(withoutCorner, refs), refs), null);
 });
 
+test("光線／尺度變化（中心等比縮放平移）不影響格位映射", () => {
+  const changed = markers().map((m: any) => ({
+    id: m.id,
+    center: [m.center[0] * 0.92 + 10, m.center[1] * 0.92 - 8],
+  }));
+  assert.deepEqual(mapToTiles(classifyMarkers(changed, refs), refs), [
+    { id: 10, tile: 7 },
+    { id: 11, tile: 13 },
+    { id: 12, tile: 20 },
+  ]);
+});
+
 test("多幀穩定化：連續 N 幀一致才輸出結果", () => {
   const stab = createStabilizer(3);
   const a = [{ id: 10, tile: 7 }];

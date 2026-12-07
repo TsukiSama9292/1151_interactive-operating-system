@@ -56,6 +56,7 @@ test("棋盤 SVG 的角標包圍盒在 viewBox 內，且格位有可見填色", 
 });
 
 // 驗證 pnpm 版 opencv-js 的 ArUco API 與 vision.ts 使用的介面一致。
+// npm 5.0 沒有 cv.calib3d 命名空間，改以前綴 API findHomography 提供等價能力。
 // Emscripten 的 thenable default export 會被 Vitest 的 ESM interop 誤呼叫 then，
 // 因此用 Node 原生載入（同瀏覽器打包前的真實套件）在子程序驗證。
 // 注意：Node 下對多標記影像只回傳 1 筆，真實辨識仍須在瀏覽器端驗證（見工單 02 說明）。
@@ -66,7 +67,10 @@ test("npm opencv-js 的 ArUco API 與 vision.ts 使用一致", () => {
     if (cvModule instanceof Promise) cv = await cvModule;
     else if (cvModule.Mat) cv = cvModule;
     else { await new Promise((resolve) => { cvModule.onRuntimeInitialized = resolve; }); cv = cvModule; }
-    const keys = ["aruco_ArucoDetector", "aruco_DetectorParameters", "aruco_RefineParameters", "MatVector"];
+    const keys = [
+    "getPredefinedDictionary", "aruco_ArucoDetector", "aruco_DetectorParameters",
+    "aruco_RefineParameters", "MatVector", "findHomography",
+  ];
     console.log(JSON.stringify({
       mat: typeof cv.Mat,
       dict: cv.DICT_4X4_50,

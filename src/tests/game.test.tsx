@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Vitest + Testing Library：完整回合操作流程（工單 03）
 import { beforeEach, expect, test } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
 import { board, cards, config, questions } from "../lib/data";
 import { PHASE, createGame } from "../lib/core";
@@ -55,9 +55,11 @@ test("手動確認與啟動辨識在無攝影機時給予可理解指引", async
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: "以目前辨識到的棋子位置確認移動" }));
-  expect(screen.getByText(/請直接點棋盤格位或用方向鍵選格/)).toBeTruthy();
+  expect(screen.getAllByText(/請直接點棋盤格位或用方向鍵選格/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "啟動辨識" }));
-  expect(screen.getByText(/可用滑鼠或方向鍵選格/)).toBeTruthy();
+  await waitFor(() => {
+    expect(screen.getAllByText(/不支援攝影機|無法取得攝影機權限/).length).toBeGreaterThan(0);
+  });
 });
 
 test("清除存檔後回到新遊戲初始狀態", async () => {

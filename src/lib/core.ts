@@ -19,6 +19,11 @@ export type Phase = (typeof PHASE)[keyof typeof PHASE];
 const clone = (s: any) => structuredClone(s);
 const current = (s: any) => s.players[s.turnIndex];
 
+// 骰子的預期落點（CV 比對與假辨識接縫共用，避免公式散落）。
+export function expectedTile(state: any, size: number) {
+  return (current(state).position + state.dice + size) % size;
+}
+
 // 可重現 PRNG（seed + index）：骰子、抽題、洗牌都走這裡，測試可重現。
 function nextRandom(state: any) {
   let x = (state.rngSeed ^ Math.imul(state.rngIndex + 1, 2654435761)) >>> 0;

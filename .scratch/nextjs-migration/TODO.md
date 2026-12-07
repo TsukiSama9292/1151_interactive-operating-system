@@ -31,14 +31,14 @@
 - [x] 03 實作：棋盤／回合／面板／存檔／滑鼠鍵盤 fallback
 - [x] 03 全量閘門綠燈（69 項、typecheck、lint、build）
 - [x] 03 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
-- [ ] 03 commit＋auto-push
+- [x] 03 commit＋auto-push（2a5c7ae）
 
 ## 工單 04 — CV 管線
 
-- [ ] 04 TDD：Vitest 合成夾具測試
-- [ ] 04 實作：pnpm OpenCV.js、vision 移植、鏡頭生命週期
-- [ ] 04 全量閘門綠燈
-- [ ] 04 code-review＋修復
+- [x] 04 TDD：Vitest 合成夾具＋鏡頭生命週期測試
+- [x] 04 實作：pnpm OpenCV.js、vision 移植、鏡頭生命週期、移除 vendor/
+- [x] 04 全量閘門綠燈（76 項、typecheck、lint、build）
+- [x] 04 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
 - [ ] 04 commit＋auto-push
 
 ## 工單 05 — AR 渲染與內容

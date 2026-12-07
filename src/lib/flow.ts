@@ -2,7 +2,7 @@
 // 只負責把「棋子到了哪一格」翻譯成核心狀態機的合法轉移；
 // 真正的 phase 改變仍由 core.js 的 movePlayer／triggerTile 決定。
 
-import { PHASE, movePlayer, triggerTile } from "./core";
+import { PHASE, expectedTile, movePlayer, triggerTile } from "./core";
 
 // 是否為「目前玩家」的換格事件；非目前玩家或原地未動一律忽略。
 export function isMoveForCurrentPlayer(state: any, arucoId: any, tile: any, refs: any) {
@@ -14,9 +14,8 @@ export function isMoveForCurrentPlayer(state: any, arucoId: any, tile: any, refs
 
 // 棋子是否落在骰子點數的預期落點（CV 路徑用；手動覆蓋可指定任意格）。
 export function isDiceMatch(state: any, tile: any, ctx: any) {
-  const player = state.players[state.turnIndex];
   const size = ctx.board.tiles.length;
-  return ((tile - player.position) % size + size) % size === state.dice;
+  return tile === expectedTile(state, size);
 }
 
 // 把辨識／手動確認的目標格套進狀態機；同格視為無操作，其餘非法階段丟例外。

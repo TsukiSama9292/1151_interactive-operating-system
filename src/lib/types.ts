@@ -51,6 +51,12 @@ export type Pending =
   | { kind: "station"; tile: Tile; ownerId: string | null; canBuy: boolean; toll: number; canPay: boolean }
   | null;
 
+// 視覺辨識只回「哪個 ArUco ID 的棋子到了哪一格」，不含畫面或個資。
+export interface DetectedTile {
+  id: number;
+  tile: number;
+}
+
 export type QuizPending = Extract<Pending, { kind: "quiz" }>;
 export type StationPending = Extract<Pending, { kind: "station" }>;
 
