@@ -1,5 +1,6 @@
 import { loadAll } from "./data.js";
 import * as storage from "./storage.js";
+import * as ar from "./ar.js";
 import {
   PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
   resolveQuiz, resolveCard, resolveStation, useHint, attachBoard, rankPlayers,
@@ -280,35 +281,30 @@ function render() {
 
 // ---------- AR（可關閉；失敗不中斷遊戲） ----------
 
-let camStream = null;
-
 async function toggleAr() {
   const btn = $("btn-ar");
   const panel = $("ar-panel");
-  if (camStream) {
-    camStream.getTracks().forEach((t) => t.stop());
-    camStream = null;
+  if (ar.isRunning()) {
+    ar.stop($("cam"));
     panel.hidden = true;
     btn.textContent = "啟動辨識";
     btn.setAttribute("aria-pressed", "false");
     $("ar-status").textContent = "";
     return;
   }
-  if (!navigator.mediaDevices?.getUserMedia) {
-    alert("此瀏覽器不支援攝影機；請改用滑鼠點選格位移動。");
-    return;
-  }
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
-    $("cam").srcObject = camStream;
+    await ar.start($("cam"));
     panel.hidden = false;
     btn.textContent = "關閉辨識";
     btn.setAttribute("aria-pressed", "true");
     $("ar-status").textContent = "攝影機已開啟（辨識管線：OpenCV.js 角點偵測，實作中）";
   } catch (e) {
-    $("ar-status").textContent = "無法取得攝影機權限，請改用滑鼠點選格位。";
     panel.hidden = false;
-    alert("攝影機權限被拒或無裝置：遊戲仍可用滑鼠點選格位完整遊玩。");
+    $("ar-status").textContent =
+      e.code === "UNSUPPORTED"
+        ? "此瀏覽器不支援攝影機，請改用滑鼠點選格位。"
+        : "無法取得攝影機權限，請改用滑鼠點選格位。";
+    alert("攝影機不可用：遊戲仍可用滑鼠點選格位完整遊玩。");
   }
 }
 
@@ -381,6 +377,9 @@ async function boot() {
       doRoll();
     }
   });
+
+  // 離開頁面時釋放攝影機
+  window.addEventListener("pagehide", () => ar.stop($("cam")));
 
   advanceFlow(state);
 }
