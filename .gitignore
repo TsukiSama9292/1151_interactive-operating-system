@@ -5,6 +5,10 @@ out/
 *.tsbuildinfo
 pnpm-debug.log*
 
+# 環境變數（只提交 .env.example，真正設定不進版控）
+.env
+!.env.example
+
 # 測試輸出
 playwright-report/
 test-results/

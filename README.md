@@ -25,28 +25,55 @@
 | [.agents/skills/](.agents/skills/) | Agent 技能（grilling、to-spec、tdd、code-review…） |
 | [scripts/](scripts/) | 檢查腳本、git hooks |
 
-## 開發指令
+## 本機開發指令
 
 ```bash
 pnpm install
-pnpm dev                 # http://localhost:3000
-pnpm build && pnpm start
-pnpm test                # Vitest
-pnpm e2e                 # Playwright（首次先 pnpm exec playwright install chromium）
-pnpm typecheck && pnpm lint
+pnpm run dev                 # http://localhost:3000
+pnpm run build && pnpm start
+pnpm run test                # Vitest（91 項）
+pnpm run e2e                 # Playwright（7 情境；首次先 pnpm exec playwright install chromium）
+pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
 ```
 
+## Docker 啟動（正式版）
+
+只要裝了 Docker，不必在本機裝 Node 或 pnpm：
+
+```bash
+docker compose up --build -d     # 預設 http://localhost:48080
+docker compose logs -f            # 看日誌
+docker compose down               # 停止並移除容器
+```
+
+對外埠號由 `.env` 的 `HOST_PORT` 控制，容器內部固定 `3000`。預設內容：
+
+```bash
+# .env
+HOST_PORT=48080
+```
+要改用其他埠，只要改 `.env`（或下指令時覆蓋），不用動 compose 或程式：
+
+```bash
+HOST_PORT=48081 docker compose up -d
+```
+
+`.env.example` 是範本、會進版控；真正的 `.env` 不會被提交。
+若要對容器跑端到端驗證：`E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e`。
+容器只放執行期需要的檔案，不含 dev 依賴、測試框架與 Playwright。
+
 ## 驗證與已知限制
 
-`pnpm test`（82 項 Vitest）、`pnpm e2e`（Playwright 六情境）與 `pnpm build` 皆為必要檢查。
+`pnpm run test`（91 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋假 CV 全流程、滑鼠／鍵盤手動選格、無 WebGL、減少動態效果、破產結算與離線操作；
 流程情境都有明確的流程斷言與零 console 錯誤，失敗時非零退出。
 「假 CV」是 `?fakeCv=1` 測試接縫，不是真實 ArUco 辨識。
 
 npm 版 `@techstark/opencv-js@5.0.0-release.1` 在 Node 對多標記影像只回傳 1 筆；
 Vitest 以 `src/data/fixture-detection.json` 的宣告參考值驗證純映射／穩定化邏輯。
-**真實多標記辨識尚未在瀏覽器端驗證**，此限制如實記錄，不宣稱已完全取代官方 4.x build。
+**真實多標記辨識尚未在瀏覽器端驗證**，此限制如實記錄，不宣稱已完全取代官方 4.x build；
+容器化不代表這項限制已被解決。
 
 ## 品質閘門（每個 clone 裝一次）
 
