@@ -27,10 +27,10 @@
 
 - [x] 03 全量閘門＋容器連通性驗收（本機 E2E 7/7、容器 E2E 7/7）
 - [x] 03 code-review＋修復（Standards＋Spec；見 issue 處置表）
-- [ ] 03 commit＋auto-push
-- [ ] 03 spec／工單 completed 並歸檔
+- [x] 03 commit＋auto-push（a03bcc4；合併 main 9d09d11）
+- [x] 03 spec／工單 completed 並歸檔
 
 ## 收尾
 
 - [x] 最後一次 code-review＋修復（雙代理；見 issue 03 處置表）
-- [ ] 回報完成情況
+- [x] 回報完成情況（待辦全部勾選，已向開發者回報）
