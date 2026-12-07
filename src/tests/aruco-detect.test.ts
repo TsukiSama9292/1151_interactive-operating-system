@@ -1,0 +1,87 @@
+// Vitest：合成夾具的參考偵測值與版面檢查（由 prototype/tests/aruco-detect 移植）
+// fixture-detection.json 是「夾具宣告的參考值」，不是 npm opencv-js 的實測輸出。
+// 真實 ArUco 辨識在 Playwright E2E（工單 06）驗證；此處只做宣告值交叉核對。
+import { test } from "vitest";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { fixture, fixtureDetection as golden, vision } from "../lib/data";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+test("參考偵測值含 4 個角標與 3 枚棋子", () => {
+  assert.deepEqual(golden.ids.slice().sort((a: number, b: number) => a - b), [0, 1, 2, 3, 10, 11, 12]);
+  assert.equal(golden.centers.length, golden.ids.length);
+  assert.deepEqual(vision.cornerIds, [0, 1, 2, 3]);
+  assert.deepEqual(vision.playerIds, [10, 11, 12, 13]);
+});
+
+test("參考值中心與夾具宣告交叉核對（非實測輸出）", () => {
+  const centers = new Map(golden.ids.map((id: number, i: number) => [id, golden.centers[i]]));
+  for (const [i, expected] of fixture.boardCorners.entries()) {
+    assert.deepEqual(centers.get(i), expected, `角標 ${i}`);
+  }
+  for (const p of fixture.pieces) {
+    assert.deepEqual(centers.get(p.id), p.center, `棋子 ${p.id}`);
+  }
+});
+
+test("棋子中心與宣告格位對齊，標記尺寸欄位齊備", () => {
+  assert.equal(typeof fixture.cornerMarkerSize, "number");
+  assert.equal(typeof fixture.pieceMarkerSize, "number");
+  const ring = (i: number) =>
+    i <= 6 ? [6, i] : i <= 12 ? [12 - i, 6] : i <= 18 ? [0, 18 - i] : [i - 18, 0];
+  for (const p of fixture.pieces) {
+    const [row, col] = ring(p.tile);
+    assert.deepEqual(p.center, [
+      fixture.boardOrigin[0] + (col + 0.5) * fixture.cell,
+      fixture.boardOrigin[1] + (row + 0.5) * fixture.cell,
+    ]);
+  }
+});
+
+test("棋盤 SVG 的角標包圍盒在 viewBox 內，且格位有可見填色", () => {
+  const svg = readFileSync(join(root, "assets/board-layout.svg"), "utf8");
+  const view = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+  assert.ok(view);
+  const size = Number(view[1]);
+  for (const m of svg.matchAll(/translate\((\d+),(\d+)\)[\s\S]*?data-marker-id="\d"/g)) {
+    assert.ok(Number(m[1]) + 120 <= size && Number(m[2]) + 120 <= size);
+  }
+  for (const type of ["start", "quiz", "station", "chance", "fate", "charging"]) {
+    assert.match(svg, new RegExp(`\\.tile-${type} rect \\{ fill:`));
+  }
+});
+
+// 驗證 pnpm 版 opencv-js 的 ArUco API 與 vision.ts 使用的介面一致。
+// Emscripten 的 thenable default export 會被 Vitest 的 ESM interop 誤呼叫 then，
+// 因此用 Node 原生載入（同瀏覽器打包前的真實套件）在子程序驗證。
+// 注意：Node 下對多標記影像只回傳 1 筆，真實辨識仍須在瀏覽器端驗證（見工單 02 說明）。
+test("npm opencv-js 的 ArUco API 與 vision.ts 使用一致", () => {
+  const script = `
+    import cvModule from "@techstark/opencv-js";
+    let cv;
+    if (cvModule instanceof Promise) cv = await cvModule;
+    else if (cvModule.Mat) cv = cvModule;
+    else { await new Promise((resolve) => { cvModule.onRuntimeInitialized = resolve; }); cv = cvModule; }
+    const keys = ["aruco_ArucoDetector", "aruco_DetectorParameters", "aruco_RefineParameters", "MatVector"];
+    console.log(JSON.stringify({
+      mat: typeof cv.Mat,
+      dict: cv.DICT_4X4_50,
+      intAt: typeof cv.Mat.prototype.intAt,
+      missing: keys.filter((k) => typeof cv[k] !== "function"),
+    }));
+  `;
+  const out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    timeout: 30000,
+  });
+  const result = JSON.parse(out.trim().split("\n").pop()!);
+  assert.equal(result.mat, "function");
+  assert.equal(result.dict, 0);
+  assert.equal(result.intAt, "function");
+  assert.deepEqual(result.missing, []);
+}, 40000);

@@ -19,10 +19,10 @@
 
 ## 工單 02 — 資料與核心邏輯
 
-- [ ] 02 TDD：Vitest 版核心測試先紅
-- [ ] 02 實作：JSON 到 src/data、純函式到 src/lib、49 項測試移植
-- [ ] 02 全量閘門綠燈
-- [ ] 02 code-review＋修復
+- [x] 02 TDD：Vitest 版核心測試先紅
+- [x] 02 實作：JSON 到 src/data、純函式到 src/lib、49 項測試移植
+- [x] 02 全量閘門綠燈（60 項／10 檔、typecheck、lint）
+- [x] 02 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
 - [ ] 02 commit＋auto-push
 
 ## 工單 03 — 棋盤 UI

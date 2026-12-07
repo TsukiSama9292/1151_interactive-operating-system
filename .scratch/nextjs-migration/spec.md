@@ -37,7 +37,7 @@
 
 - 既有 49 項 `node --test` 全改成 Vitest（含 opencv.js 載入方式調整）。
 - Testing Library 測 React 元件；Playwright 重寫並取代 CDP 腳本，保留五情境（假 CV、手動滑鼠／鍵盤、無 WebGL、減少動態效果、破產結算）與失敗非零退出。
-- 驗證 npm 版 OpenCV.js 的 ArUco 偵測與合成夾具映射結果與舊版一致。
+- 驗證 npm 版 OpenCV.js 的 ArUco 偵測與合成夾具映射結果與舊版一致；若 npm 版在 Node 有多標記限制，Vitest 改用golden結果測純邏輯，真實辨識改由 Playwright 瀏覽器端驗證，並如實記錄限制。
 - 離線／無 WebGL／無鏡頭降級情境都要有測試；pre-commit 全量綠燈才 commit。
 
 ## Out of Scope
