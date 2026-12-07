@@ -27,5 +27,5 @@
 
 ### 驗證
 
-`pnpm test` 15 檔／87 項、`pnpm typecheck`、`pnpm lint`、`pre-commit run --all-files` 全綠；
+`pnpm test` 16 檔／91 項、`pnpm typecheck`、`pnpm lint`、`pre-commit run --all-files` 全綠；
 `docker compose up --build -d` 成功，容器映射 `48080→3000`，容器上 E2E 7/7 通過。

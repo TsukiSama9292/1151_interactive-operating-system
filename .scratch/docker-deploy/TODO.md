@@ -14,13 +14,13 @@
 - [x] 01 TDD／實作：standalone 輸出＋多階段映像＋dockerignore＋compose＋環境檔
 - [x] 01 全量閘門綠燈＋容器預設埠可達（容器上 E2E 7/7）
 - [x] 01 code-review＋修復（Standards＋Spec；見 issue 處置表）
-- [ ] 01 commit＋auto-push
+- [x] 01 commit＋auto-push（961d190，feat/docker-deploy）
 
 ## 工單 02 — 用 .env 換對外埠與文件同步
 
-- [ ] 02 TDD／實作：HOST_PORT 換埠＋README／開發紀錄同步
-- [ ] 02 全量閘門綠燈＋自訂埠可達
-- [ ] 02 code-review＋修復（Standards＋Spec）
+- [x] 02 TDD／實作：HOST_PORT 換埠＋README／開發紀錄同步
+- [x] 02 全量閘門綠燈＋自訂埠可達（48081/48080 實測）
+- [x] 02 code-review＋修復（Standards＋Spec；見 issue 處置表）
 - [ ] 02 commit＋auto-push
 
 ## 工單 03 — 最終驗收、雙代理 review 與歸檔

@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] `pnpm run test`（82 項）、`pnpm run e2e`（7 情境）、typecheck、lint、`pnpm run build`、`pre-commit run --all-files` 全綠
+- [ ] `pnpm run test`（91 項）、`pnpm run e2e`（7 情境）、typecheck、lint、`pnpm run build`、`pre-commit run --all-files` 全綠
 - [ ] 容器以預設與自訂埠皆能取得首頁，且停止後沒有殘留監聽
 - [ ] Standards 與 Spec 雙代理 review 完成，發現皆已修復並重跑檢查
 - [ ] commit 通過品質閘門並 auto-push 成功，`git status` 乾淨

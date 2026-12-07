@@ -52,7 +52,7 @@
 
 ## Testing Decisions
 
-- 既有閘門照跑：`pnpm run test`（82 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm typecheck`、`pnpm lint`、`pnpm build`、`pre-commit run --all-files`。
+- 既有閘門照跑：`pnpm run test`（91 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm typecheck`、`pnpm lint`、`pnpm build`、`pre-commit run --all-files`。
 - 容器驗證以「真的能啟動並回應」為驗收：以預設值啟動 compose，確認 `http://127.0.0.1:48080` 可取得首頁；再以自訂 `HOST_PORT` 啟動，確認對應埠也可取得首頁；最後確認容器結束時沒有殘留監聽。
 - 不新增容器內測試框架、不在映像安裝 Playwright；E2E 仍在本機對容器埠執行（僅驗證連得起來，不改既有 E2E 內容）。
 
