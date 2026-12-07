@@ -27,11 +27,11 @@
 
 ## 工單 03 — 雙向整合與手動 fallback
 
-- [ ] 03 TDD：先寫測試（事件→狀態轉移、非法轉移、手動覆蓋）
-- [ ] 03 實作：CV 事件接主流程＋手動確認＋滑鼠／鍵盤 fallback
-- [ ] 03 全量閘門綠燈
-- [ ] 03 code-review（Standards＋Spec 雙代理）＋修復
-- [ ] 03 commit＋auto-push
+- [x] 03 TDD：先寫測試（事件→狀態轉移、非法轉移、骰子一致性）
+- [x] 03 實作：CV 事件接主流程＋手動確認＋滑鼠／鍵盤 fallback
+- [x] 03 全量閘門綠燈（37/37）＋E2E 兩路徑零 console 錯誤
+- [x] 03 code-review（Standards＋Spec 雙代理）＋修復（鍵盤、CV 例外、同格、aria-live、骰子一致性）
+- [x] 03 commit＋auto-push
 
 ## 工單 04 — Three.js AR 底座
 

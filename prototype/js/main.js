@@ -1,16 +1,28 @@
 import { loadAll } from "./data.js";
 import * as storage from "./storage.js";
 import * as ar from "./ar.js";
+import { applyDetectedMove, isMoveForCurrentPlayer, isDiceMatch } from "./flow.js";
 import {
-  PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
+  PHASE, createGame, canRoll, rollDice,
   resolveQuiz, resolveCard, resolveStation, useHint, attachBoard, rankPlayers,
 } from "./core.js";
 
-let ctx = null;   // { config, board, questions, cards }
+let ctx = null;   // { config, board, questions, cards, vision }
 let state = null;
+let detecting = false;
+let detectGen = 0;
+let lastDetection = null;
+let lastCvText = "";
+// 開發用測試接縫：?fakeCv=1 以固定辨識結果驗證整合流程，不必載入 11MB  OpenCV.js。
+const fakeCv = new URLSearchParams(location.search).get("fakeCv") === "1";
 
 const $ = (id) => document.getElementById(id);
-const TOTAL = 24; // 7×7 外圈格數（由 board.json 保證）
+
+function setCvStatus(text) {
+  if (text === lastCvText) return; // 避免 aria-live 每 100ms 重複朗讀
+  lastCvText = text;
+  $("cv-status").textContent = text;
+}
 
 // ---------- 棋盤 ----------
 
@@ -37,6 +49,21 @@ function renderBoard() {
       } else {
         cell.className = `cell tile tile-${tile.type}`;
         cell.dataset.index = tile.index;
+        cell.tabIndex = 0;
+        cell.setAttribute("role", "button");
+        cell.setAttribute("aria-label", `移動到${tile.name}，格位 ${tile.index}`);
+        cell.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            manualMove(tile.index);
+          } else if (e.key.startsWith("Arrow")) {
+            e.preventDefault();
+            const delta = { ArrowRight: 1, ArrowDown: 7, ArrowLeft: -1, ArrowUp: -7 }[e.key];
+            const size = ctx.board.tiles.length;
+            const next = ctx.board.tiles[(tile.index + delta + size) % size].index;
+            document.querySelector(`[data-index="${next}"]`)?.focus();
+          }
+        });
         const price = tile.price ? `<span class="sub">${tile.price} GPU</span>` : "";
         cell.innerHTML = `<span class="label">${tile.name}</span>${price}`;
         const owner = state.players.find((p) => p.stations.includes(tile.index));
@@ -64,17 +91,95 @@ function renderBoard() {
 
 function manualMove(tileIndex) {
   if (!state || state.phase !== PHASE.MOVING) return;
-  const before = state.players[state.turnIndex].position;
-  const steps = (tileIndex - before + TOTAL) % TOTAL || TOTAL;
-  state = { ...state, dice: steps };
-  state = movePlayer(state, ctx.config);
-  state = triggerTile(state, ctx);
-  advanceFlow(state);
+  const next = applyDetectedMove(state, tileIndex, ctx);
+  if (next === state) return; // 同格：無操作，保留 CV 迴圈
+  stopDetection();
+  advanceFlow(next);
 }
 
-// ---------- 流程推進 ----------
+// 手動確認：用最近一幀 CV 結果覆蓋判斷（還沒穩定也可以確認）。
+function manualConfirm() {
+  if (!state || state.phase !== PHASE.MOVING || !lastDetection) {
+    setCvStatus("尚未辨識到棋子，請直接點棋盤格位或用方向鍵選格。");
+    if (state) {
+      document.querySelector('[data-index="' + state.players[state.turnIndex].position + '"]')?.focus();
+    }
+    return;
+  }
+  const move = lastDetection.find((t) =>
+    isMoveForCurrentPlayer(state, t.id, t.tile, ctx.vision)
+  );
+  if (move) manualMove(move.tile);
+  else setCvStatus("目前玩家尚未移動，或棋子仍在原格。");
+}
+
+// ---------- CV 辨識迴圈（失敗一律降級到手動，不中斷遊戲） ----------
+
+function stopDetection() {
+  detecting = false;
+  detectGen += 1; // 讓舊迴圈失效，避免與新迴圈並行結算
+  lastDetection = null;
+  setCvStatus("");
+}
+
+function startDetection() {
+  if (!state || state.phase !== PHASE.MOVING) return;
+  if (detecting) return;
+  if (!fakeCv && !ar.isRunning()) {
+    setCvStatus("攝影機未啟動：點棋盤格位即可手動移動，或按「啟動辨識」。");
+    return;
+  }
+  detecting = true;
+  const gen = ++detectGen;
+  (async () => {
+    try {
+      const cv = fakeCv ? null : await ar.loadOpenCV();
+      while (detecting && gen === detectGen && state?.phase === PHASE.MOVING) {
+        let result;
+        if (fakeCv) {
+          // 測試接縫：以骰子點數當作棋子已移動到的格位
+          const p = state.players[state.turnIndex];
+          result = {
+            tiles: [{ id: ctx.vision.playerIds[state.turnIndex], tile: (p.position + state.dice) % ctx.board.tiles.length }],
+            stable: true,
+          };
+        } else {
+          const video = $("cam");
+          result = ar.isRunning() && video.readyState >= 2
+            ? ar.detectBoard(video, cv, ctx.vision)
+            : null;
+        }
+        if (result?.tiles?.length) {
+          if (result.stable) lastDetection = result.tiles;
+          const move = result.tiles.find((t) =>
+            isMoveForCurrentPlayer(state, t.id, t.tile, ctx.vision)
+          );
+          if (move) {
+            if (!isDiceMatch(state, move.tile, ctx)) {
+              setCvStatus(`辨識到格位 ${move.tile}，與骰子落點不符，已忽略；請手動選格。`);
+              await new Promise((r) => setTimeout(r, 100));
+              continue;
+            }
+            stopDetection();
+            advanceFlow(applyDetectedMove(state, move.tile, ctx, { requireDiceMatch: true }));
+            return;
+          }
+          setCvStatus(`辨識到 ${result.tiles.length} 枚棋子，等待移動…`);
+        } else {
+          setCvStatus("辨識失敗，可點棋盤格位手動移動。");
+        }
+        await new Promise((r) => setTimeout(r, 100)); // 約 10fps，避免 busy loop
+      }
+    } catch (e) {
+      if (gen === detectGen) setCvStatus(`辨識不可用（${e.message}），請手動選格。`);
+    } finally {
+      if (gen === detectGen) detecting = false;
+    }
+  })();
+}
 
 function advanceFlow(s) {
+  if (s.phase !== PHASE.MOVING && detecting) stopDetection();
   state = attachBoard(s, ctx.board);
   storage.save(state);
   render();
@@ -86,11 +191,13 @@ function advanceFlow(s) {
 
 function doRoll() {
   if (!state || !canRoll(state)) return;
+  ar.resetDetection();
+  lastDetection = null;
   state = attachBoard(rollDice(state, ctx.config), ctx.board);
   $("dice").textContent = state.dice;
-  state = movePlayer(state, ctx.config);
-  state = triggerTile(state, ctx);
+  // 擲骰後進入 MOVING：等實體棋子移動（CV 或手動）才觸發格位。
   advanceFlow(state);
+  startDetection();
 }
 
 // ---------- 題目 ----------
@@ -106,7 +213,12 @@ function openQuiz() {
   fb.textContent = "";
   fb.className = "quiz-feedback";
   $("quiz-answer").value = "";
-  $("quiz-hint").hidden = true;
+  if (state.pending.hint) {
+    $("quiz-hint").hidden = false;
+    $("quiz-hint").textContent = state.pending.hint;
+  } else {
+    $("quiz-hint").hidden = true;
+  }
   $("quiz-hint-btn").disabled = state.hintUsed;
   $("quiz-submit").disabled = false;
   $("quiz-submit").textContent = "送出答案";
@@ -173,6 +285,7 @@ function doHint() {
     ...state,
     pending: { ...state.pending, bonus: { ...(state.pending.bonus ?? { bonus: 0, penalty: 0 }), bonus: -Math.floor(ctx.config.questionReward[String(q.level)] * (1 - ctx.config.hintRewardRatio)) } },
   };
+  storage.save(state); // 提示改變獎勵，重整後也必須保留
 }
 
 // ---------- 卡片 ----------
@@ -272,11 +385,13 @@ function render() {
 
   const p = state.players[state.turnIndex];
   $("hint-line").textContent =
-    state.phase === PHASE.WAIT_ROLL ? `${p.name}，請擲骰（或直接點棋盤格位手動移動）` :
-    state.phase === PHASE.MOVING ? "已擲骰，點棋盤格位移動" :
+    state.phase === PHASE.WAIT_ROLL ? `${p.name}，請擲骰（或點棋盤格位手動移動）` :
+    state.phase === PHASE.MOVING ? `${p.name}：請在實體棋盤移動棋子，系統會自動辨識；也可點格位或按「手動確認」` :
     state.phase === PHASE.OVER ? "遊戲結束" : "";
 
   $("btn-roll").disabled = !canRoll(state);
+  $("btn-confirm").disabled = state.phase !== PHASE.MOVING;
+  $("dice").textContent = state.phase === PHASE.MOVING ? state.dice : "–";
 }
 
 // ---------- AR（可關閉；失敗不中斷遊戲） ----------
@@ -286,6 +401,8 @@ async function toggleAr() {
   const panel = $("ar-panel");
   if (ar.isRunning()) {
     ar.stop($("cam"));
+    stopDetection();
+    ar.releaseDetection();
     panel.hidden = true;
     btn.textContent = "啟動辨識";
     btn.setAttribute("aria-pressed", "false");
@@ -297,7 +414,8 @@ async function toggleAr() {
     panel.hidden = false;
     btn.textContent = "關閉辨識";
     btn.setAttribute("aria-pressed", "true");
-    $("ar-status").textContent = "攝影機已開啟（辨識管線：OpenCV.js 角點偵測，實作中）";
+    $("ar-status").textContent = "攝影機已開啟：ArUco 定位＋棋子格位辨識";
+    startDetection();
   } catch (e) {
     panel.hidden = false;
     $("ar-status").textContent =
@@ -320,6 +438,8 @@ function newGame() {
     alert(`至少 ${ctx.config.playersMin} 位玩家`);
     return;
   }
+  stopDetection();
+  lastDetection = null;
   storage.clear();
   state = attachBoard(createGame({ players: names, config: ctx.config, board: ctx.board, cards: ctx.cards }), ctx.board);
   advanceFlow(state);
@@ -357,6 +477,7 @@ async function boot() {
     newGame();
   });
   $("btn-ar").addEventListener("click", toggleAr);
+  $("btn-confirm").addEventListener("click", manualConfirm);
 
   $("quiz-submit").addEventListener("click", submitQuiz);
   $("quiz-reveal").addEventListener("click", revealAnswer);
@@ -378,10 +499,15 @@ async function boot() {
     }
   });
 
-  // 離開頁面時釋放攝影機
-  window.addEventListener("pagehide", () => ar.stop($("cam")));
+  // 離開頁面時釋放攝影機與辨識資源
+  window.addEventListener("pagehide", () => {
+    stopDetection();
+    ar.stop($("cam"));
+    ar.releaseDetection();
+  });
 
   advanceFlow(state);
+  if (state.phase === PHASE.MOVING) startDetection();
 }
 
 boot().catch((e) => {
