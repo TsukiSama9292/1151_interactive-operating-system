@@ -1,0 +1,63 @@
+# 待辦清單 — cv-ar-board
+
+> 追蹤 6 張工單的 TDD／實作、雙代理 code-review＋修復、commit＋auto-push。
+> 每完成一項就勾選；全部完成才回報。
+
+## 前置
+
+- [x] 確認遠端 main：0 落後／0 領先，分支 `main`（無需 pull/merge）
+- [x] 品質閘門已配置（pre-commit、post-commit）
+- [x] Spec 與 6 張工單已建立
+
+## 工單 01 — ArUco 版面與測試夾具
+
+- [x] 01 TDD：先寫測試／驗證夾具（紅燈→綠燈）
+- [x] 01 實作：可列印棋盤版面＋棋子貼紙＋合成測試畫面
+- [x] 01 全量閘門綠燈（22/22）
+- [x] 01 code-review（Standards＋Spec 雙代理）＋修復（棋盤填色、角標裁切、gray 同步、中心斷言）
+- [x] 01 commit＋auto-push
+
+## 工單 02 — CV 定位管線
+
+- [ ] 02 TDD：先寫測試（合成夾具、多幀一致性、失敗情境）
+- [ ] 02 實作：OpenCV.js 本機載入＋ArUco 偵測＋透視校正＋格位映射
+- [ ] 02 全量閘門綠燈
+- [ ] 02 code-review（Standards＋Spec 雙代理）＋修復
+- [ ] 02 commit＋auto-push
+
+## 工單 03 — 雙向整合與手動 fallback
+
+- [ ] 03 TDD：先寫測試（事件→狀態轉移、非法轉移、手動覆蓋）
+- [ ] 03 實作：CV 事件接主流程＋手動確認＋滑鼠／鍵盤 fallback
+- [ ] 03 全量閘門綠燈
+- [ ] 03 code-review（Standards＋Spec 雙代理）＋修復
+- [ ] 03 commit＋auto-push
+
+## 工單 04 — Three.js AR 底座
+
+- [ ] 04 TDD：先寫測試（對位映射、降級路徑）
+- [ ] 04 實作：Three.js 本機載入＋透明疊合＋棋盤姿態＋棋子 3D 標記
+- [ ] 04 全量閘門綠燈
+- [ ] 04 code-review（Standards＋Spec 雙代理）＋修復
+- [ ] 04 commit＋auto-push
+
+## 工單 05 — AR 內容
+
+- [ ] 05 TDD：先寫測試（狀態→AR 內容映射、特效不阻塞）
+- [ ] 05 實作：算力站模型＋格位指示＋答題／抽卡特效＋reduced-motion
+- [ ] 05 全量閘門綠燈
+- [ ] 05 code-review（Standards＋Spec 雙代理）＋修復
+- [ ] 05 commit＋auto-push
+
+## 工單 06 — 整合驗收與文件同步
+
+- [ ] 06 TDD：先寫測試（全流程 E2E、三種降級情境）
+- [ ] 06 實作：整合驗收＋文件同步＋spec／工單 completed＋歸檔
+- [ ] 06 全量閘門綠燈
+- [ ] 06 code-review（Standards＋Spec 雙代理）＋修復
+- [ ] 06 commit＋auto-push
+
+## 收尾
+
+- [ ] 最後一次 code-review＋修復（依 dev-workflow）
+- [ ] 回報完成情況（詳細、通俗說明）

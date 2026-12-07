@@ -1,0 +1,57 @@
+{
+  "image": "assets/fixture-board.png",
+  "width": 1280,
+  "height": 960,
+  "boardCorners": [
+    [
+      140,
+      60
+    ],
+    [
+      1140,
+      60
+    ],
+    [
+      1140,
+      900
+    ],
+    [
+      140,
+      900
+    ]
+  ],
+  "boardOrigin": [
+    240,
+    140
+  ],
+  "cell": 100,
+  "cornerMarkerSize": 80,
+  "pieceMarkerSize": 64,
+  "gray": "assets/fixture-board.gray",
+  "pieces": [
+    {
+      "id": 10,
+      "tile": 7,
+      "center": [
+        890,
+        690
+      ]
+    },
+    {
+      "id": 11,
+      "tile": 13,
+      "center": [
+        790,
+        190
+      ]
+    },
+    {
+      "id": 12,
+      "tile": 20,
+      "center": [
+        290,
+        390
+      ]
+    }
+  ]
+}

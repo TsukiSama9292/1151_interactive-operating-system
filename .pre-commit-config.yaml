@@ -32,9 +32,9 @@ repos:
         files: ^(docs/|README\.md$|AGENTS\.md$)
         pass_filenames: false
 
-      - id: core-tests
-        name: prototype core tests (node --test)
-        entry: bash -c 'node --test prototype/tests/core.test.mjs'
+      - id: prototype-tests
+        name: prototype tests (核心＋CV 夾具)
+        entry: bash scripts/run-tests.sh
         language: system
         files: ^prototype/
         pass_filenames: false
