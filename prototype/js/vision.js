@@ -1,0 +1,182 @@
+// CV 定位管線 — 純模組，不碰 DOM／攝影機／遊戲狀態。
+// OpenCV.js 由外部注入（瀏覽器用 window.cv，Node 測試用 require）。
+// 所有棋盤／棋子辨識結果以事件資料回傳，上層再決定如何更新遊戲。
+
+export function createVision(cv, refs) {
+  const dict = cv.getPredefinedDictionary(cv[refs.dictionary]);
+  const detector = new cv.aruco_ArucoDetector(
+    dict,
+    new cv.aruco_DetectorParameters(),
+    new cv.aruco_RefineParameters(10, 3, true)
+  );
+
+  return {
+    // 傳入灰階 cv.Mat，回傳標記陣列；無標記或辨識失敗回 null。
+    detect(mat) {
+      if (!mat || !mat.rows || !mat.cols) return null;
+      const corners = new cv.MatVector();
+      const ids = new cv.Mat();
+      try {
+        detector.detectMarkers(mat, corners, ids);
+        if (ids.rows === 0) return null;
+        const markers = [];
+        for (let i = 0; i < ids.rows; i++) {
+          const markerMat = corners.get(i);
+          const raw = markerMat.data;
+          const pts = new Float32Array(raw.buffer, raw.byteOffset, 8);
+          let x = 0, y = 0;
+          for (let k = 0; k < 4; k++) {
+            x += pts[k * 2];
+            y += pts[k * 2 + 1];
+          }
+          markers.push({ id: ids.intAt(i, 0), center: [x / 4, y / 4] });
+          markerMat.delete();
+        }
+        return markers;
+      } catch {
+        return null;
+      } finally {
+        corners.delete();
+        ids.delete();
+      }
+    },
+    dispose() {
+      detector.delete();
+      dict.delete();
+    },
+  };
+}
+
+// 依 ID 範圍把標記分成棋盤角標與玩家棋子；角標以 ID 排序對齊參考順序。
+export function classifyMarkers(markers, refs) {
+  const corners = new Set(refs.cornerIds);
+  const players = new Set(refs.playerIds);
+  return {
+    corners: markers.filter((m) => corners.has(m.id)).sort((a, b) => a.id - b.id),
+    players: markers.filter((m) => players.has(m.id)).sort((a, b) => a.id - b.id),
+  };
+}
+
+// 4 組 (u,v)->(x,y) 求 3×3 單應矩陣，把影像座標映射到棋盤座標。
+function homography(src, dst) {
+  const A = [];
+  const b = [];
+  for (let i = 0; i < 4; i++) {
+    const [u, v] = src[i];
+    const [x, y] = dst[i];
+    A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]);
+    b.push(x);
+    A.push([0, 0, 0, u, v, 1, -u * y, -v * y]);
+    b.push(y);
+  }
+  // 八元一次方程組：高斯消去（固定 8 未知數，無外部依賴）。
+  for (let col = 0; col < 8; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < 8; r++) {
+      if (Math.abs(A[r][col]) > Math.abs(A[pivot][col])) pivot = r;
+    }
+    if (Math.abs(A[pivot][col]) < 1e-12) return null;
+    [A[col], A[pivot]] = [A[pivot], A[col]];
+    [b[col], b[pivot]] = [b[pivot], b[col]];
+    const d = A[col][col];
+    for (let c = col; c < 8; c++) A[col][c] /= d;
+    b[col] /= d;
+    for (let r = 0; r < 8; r++) {
+      if (r === col) continue;
+      const f = A[r][col];
+      if (!f) continue;
+      for (let c = col; c < 8; c++) A[r][c] -= f * A[col][c];
+      b[r] -= f * b[col];
+    }
+  }
+  return b;
+}
+
+function project(H, u, v) {
+  const w = H[6] * u + H[7] * v + 1;
+  if (Math.abs(w) < 1e-9) return null;
+  return [(H[0] * u + H[1] * v + H[2]) / w, (H[3] * u + H[4] * v + H[5]) / w];
+}
+
+// 7×7 外圈 24 格的逆映射：座標 → 格位 index；內圈或非格位回 null。
+export function tileIndexFromCell(row, col) {
+  if (row === 6 && col >= 0 && col <= 6) return col;
+  if (col === 6 && row >= 0 && row <= 5) return 6 + (6 - row);
+  if (row === 0 && col >= 0 && col <= 5) return 12 + (6 - col);
+  if (col === 0 && row >= 1 && row <= 6) return 18 + row;
+  return null;
+}
+
+// 把玩家標記中心映射到格位；角標不足或單應矩陣無解回 null。
+export function mapToTiles(classified, refs) {
+  if (!classified || classified.corners.length < 4) return null;
+  const H = homography(
+    classified.corners.map((m) => m.center),
+    refs.cornerReference
+  );
+  if (!H) return null;
+  const result = [];
+  for (const player of classified.players) {
+    const p = project(H, player.center[0], player.center[1]);
+    if (!p) continue;
+    const col = Math.floor((p[0] - refs.boardOrigin[0]) / refs.cell);
+    const row = Math.floor((p[1] - refs.boardOrigin[1]) / refs.cell);
+    const tile = tileIndexFromCell(row, col);
+    if (tile !== null) result.push({ id: player.id, tile });
+  }
+  return result;
+}
+
+// 多幀一致性：連續 n 幀結果相同才輸出，避免抖動誤觸發。
+export function createStabilizer(n = 3) {
+  let history = [];
+  return {
+    push(result) {
+      if (!result) {
+        history = [];
+        return null;
+      }
+      history.push(JSON.stringify(result));
+      if (history.length > n) history.shift();
+      if (history.length === n && history.every((x) => x === history[0])) return result;
+      return null;
+    },
+    reset() {
+      history = [];
+    },
+  };
+}
+
+// 把偵測、分類、映射、多幀穩定化組成一條可重複使用的管線。
+// 只回傳資料，不改遊戲狀態；上層自行決定是否觸發事件。
+export function createPipeline(cv, refs) {
+  const vision = createVision(cv, refs);
+  const stabilizer = createStabilizer(refs.minStableFrames);
+  return {
+    analyze(mat) {
+      const markers = vision.detect(mat);
+      if (!markers) {
+        stabilizer.reset();
+        return null;
+      }
+      const classified = classifyMarkers(markers, refs);
+      const tiles = mapToTiles(classified, refs);
+      if (!tiles || tiles.length === 0) {
+        // 沒有任何棋子被辨識到＝遮擋或失敗，不可當成穩定的空事件。
+        stabilizer.reset();
+        return null;
+      }
+      // 只對整數格位做穩定化；markers 的像素座標每幀浮動，不能進歷史。
+      const stable = stabilizer.push(tiles);
+      return {
+        corners: classified.corners.map((m) => m.center),
+        tiles: stable ?? [],
+        markers: markers.length,
+        confidence: stable ? 1 : 0,
+        stable: !!stable,
+      };
+    },
+    reset: () => stabilizer.reset(),
+    dispose: () => vision.dispose(),
+  };
+}

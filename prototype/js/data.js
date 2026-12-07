@@ -11,11 +11,12 @@ async function load(name) {
 }
 
 export async function loadAll() {
-  const [config, board, questions, cards] = await Promise.all([
+  const [config, board, questions, cards, vision] = await Promise.all([
     load("config"),
     load("board"),
     load("questions"),
     load("cards"),
+    load("vision"),
   ]);
-  return { config, board, questions, cards };
+  return { config, board, questions, cards, vision };
 }

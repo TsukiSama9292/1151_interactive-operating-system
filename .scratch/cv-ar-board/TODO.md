@@ -19,11 +19,11 @@
 
 ## 工單 02 — CV 定位管線
 
-- [ ] 02 TDD：先寫測試（合成夾具、多幀一致性、失敗情境）
-- [ ] 02 實作：OpenCV.js 本機載入＋ArUco 偵測＋透視校正＋格位映射
-- [ ] 02 全量閘門綠燈
-- [ ] 02 code-review（Standards＋Spec 雙代理）＋修復
-- [ ] 02 commit＋auto-push
+- [x] 02 TDD：先寫測試（合成夾具、多幀一致性、透視、遮擋、光線）
+- [x] 02 實作：OpenCV.js 本機載入＋ArUco 偵測＋單應映射＋多幀穩定化管線
+- [x] 02 全量閘門綠燈（30/30）
+- [x] 02 code-review（Standards＋Spec 雙代理）＋修復（loadOpenCV 快取/逾時、門檻接入、空結果誤判、假綠燈測試）
+- [x] 02 commit＋auto-push
 
 ## 工單 03 — 雙向整合與手動 fallback
 
