@@ -21,16 +21,16 @@
 - [x] 02 TDD／實作：HOST_PORT 換埠＋README／開發紀錄同步
 - [x] 02 全量閘門綠燈＋自訂埠可達（48081/48080 實測）
 - [x] 02 code-review＋修復（Standards＋Spec；見 issue 處置表）
-- [ ] 02 commit＋auto-push
+- [x] 02 commit＋auto-push（86a653d）
 
 ## 工單 03 — 最終驗收、雙代理 review 與歸檔
 
-- [ ] 03 全量閘門＋容器連通性驗收
-- [ ] 03 code-review＋修復（Standards＋Spec）
+- [x] 03 全量閘門＋容器連通性驗收（本機 E2E 7/7、容器 E2E 7/7）
+- [x] 03 code-review＋修復（Standards＋Spec；見 issue 處置表）
 - [ ] 03 commit＋auto-push
 - [ ] 03 spec／工單 completed 並歸檔
 
 ## 收尾
 
-- [ ] 最後一次 code-review＋修復
+- [x] 最後一次 code-review＋修復（雙代理；見 issue 03 處置表）
 - [ ] 回報完成情況

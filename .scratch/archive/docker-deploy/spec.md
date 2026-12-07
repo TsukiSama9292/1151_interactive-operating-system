@@ -1,8 +1,8 @@
 # Docker 部署（正式版容器）
 
 - Slug: `docker-deploy`
-- Status: agreed（共識完成，開發進行中）
-- 階段：to-tickets 共識完成，依序實作三張工單
+- Status: completed
+- 階段：三張工單完成、code-review 與全量驗收通過，歸檔
 
 ## Problem Statement
 
