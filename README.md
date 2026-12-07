@@ -1,43 +1,49 @@
-**互動式系統設計【AR+教育桌遊】期末專題企劃(報告)書**
+# 1151 互動式系統設計 — 大富翁 AI 通識教育（AR＋教育桌遊）
 
-**注意：1.請勿任意更動格式、字型與文字大小。2.企劃書只須完成項目符號和一、二即可，報告書再完成其他各項。**
+結合**實體桌遊、WebCam 辨識與 AR 疊合**的 AI 通識教材。玩家圍繞同一張紙張地圖
+擲骰前進，在填空格回答分級 AI 題目、抽機會／命運卡、購買算力站，以 GPU 結算勝負。
+目標對象為高中、大學與非資工社會人士，呼應 SDG 4、10、12。
 
-- 題目：大富翁 AI 通識教育
+## 目錄
 
-- 組員資料及分工表：
+| 路徑 | 內容 |
+| --- | --- |
+| [docs/proposal/](docs/proposal/) | 期末專題企劃書（`archive/` 存舊版） |
+| [docs/design/](docs/design/) | 心智圖、系統架構圖（源檔＋輸出圖） |
+| [docs/gameplay/](docs/gameplay/) | 遊戲規則、題庫與卡片設計 |
+| [docs/research/](docs/research/) | 文獻回顧、研究設計、BibTeX（研究價值基礎） |
+| [docs/development/](docs/development/) | 開發計畫與紀錄 |
+| [prototype/](prototype/) | **可玩的網頁原型**（純靜態，無 build） |
+| [.opencode/prompts/](.opencode/prompts/) | AGENTS.md 生成片段（勿直接改根目錄 `AGENTS.md`） |
+| [.agents/skills/](.agents/skills/) | Agent 技能（grilling、to-spec、tdd、code-review…） |
+| [scripts/](scripts/) | AGENTS.md 生成、檢查腳本、git hooks |
 
-| 編號 | 班級 | 學號 | 姓名 | 分工詳細內容 |
-| :---: | :---: | :---: | :---: | :---: |
-| 1 | 人工碩一 | R1545001 | 林宣佑 |  |
-| 2 | 資工四 | B1221065 | 鄭乙德 |  |
-| 3 | 資工四 | B1343201 | 吳煒祥 |  |
-| 4 | 資工碩一 | R1543010 | 張敬林 |  |
-- 教育科目(如：數學科)：人工智慧通識教育
+## 試玩原型
 
-- 使用對象：高中、大學、社會人士 (非資工)
+```bash
+python3 -m http.server 8000 -d prototype
+# 瀏覽器開 http://localhost:8000
+```
 
-- SDGs相關性說明：
+- 2～4 人、7×7 外圈 24 格、GPU 經濟、分級題庫（基礎／進階／挑戰）、
+  機會與命運卡、破產結算與同分裁決。
+- **攝影機需 `localhost` 或 HTTPS**；未授權攝影機時可用滑鼠點選格位移動，
+  遊戲功能不打折（無障礙降級路徑）。
+- 核心邏輯測試：`node --test prototype/tests/core.test.mjs`
 
-| SDG | SDG內容 | 相關性說明 |
-| :---: | :---: | :---: |
-| 4 | 優質教育 | 4.4.1 ICT 技能具備比例 : 提升學習者的 AI 與數位技能4.7.1 永續發展及全球公民教育融入程度 : 建立 AI 倫理及負責任科技教育 |
-| 10 | 減少不平等 | 10.2.1 相對貧窮人口比例 : 提供不同背景學習者公平的學習機會10.3.1 遭受歧視或騷擾的人口比例 : 教育玩家辨識 AI 偏見及歧視 |
-| 12 | 責任消費與生產 | 12.8.1 永續發展教育融入程度 : 提升對 AI 資源消耗與永續發展的認識 |
-1. 前言與介紹(包括：為何此題目重要？您要解決什麼問題？您打算怎麼解決？此系統可能帶來什麼改變？)(至少500字)
+## 開發工作流（每個 clone 裝一次）
 
-2. 專題心智圖(請使用Gitmind([https://gitmind.com/](https://gitmind.com/))等心智圖軟體)
+```bash
+uv tool install pre-commit        # 若 pre-commit 不在 PATH
+sh scripts/git-hooks/install.sh   # pre-commit + post-commit（auto-push）
+```
 
-3. 系統架構圖
+之後 `git commit` 會自動重組 `AGENTS.md` 並跑品質閘門，
+**全部通過後 post-commit 才會 `git push`**。不要用 `--noverify` 繞過。
+詳細流程見 [AGENTS.md](AGENTS.md) 的 Git Hooks 章節。
 
-4. 工具或技術說明(如：MAKAR、Blippar、程式、AI、GAI等等)
+## 研究與文獻
 
-5. 設備及材料
-
-6. 遊戲內容(包括：人數、遊戲時長、玩法、勝利條件等等)
-
-7. 預期效益
-
-8. 遊戲試玩影片網址(影片大約5分鐘)
-
-9. 每位組員心得(每位組員至少500字)
-# 1151_interactive-operating-system
+- 研究文件在 `docs/research/`：文獻回顧、研究設計（RQ／前後測）、註解書目、BibTeX。
+- 本機 Zotero MCP（`http://127.0.0.1:23120/mcp`）可查館藏與匯出 BibTeX；
+  Zotero 未開啟時改用網路搜尋查證書目。

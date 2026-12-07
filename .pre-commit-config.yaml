@@ -1,0 +1,39 @@
+# 本專案的品質閘門。全部為 local hooks，裝一次即可：
+#   pre-commit install
+# 依賴：bash、python3、(可選) mmdc 用於重輸心智圖。
+#
+# commit → push 流程：
+# - pre-commit（本檔）：build-agents-md 重組根 AGENTS.md 並暫存；
+#   文檔檢查（連結、Markdown 尾空白、docx 檔案名）把關提交內容。
+# - post-commit（scripts/git-hooks/post-commit.sh，各 clone 裝一次）：
+#   全量 `pre-commit run --all-files` 通過後才 `git push`。
+#   不要用 `git commit --no-verify`：post-commit 全量檢查一樣會擋下自動推送。
+repos:
+  - repo: local
+    hooks:
+      - id: build-agents-md
+        name: build AGENTS.md (generated)
+        entry: bash scripts/build-agents-md.sh && git add AGENTS.md
+        language: system
+        files: ^(\.opencode/prompts/|AGENTS\.md$|scripts/build-agents-md\.sh$)
+        pass_filenames: false
+
+      - id: markdown-trailing-space
+        name: markdown no trailing whitespace
+        entry: bash scripts/check-md-whitespace.sh
+        language: system
+        types: [markdown]
+        pass_filenames: true
+
+      - id: doc-links
+        name: docs internal links resolve
+        entry: bash scripts/check-doc-links.sh
+        language: system
+        files: ^(docs/|README\.md$|AGENTS\.md$)
+        pass_filenames: false
+
+      - id: secrets
+        name: tracked secrets scan (always)
+        entry: bash scripts/check-tracked-secrets.sh
+        language: system
+        pass_filenames: false

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大富翁 AI 通識教育 — 網頁原型</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>大富翁 <span class="accent">AI 通識教育</span></h1>
+  <div class="topbar-actions">
+    <button id="btn-new" class="btn ghost" type="button">新遊戲</button>
+    <button id="btn-clear" class="btn ghost" type="button">清除存檔</button>
+    <button id="btn-ar" class="btn ghost" type="button" aria-pressed="false">啟動辨識</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="board-pane" aria-label="棋盤">
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+    <div id="board" class="board"></div>
+    <div class="dice-row">
+      <button id="btn-roll" class="btn primary" type="button">擲骰</button>
+      <div id="dice" class="dice" aria-label="骰子點數">–</div>
+      <p id="hint-line" class="hint-line"></p>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>玩家</h2>
+      <ul id="players" class="players"></ul>
+    </section>
+    <section class="panel">
+      <h2>事件紀錄</h2>
+      <ol id="log" class="log"></ol>
+    </section>
+    <section class="panel ar-panel" id="ar-panel" hidden>
+      <h2>AR 辨識</h2>
+      <video id="cam" playsinline muted></video>
+      <p id="ar-status" class="hint-line"></p>
+    </section>
+  </aside>
+</main>
+
+<!-- 題目面板 -->
+<div id="quiz-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quiz-topic">
+    <p id="quiz-topic" class="quiz-meta"></p>
+    <h2 id="quiz-text"></h2>
+    <p id="quiz-hint" class="quiz-hint" hidden></p>
+    <label class="field">
+      <span>你的答案</span>
+      <input id="quiz-answer" type="text" autocomplete="off" aria-describedby="quiz-feedback">
+    </label>
+    <p id="quiz-feedback" class="quiz-feedback" role="status" aria-live="polite"></p>
+    <div class="modal-actions">
+      <button id="quiz-hint-btn" class="btn ghost" type="button">提示（獎勵減半）</button>
+      <button id="quiz-submit" class="btn primary" type="button">送出答案</button>
+      <button id="quiz-reveal" class="btn" type="button">顯示答案（共同判定）</button>
+    </div>
+  </div>
+</div>
+
+<!-- 卡片面板 -->
+<div id="card-modal" class="modal" hidden>
+  <div class="modal-card card-face" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <p id="card-deck" class="quiz-meta"></p>
+    <h2 id="card-title"></h2>
+    <p id="card-meme" class="card-meme"></p>
+    <p id="card-knowledge" class="card-knowledge"></p>
+    <div class="modal-actions">
+      <button id="card-ok" class="btn primary" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- 算力站面板 -->
+<div id="station-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="station-title">
+    <h2 id="station-title"></h2>
+    <p id="station-info" class="card-knowledge"></p>
+    <div class="modal-actions">
+      <button id="station-buy" class="btn primary" type="button">購買</button>
+      <button id="station-pay" class="btn primary" type="button">支付過路費</button>
+      <button id="station-decline" class="btn ghost" type="button">放棄</button>
+    </div>
+  </div>
+</div>
+
+<!-- 遊戲結束 -->
+<div id="over-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="over-title">
+    <h2 id="over-title">遊戲結束</h2>
+    <ol id="over-ranking" class="log"></ol>
+    <div class="modal-actions">
+      <button id="over-close" class="btn primary" type="button">查看棋盤</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

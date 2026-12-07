@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>系統架構圖</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  .canvas {
+    position: relative;
+    width: 1000px;
+    height: 854px;
+    background: #ffffff;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+    color: #24313a;
+  }
+
+  .layer {
+    position: absolute;
+    left: 24px;
+    width: 700px;
+    height: 124px;
+    border: 1.5px solid;
+    border-radius: 14px;
+  }
+  .layer .tab {
+    position: absolute;
+    left: -1.5px;
+    top: -1.5px;
+    width: 112px;
+    height: 124px;
+    border-radius: 14px 0 0 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: #ffffff;
+  }
+  .layer .tab .num {
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    opacity: 0.78;
+    font-weight: 500;
+  }
+  .layer .tab .name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .layer .cards {
+    position: absolute;
+    left: 128px;
+    right: 12px;
+    top: 22px;
+    display: flex;
+    gap: 10px;
+  }
+  .card {
+    flex: 1;
+    height: 80px;
+    background: #ffffff;
+    border: 1px solid;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);
+  }
+  .card .t {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .card .s {
+    font-size: 13px;
+    line-height: 1.25;
+    color: #5c6b76;
+    white-space: nowrap;
+  }
+
+  /* layer themes */
+  .physical { background: #fdf8f0; border-color: #dfbe8c; }
+  .physical .tab { background: #b8823c; }
+  .physical .card { border-color: #e2c69b; }
+
+  .input { background: #f2f7fd; border-color: #aec8e4; }
+  .input .tab { background: #4f7fab; }
+  .input .card { border-color: #b9d2ea; }
+
+  .core { background: #f2faf5; border-color: #aed2bd; }
+  .core .tab { background: #4f8663; }
+  .core .card { border-color: #bfdccb; }
+
+  .present { background: #f6f2fc; border-color: #c9bae4; }
+  .present .tab { background: #7561a3; }
+  .present .card { border-color: #d4c9ec; }
+
+  .data { background: #f5f7f9; border-color: #c5ced5; }
+  .data .tab { background: #65727b; }
+  .data .card { border-color: #d0d8de; }
+
+  .arrow {
+    position: absolute;
+    left: 362px;
+    width: 30px;
+    height: 40px;
+  }
+  .arrow svg { display: block; }
+  .arrow .label {
+    position: absolute;
+    left: 38px;
+    top: 10px;
+    width: 260px;
+    font-size: 14px;
+    color: #6b7a85;
+    white-space: nowrap;
+  }
+
+  .side {
+    position: absolute;
+    left: 760px;
+    top: 352px;
+    width: 216px;
+    height: 288px;
+    border: 1.5px solid #c5ced5;
+    border-radius: 14px;
+    background: #f5f7f9;
+  }
+  .side .tab {
+    position: absolute;
+    left: -1.5px;
+    top: -1.5px;
+    width: 216px;
+    height: 46px;
+    border-radius: 14px 14px 0 0;
+    background: #65727b;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .side .stack {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .side .card {
+    height: 56px;
+    flex: none;
+    border-color: #d0d8de;
+  }
+  .side .card .t { font-size: 17px; }
+  .side .card .s { font-size: 12px; }
+
+  .link {
+    position: absolute;
+    left: 724px;
+    top: 401px;
+    width: 36px;
+    height: 18px;
+  }
+  .link .label {
+    position: absolute;
+    left: -2px;
+    top: -22px;
+    width: 48px;
+    text-align: center;
+    font-size: 12px;
+    color: #6b7a85;
+  }
+
+  .dev {
+    position: absolute;
+    left: 24px;
+    top: 680px;
+    width: 952px;
+    height: 150px;
+    border: 1.5px dashed #b9c4cc;
+    border-radius: 14px;
+    background: #fbfcfd;
+  }
+  .dev .head {
+    position: absolute;
+    left: 20px;
+    top: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #50616d;
+    letter-spacing: 0.02em;
+  }
+  .dev .head span {
+    font-weight: 400;
+    font-size: 13px;
+    color: #788792;
+    margin-left: 8px;
+  }
+  .dev .chips {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 46px;
+    display: flex;
+    gap: 12px;
+  }
+  .dev .chip {
+    flex: 1;
+    height: 82px;
+    background: #ffffff;
+    border: 1px solid #d3dbe1;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .dev .chip .t { font-size: 17px; font-weight: 600; }
+  .dev .chip .s { font-size: 12.5px; color: #60707b; }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- 1. 實體層 -->
+  <div class="layer physical" style="top:24px;">
+    <div class="tab"><span class="num">01</span><span class="name">實體層</span></div>
+    <div class="cards">
+      <div class="card"><div class="t">紙張地圖</div><div class="s">含填空題格</div></div>
+      <div class="card"><div class="t">棋子與骰子</div><div class="s">玩家移動</div></div>
+      <div class="card"><div class="t">機會／命運卡</div><div class="s">AI 迷因卡</div></div>
+    </div>
+  </div>
+
+  <div class="arrow" style="top:148px;">
+    <svg width="30" height="40" viewBox="0 0 30 40">
+      <line x1="15" y1="0" x2="15" y2="31" stroke="#7a8e9b" stroke-width="2"/>
+      <polygon points="8,29 22,29 15,40" fill="#7a8e9b"/>
+    </svg>
+    <span class="label">光學影像</span>
+  </div>
+
+  <!-- 2. 輸入與辨識層 -->
+  <div class="layer input" style="top:188px;">
+    <div class="tab"><span class="num">02</span><span class="name">輸入與辨識</span></div>
+    <div class="cards">
+      <div class="card"><div class="t">WebCam</div><div class="s">影像擷取</div></div>
+      <div class="card"><div class="t">影像前處理</div><div class="s">OpenCV.js</div></div>
+      <div class="card"><div class="t">棋盤定位</div><div class="s">格位與棋子辨識</div></div>
+    </div>
+  </div>
+
+  <div class="arrow" style="top:312px;">
+    <svg width="30" height="40" viewBox="0 0 30 40">
+      <line x1="15" y1="0" x2="15" y2="31" stroke="#7a8e9b" stroke-width="2"/>
+      <polygon points="8,29 22,29 15,40" fill="#7a8e9b"/>
+    </svg>
+    <span class="label">棋盤與棋子座標</span>
+  </div>
+
+  <!-- 3. 遊戲核心層 -->
+  <div class="layer core" style="top:352px;">
+    <div class="tab"><span class="num">03</span><span class="name">遊戲核心</span></div>
+    <div class="cards">
+      <div class="card"><div class="t">回合與移動</div><div class="s">擲骰、前進</div></div>
+      <div class="card"><div class="t">格子事件</div><div class="s">答題／抽卡</div></div>
+      <div class="card"><div class="t">GPU 結算</div><div class="s">破產與勝負</div></div>
+    </div>
+  </div>
+
+  <div class="arrow" style="top:476px;">
+    <svg width="30" height="40" viewBox="0 0 30 40">
+      <line x1="15" y1="0" x2="15" y2="31" stroke="#7a8e9b" stroke-width="2"/>
+      <polygon points="8,29 22,29 15,40" fill="#7a8e9b"/>
+      <line x1="15" y1="40" x2="15" y2="9" stroke="#7a8e9b" stroke-width="2"/>
+      <polygon points="8,11 22,11 15,0" fill="#7a8e9b"/>
+    </svg>
+    <span class="label">遊戲狀態／操作事件</span>
+  </div>
+
+  <!-- 4. AR 與介面層 -->
+  <div class="layer present" style="top:516px;">
+    <div class="tab"><span class="num">04</span><span class="name">AR 與介面</span></div>
+    <div class="cards">
+      <div class="card"><div class="t">3D 模型</div><div class="s">glTF 資產</div></div>
+      <div class="card"><div class="t">AR 疊合</div><div class="s">Three.js（WebGL）</div></div>
+      <div class="card"><div class="t">遊戲網頁</div><div class="s">HTML／CSS／JS</div></div>
+    </div>
+  </div>
+
+  <!-- 資料層 -->
+  <div class="side">
+    <div class="tab">資料層</div>
+    <div class="stack">
+      <div class="card"><div class="t">AI 題庫</div><div class="s">JSON・分級題目</div></div>
+      <div class="card"><div class="t">迷因卡庫</div><div class="s">JSON・機會／命運</div></div>
+      <div class="card"><div class="t">玩家狀態</div><div class="s">localStorage</div></div>
+    </div>
+  </div>
+
+  <div class="link">
+    <div class="label">讀寫</div>
+    <svg width="36" height="18" viewBox="0 0 36 18">
+      <line x1="0" y1="9" x2="36" y2="9" stroke="#7a8e9b" stroke-width="2"/>
+      <polygon points="0,3 0,15 9,9" fill="#7a8e9b"/>
+      <polygon points="36,3 36,15 27,9" fill="#7a8e9b"/>
+    </svg>
+  </div>
+
+  <!-- 開發輔助 -->
+  <div class="dev">
+    <div class="head">開發輔助工具<span>離線使用，不屬於遊戲執行時的必要元件</span></div>
+    <div class="chips">
+      <div class="chip"><div class="t">ChatGPT</div><div class="s">題庫與卡牌草稿</div></div>
+      <div class="chip"><div class="t">SceneView</div><div class="s">3D／AR 原型</div></div>
+      <div class="chip"><div class="t">OpenCode</div><div class="s">Vibe Coding</div></div>
+      <div class="chip"><div class="t">Mermaid</div><div class="s">心智圖與架構圖</div></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Python / pre-commit
+__pycache__/
+*.pyc
+.venv/
+
+# Node（本專案不應有，出現即代表誤裝）
+node_modules/
+
+# 編輯器 / 系統
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# 臨時輸出
+*.tmp
+/tmp/

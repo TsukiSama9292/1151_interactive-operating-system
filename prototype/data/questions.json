@@ -1,0 +1,27 @@
+{
+  "questions": [
+    { "id": "q-basics-01", "level": 1, "topic": "ai-basics", "text": "用大量資料教導模型找出規律的過程，稱為機器學習中的____。", "answers": ["訓練", "模型訓練", "train", "training"], "explanation": "「訓練」指用資料反覆調整模型參數，讓它學會預測或分類。", "sdg": "4" },
+    { "id": "q-basics-02", "level": 2, "topic": "ai-basics", "text": "神經網路中負責把輸入轉換成輸出、並可被調整的參數稱為____。", "answers": ["權重", "weights", "weight"], "explanation": "權重（weight）決定訊號的影響力，訓練就是不斷修正權重。", "sdg": "4" },
+    { "id": "q-basics-03", "level": 3, "topic": "ai-basics", "text": "若訓練資料本身帶有性別歧視，模型學成後的偏見主要來自於____。", "answers": ["資料偏見", "資料", "data bias", "training data"], "explanation": "模型不會憑空產生偏見，多數情況是複製並放大了資料中的社會偏見。", "sdg": "10" },
+
+    { "id": "q-genai-01", "level": 1, "topic": "genai", "text": "ChatGPT 這類聊天機器人屬於____（生成式人工智慧）的一種。", "answers": ["生成式 AI", "生成式人工智慧", "generative ai", "生成式"], "explanation": "生成式 AI 會產生文字、圖片、影音等新內容，而不只是分類或預測。", "sdg": "4" },
+    { "id": "q-genai-02", "level": 2, "topic": "genai", "text": "生成式 AI 一本正經地說出錯誤資訊的現象，稱為____。", "answers": ["幻覺", "hallucination", "AI 幻覺"], "explanation": "幻覺是模型以流暢語氣生成不符合事實的內容，使用時必須查證。", "sdg": "4" },
+    { "id": "q-genai-03", "level": 3, "topic": "genai", "text": "想讓生成式 AI 產出更準確的結果，把任務描述寫清楚的過程稱為設計____。", "answers": ["提示詞", "prompt", "prompts", "提示"], "explanation": "提示詞（prompt）品質直接影響輸出；好的提示會給角色、任務與限制。", "sdg": "4" },
+
+    { "id": "q-privacy-01", "level": 1, "topic": "privacy", "text": "在網路上留下可直接辨識個人身分的資訊，例如身分證字號，稱為____資料。", "answers": ["個資", "個人識別", "pi", "personal information", "可識別個人"], "explanation": "個資泄露可能被用於詐騙，註冊與分享前應先想清楚「這會被誰看到」。", "sdg": "10" },
+    { "id": "q-privacy-02", "level": 2, "topic": "privacy", "text": "歐盟用來保護個資的法規稱為____條例（GDPR）。", "answers": ["一般資料保護", "gdpr", "資料保護"], "explanation": "GDPR 賦予使用者查閱、更正、刪除個人資料的權利，是全球個資法的典範。", "sdg": "10" },
+    { "id": "q-privacy-03", "level": 3, "topic": "privacy", "text": "把資料打亂或加入雜訊，讓分析者無法回推到特定個人的技術稱為____。", "answers": ["去識別化", "匿名化", "差分隱私", "de-identification", "anonymization"], "explanation": "去識別化是資料共享的常見保護手段，但做不徹底仍可能被交叉比對還原。", "sdg": "10" },
+
+    { "id": "q-copyright-01", "level": 1, "topic": "copyright", "text": "未經授權就把別人的文章整段貼到網路上，可能侵害____權。", "answers": ["著作", "著作權", "copyright", "智慧財產"], "explanation": "著作權保護表達的形式；轉載前應取得授權或使用合理使用範圍。", "sdg": "4" },
+    { "id": "q-copyright-02", "level": 2, "topic": "copyright", "text": "在合理範圍內不需授權即可使用他人著作的原則，稱為____使用。", "answers": ["合理", "fair use", "fair use原則"], "explanation": "合理使用會衡量使用目的、性質、比例與市場影響，並非全部免責。", "sdg": "4" },
+    { "id": "q-copyright-03", "level": 3, "topic": "copyright", "text": "AI 模型學習資料時是否構成著作權的重製，目前在法律上仍存在____。", "answers": ["爭議", "爭議性", "不確定", "未定論"], "explanation": "各國判例仍在發展中；使用 AI 產物時要自行確認來源與授權狀態。", "sdg": "4" },
+
+    { "id": "q-bias-01", "level": 1, "topic": "bias", "text": "同樣能力但不同性別求職者收到不同結果，屬於演算法的____偏見。", "answers": ["偏見", "bias", "差別"], "explanation": "偏見會讓特定群體被系統性地不公平對待，需要資料與流程雙重檢查。", "sdg": "10" },
+    { "id": "q-bias-02", "level": 2, "topic": "bias", "text": "用來檢測模型對不同群體表現是否公平的指標，屬於____評估。", "answers": ["公平性", "公平", "fairness", "公平性評估"], "explanation": "公平性指標沒有一個通用答案，必須依情境選擇並公開透明。", "sdg": "10" },
+    { "id": "q-bias-03", "level": 3, "topic": "bias", "text": "當訓練資料中某群體樣本過少，模型對該群體的錯誤率通常會偏____。", "answers": ["高", "較高", "更大", "higher"], "explanation": "樣本不足讓模型學不夠，弱勢群體因此承受更高錯誤率，這正是結構不平等的放大。", "sdg": "10" },
+
+    { "id": "q-green-01", "level": 1, "topic": "sustainability", "text": "訓練與運行大型 AI 模型需要大量電力，也連帶增加____排放。", "answers": ["碳", "碳排", "co2", "二氧化碳"], "explanation": "AI 的能源消耗是真實成本；適度使用、選擇高效率模型是負責任的作法。", "sdg": "12" },
+    { "id": "q-green-02", "level": 2, "topic": "sustainability", "text": "資料中心為了冷卻伺服器而消耗的水資源，稱為 AI 的____成本。", "answers": ["水", "水資源", "water", "水足跡"], "explanation": "AI 永續不只看用電，也要看水；這也是本專案用 GPU 當貨幣的隱喻。", "sdg": "12" },
+    { "id": "q-green-03", "level": 3, "topic": "sustainability", "text": "選擇在本地小模型回答問題、避免每次上傳雲端，可減少____消耗。", "answers": ["能源", "電力", "算力", "energy", "資源"], "explanation": "把推理放在裝置端能省下傳輸與大型資料中心的重複運算。", "sdg": "12" }
+  ]
+}
