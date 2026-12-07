@@ -485,6 +485,25 @@ Hard-won pitfalls. Internalize these before touching related code.
 注意：本機館藏主題若與題目無關（例如只有 LLM/Agent 論文），**改用網路搜尋**
 建立文獻基礎，並註明出處。
 
+### 寫入文獻（MCP 無新增條目工具時）
+
+MCP 只有 `create_collection`／`add_items_to_collection`，**沒有新增條目的工具**；
+新增條目走 **Zotero Connector API**（`127.0.0.1:23119`，需帶
+`X-Zotero-Connector-API-Version: 3`）：
+
+1. 書目資料先從 **OpenAlex** 依 DOI 取回（Crossref 易限流 429；C&E 的
+   source id 是 `S4210172634`、ISSN `0360-1315`）。
+2. `POST http://127.0.0.1:23119/connector/saveItems`，payload：
+   `{ url, items: [{ itemType, title, creators, publicationTitle, volume,
+   pages, date, DOI, abstractNote, tags }] }`，成功回 `201`。
+3. 用 `search_library`（`q` 傳 DOI）取回 itemKey。
+4. `add_items_to_collection` 歸檔 → `get_collection_items` 驗證筆數。
+
+注意：`create_collection` 等寫入操作需先在 Zotero 外掛開啟
+**Write Operations**（Tools → Add-ons → Zotero MCP Plugin → Preferences）；
+被擋時提示使用者開啟，不要改用其他方式繞過。Connector 無建分類端點
+（探測 `/connector/createCollection` 等皆 404），分類只能靠 MCP。
+
 ## 研究文件位置
 
 | 檔案 | 內容 |
