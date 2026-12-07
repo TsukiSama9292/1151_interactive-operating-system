@@ -1,8 +1,8 @@
 # Next.js 遷移（PoC 重構）
 
 - Slug: `nextjs-migration`
-- Status: draft
-- 階段：to-spec 共識（待開發者確認後才進入 to-tickets）
+- Status: completed
+- 階段：全部工單完成並歸檔
 
 ## Problem Statement
 

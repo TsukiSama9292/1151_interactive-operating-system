@@ -171,6 +171,8 @@ export default function Game() {
 
   const advance = useCallback((next: GameState) => {
     const attached = attachBoard(next, board);
+    // 同步給非同步辨識迴圈，避免它讀到換手前的舊 phase。
+    stateRef.current = attached;
     setState(attached);
     storage.save(attached);
     if (attached.phase === PHASE.OVER) setOverOpen(true);

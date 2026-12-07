@@ -37,6 +37,17 @@ pnpm typecheck && pnpm lint
 pre-commit run --all-files
 ```
 
+## 驗證與已知限制
+
+`pnpm test`（82 項 Vitest）、`pnpm e2e`（Playwright 六情境）與 `pnpm build` 皆為必要檢查。
+E2E 涵蓋假 CV 全流程、滑鼠／鍵盤手動選格、無 WebGL、減少動態效果、破產結算與離線操作；
+流程情境都有明確的流程斷言與零 console 錯誤，失敗時非零退出。
+「假 CV」是 `?fakeCv=1` 測試接縫，不是真實 ArUco 辨識。
+
+npm 版 `@techstark/opencv-js@5.0.0-release.1` 在 Node 對多標記影像只回傳 1 筆；
+Vitest 以 `src/data/fixture-detection.json` 的宣告參考值驗證純映射／穩定化邏輯。
+**真實多標記辨識尚未在瀏覽器端驗證**，此限制如實記錄，不宣稱已完全取代官方 4.x build。
+
 ## 品質閘門（每個 clone 裝一次）
 
 ```bash

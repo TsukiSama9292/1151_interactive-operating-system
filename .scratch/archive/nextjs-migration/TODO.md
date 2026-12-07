@@ -47,17 +47,17 @@
 - [x] 05 實作：pnpm Three.js、光環／算力站／指示／特效／降級
 - [x] 05 全量閘門綠燈（81 項、typecheck、lint、build）
 - [x] 05 code-review＋修復（Standards＋Spec 雙代理；見 issue 處置表）
-- [ ] 05 commit＋auto-push
+- [x] 05 commit＋auto-push（71cbea3）
 
 ## 工單 06 — E2E／文件／歸檔
 
-- [ ] 06 TDD：Playwright 五情境
-- [ ] 06 實作：移除 prototype、文件同步、spec／工單 completed 並歸檔
-- [ ] 06 全量閘門綠燈
-- [ ] 06 code-review＋修復
+- [x] 06 TDD：Playwright 六情境（五情境＋首頁工具鏈）
+- [x] 06 實作：移除 prototype、文件同步、spec／工單 completed 並歸檔
+- [x] 06 全量閘門綠燈（test 82、e2e 6、typecheck、lint、build、doc-links）
+- [x] 06 code-review＋修復（見 issue 處置表）
 - [ ] 06 commit＋auto-push
 
 ## 收尾
 
-- [ ] 最後一次 code-review＋修復
+- [x] 最後一次 code-review＋修復（雙代理；見 issue 06 處置表）
 - [ ] 回報完成情況

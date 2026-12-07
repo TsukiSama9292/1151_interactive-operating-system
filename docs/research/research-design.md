@@ -39,7 +39,7 @@ H1 為主假設；H2、H3 在小樣本下作為探索性分析報告效果量與
 
 ## 四、測量工具
 
-1. **AI 素養知識：自編成就測驗**。題目直接取自 `prototype/data/questions.json`（id、level、topic、explanation），前後測使用不重複題組但同分布（各 level × 六 topic 皆有題），總分為答對數；同時記錄各 topic 正確率作為學習診斷。分級依據 UNESCO（Miao et al., 2024）「理解→應用→創造」與 AI4K12 五大概念（Touretzky et al., 2019）。
+1. **AI 素養知識：自編成就測驗**。題目直接取自 `src/data/questions.json`（id、level、topic、explanation），前後測使用不重複題組但同分布（各 level × 六 topic 皆有題），總分為答對數；同時記錄各 topic 正確率作為學習診斷。分級依據 UNESCO（Miao et al., 2024）「理解→應用→創造」與 AI4K12 五大概念（Touretzky et al., 2019）。
 2. **AI 素養態度：AILQ 精簡版**。Ng et al. (2024) 的 ABCE 四面向量表，取每面向 3–4 題、共約 12–16 題，前後測同卷；施測前先以 Cronbach's α 檢查本樣本信度。
 3. **系統可用性：SUS**。Brooke (1996) 標準 10 題，試玩後立即施測，報告 0–100 分。
 4. **遊戲體驗：GEQ 或 PXI 二選一**。若重視「玩一局的當下」選 GEQ（IJsselsteijn et al., 2013）；若需跨高中生／大學生／成人三群體比較，選 PXI（Vanden Abeele et al., 2020）——**本專案推薦 PXI**，因 RQ2／RQ3 的跨對象比較是主要貢獻，PXI 的跨情境可比較性正對應此需求。

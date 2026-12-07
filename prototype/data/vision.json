@@ -1,9 +1,0 @@
-{
-  "dictionary": "DICT_4X4_50",
-  "cornerIds": [0, 1, 2, 3],
-  "playerIds": [10, 11, 12, 13],
-  "cornerReference": [[65, 65], [925, 65], [925, 925], [65, 925]],
-  "boardOrigin": [110, 110],
-  "cell": 110,
-  "minStableFrames": 3
-}

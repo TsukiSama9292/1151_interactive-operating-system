@@ -1,6 +1,6 @@
 # 04 — CV 辨識管線移植
 
-- Status: completed（真實多標記辨識依工單 02 決策留待工單 06 瀏覽器端驗證）
+- Status: completed
 - Feature: `nextjs-migration`
 - 對應 User Stories: 1、2、6
 

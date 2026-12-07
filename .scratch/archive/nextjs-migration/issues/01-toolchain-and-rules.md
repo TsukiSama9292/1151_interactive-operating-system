@@ -1,6 +1,6 @@
 # 01 — 工具鏈與硬規則重寫
 
-- Status: open
+- Status: completed
 - Feature: `nextjs-migration`
 - 對應 User Stories: 1、7
 
