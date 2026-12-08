@@ -31,7 +31,7 @@
 pnpm install
 pnpm run dev                 # http://localhost:3000
 pnpm run build && pnpm start
-pnpm run test                # Vitest（91 項）
+pnpm run test                # Vitest（101 項）
 pnpm run e2e                 # Playwright（7 情境；首次先 pnpm exec playwright install chromium）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
@@ -65,7 +65,7 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（91 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（101 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋假 CV 全流程、滑鼠／鍵盤手動選格、無 WebGL、減少動態效果、破產結算與離線操作；
 流程情境都有明確的流程斷言與零 console 錯誤，失敗時非零退出。
 「假 CV」是 `?fakeCv=1` 測試接縫，不是真實 ArUco 辨識。

@@ -194,6 +194,12 @@ html, body {
 .log li { padding-left: var(--sp-3); border-left: 2px solid var(--c-border); }
 
 .ar-panel video { width: 100%; border-radius: var(--r-md); background: var(--c-video-bg); aspect-ratio: 16/9; object-fit: contain; }
+.detection-summary {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
 .fx-label {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-lg);

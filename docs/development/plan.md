@@ -18,7 +18,7 @@
 - [x] **遷移工單 05**：pnpm Three.js、AR 對位／光環／算力站／指示／特效與降級
 - [x] **遷移工單 06**：Playwright 五情境、文件同步、spec／工單 completed 並歸檔
 
-驗證：`pnpm run test` 91 項、`pnpm run e2e` 7 情境（含工具鏈首頁）、typecheck、lint、
+目前驗證：`pnpm run test` 101 項、`pnpm run e2e` 7 情境（含工具鏈首頁）、typecheck、lint、
 `pnpm run build`、`pre-commit run --all-files` 全綠。流程情境皆有明確的流程推進斷言與零 console 錯誤，
 失敗時非零退出。
 

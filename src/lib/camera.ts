@@ -34,6 +34,13 @@ export function start(video: HTMLVideoElement, { width = 1280, height = 720 } = 
       }
       stream = next;
       video.srcObject = next;
+      // 只設定 srcObject 不會自動播放；停在第一幀會讓辨識永遠拿到空白畫面。
+      try {
+        const played = video.play();
+        if (played && typeof played.catch === "function") played.catch(() => {});
+      } catch {
+        // jsdom 或不允許自動播放的瀏覽器：偵測迴圈仍會持續嘗試。
+      }
       return next;
     })
     .finally(() => {
@@ -54,10 +61,12 @@ export function stop(video?: HTMLVideoElement | null) {
 export function loadOpenCV(): Promise<any> {
   if (cvPromise) return cvPromise;
   cvPromise = (async () => {
-    const mod: any = await import("@techstark/opencv-js");
+    // 透過 wrapper 取得 CJS 的 module.exports；直接 await 套件 namespace 會被
+    // Next/Turbopack 的 then 轉接層弄壞（Promise.prototype.then receiver 錯誤）。
+    const mod: any = await import("./opencv-loader");
     let cv: any = mod.default ?? mod;
-    // Emscripten 的 thenable export 在部分 bundler 下不能直接 await。
-    if (cv instanceof Promise) cv = await cv;
+    // Emscripten 的 thenable Module 不是 Promise 實例，但 await 會正確呼叫它自己的 then。
+    if (cv?.then && !cv.Mat) cv = await cv;
     if (!cv?.Mat) {
       await new Promise<void>((resolve, reject) => {
         const deadline = Date.now() + 15000;

@@ -10,6 +10,7 @@ import * as camera from "../lib/camera";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
 import { effectSpec } from "../lib/ar-content";
 import { config, board, questions, cards, vision } from "../lib/data";
+import { formatDetectionSummary } from "../lib/ui";
 import * as storage from "../lib/storage";
 import type { DetectedTile, GameContext, GameState } from "../lib/types";
 import BoardView from "./Board";
@@ -34,6 +35,7 @@ export default function Game() {
   const [cvStatus, setCvStatus] = useState("");
   const [overOpen, setOverOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
+  const [cvSummary, setCvSummary] = useState("");
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
   const cornersRef = useRef<number[][]>([]);
   const [fx, setFx] = useState<{ icon: string; label: string } | null>(null);
@@ -55,6 +57,7 @@ export default function Game() {
     camera.stop(videoRef.current);
     camera.releaseDetection();
     cornersRef.current = [];
+    setCvSummary("");
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
     arSceneRef.current?.dispose();
@@ -199,6 +202,18 @@ export default function Game() {
         } else {
           if (!camera.isRunning()) break;
           const result = camera.detectBoard(videoRef.current, cv, vision);
+          setCvSummary(
+            formatDetectionSummary(
+              result
+                ? {
+                    markers: result.markers,
+                    corners: result.corners.length,
+                    cornerTotal: vision.cornerIds.length,
+                    players: result.players,
+                  }
+                : null
+            )
+          );
           if (result?.stable) {
             cornersRef.current = result.corners;
             setLastDetection(result.tiles);
@@ -232,6 +247,7 @@ export default function Game() {
       cleanupDetection();
       setCameraOn(false);
       setCvStatus("");
+      setCvSummary("");
       return;
     }
     try {
@@ -381,9 +397,10 @@ export default function Game() {
           <section className="panel ar-panel" hidden={!cameraOn}>
             <h2>AR 辨識</h2>
             <div className="cam-wrap">
-              <video ref={videoRef} playsInline muted />
+              <video ref={videoRef} playsInline muted autoPlay />
               <canvas ref={canvasRef} className="ar-canvas" aria-hidden="true" />
             </div>
+            <p className="detection-summary">{cvSummary || "攝影機已開啟，等待辨識…"}</p>
           </section>
           <section className="panel">
             <h2>事件紀錄</h2>

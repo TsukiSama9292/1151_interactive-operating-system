@@ -18,9 +18,11 @@ export function createVision(cv: any, refs: any) {
       const ids = new cv.Mat();
       try {
         detector.detectMarkers(mat, corners, ids);
-        if (ids.rows === 0) return null;
+        // 5.0 build 回傳 1×N，4.x 回傳 N×1；total() 在兩種版面都是標記數。
+        const count = ids.total();
+        if (!count) return null;
         const markers = [];
-        for (let i = 0; i < ids.rows; i++) {
+        for (let i = 0; i < count; i++) {
           const markerMat = corners.get(i);
           const raw = markerMat.data;
           const pts = new Float32Array(raw.buffer, raw.byteOffset, 8);
@@ -29,7 +31,10 @@ export function createVision(cv: any, refs: any) {
             x += pts[k * 2];
             y += pts[k * 2 + 1];
           }
-          markers.push({ id: ids.intAt(i, 0), center: [x / 4, y / 4] });
+          markers.push({
+            id: ids.rows === 1 ? ids.intAt(0, i) : ids.intAt(i, 0),
+            center: [x / 4, y / 4],
+          });
           markerMat.delete();
         }
         return markers;
@@ -160,18 +165,23 @@ export function createPipeline(cv: any, refs: any) {
         return null;
       }
       const classified = classifyMarkers(markers, refs);
+      const stats = {
+        corners: classified.corners.map((m: any) => m.center),
+        players: classified.players.length,
+        markers: markers.length,
+      };
       const tiles = mapToTiles(classified, refs);
       if (!tiles || tiles.length === 0) {
-        // 沒有任何棋子被辨識到＝遮擋或失敗，不可當成穩定的空事件。
+        // 有標記但角標不足或棋子映射不到格位：回傳統計讓 UI 能如實顯示，
+        // 但不當成穩定的空事件。
         stabilizer.reset();
-        return null;
+        return { ...stats, tiles: [], confidence: 0, stable: false };
       }
       // 只對整數格位做穩定化；markers 的像素座標每幀浮動，不能進歷史。
       const stable = stabilizer.push(tiles);
       return {
-        corners: classified.corners.map((m: any) => m.center),
+        ...stats,
         tiles: stable ?? [],
-        markers: markers.length,
         confidence: stable ? 1 : 0,
         stable: !!stable,
       };
