@@ -4,10 +4,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { detectBoard, frameToGray, isRunning, start, stop } from "../lib/camera";
 import { vision } from "../lib/data";
 
-beforeEach(() => stop());
+beforeEach(() => {
+  stop();
+  // jsdom 沒有實作 play()；預設給一個 resolved promise，避免測試輸出噪音。
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+});
 afterEach(() => {
   stop();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 test("未呼叫 start 不索取權限；start 後掛起 stream，stop 釋放 track", async () => {
@@ -29,6 +34,42 @@ test("未呼叫 start 不索取權限；start 後掛起 stream，stop 釋放 tra
   expect(track.stop).toHaveBeenCalledTimes(1);
   expect(video.srcObject).toBeNull();
   expect(isRunning()).toBe(false);
+});
+
+test("start 會啟動影片播放，避免停在第一幀", async () => {
+  const stream = { getTracks: () => [{ stop: vi.fn() }] };
+  const getUserMedia = vi.fn().mockResolvedValue(stream);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  const video = document.createElement("video");
+  const play = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(video, "play", { value: play });
+
+  await start(video);
+  expect(play).toHaveBeenCalledTimes(1);
+
+  stop(video);
+});
+
+test("play() 被拒絕時 start 仍成功，不留未處理的 rejection", async () => {
+  const stream = { getTracks: () => [{ stop: vi.fn() }] };
+  const getUserMedia = vi.fn().mockResolvedValue(stream);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  const video = document.createElement("video");
+  const play = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
+  Object.defineProperty(video, "play", { value: play });
+
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    await expect(start(video)).resolves.toBe(stream);
+    expect(play).toHaveBeenCalledTimes(1);
+    // 讓被吞掉的 rejection 有機會浮到 unhandledRejection；有處理就不會呼叫監聽器。
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off("unhandledRejection", unhandled);
+    stop(video);
+  }
 });
 
 test("授權對話框還開著時重複點擊不建立第二條 stream", async () => {

@@ -38,3 +38,17 @@ const TOPICS: Record<string, string> = {
 
 export const levelLabel = (level: number) => LEVELS[level] ?? `Level ${level}`;
 export const topicLabel = (topic: string) => TOPICS[topic] ?? topic;
+
+export interface DetectionSummary {
+  markers: number;
+  corners: number;
+  cornerTotal: number;
+  players: number;
+}
+
+// AR 面板的辨識摘要。每 100ms 更新一次，刻意不放在 aria-live 區，
+// 避免螢幕閱讀器被高頻率訊息淹沒。角標總數由 vision.json 傳入，不硬編。
+export function formatDetectionSummary(result: DetectionSummary | null | undefined) {
+  if (!result || result.markers === 0) return "尚未辨識到標記";
+  return `已辨識 ${result.markers} 個標記 · 角標 ${result.corners}/${result.cornerTotal} · 棋子 ${result.players}`;
+}

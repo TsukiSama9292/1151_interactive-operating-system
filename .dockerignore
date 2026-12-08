@@ -13,6 +13,7 @@ pnpm-debug.log*
 test-results
 playwright-report
 coverage
+scripts/cv-demo/out
 
 # 版控與編輯器
 .git

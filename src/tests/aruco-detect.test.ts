@@ -1,6 +1,6 @@
 // Vitest：合成夾具的參考偵測值與版面檢查（由 prototype/tests/aruco-detect 移植）
 // fixture-detection.json 是「夾具宣告的參考值」，不是 npm opencv-js 的實測輸出。
-// 真實 ArUco 辨識在 Playwright E2E（工單 06）驗證；此處只做宣告值交叉核對。
+// 真實 ArUco 辨識由 `pnpm run demo:cv` 在瀏覽器驗證；此處只做宣告值交叉核對。
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -59,7 +59,7 @@ test("棋盤 SVG 的角標包圍盒在 viewBox 內，且格位有可見填色", 
 // npm 5.0 沒有 cv.calib3d 命名空間，改以前綴 API findHomography 提供等價能力。
 // Emscripten 的 thenable default export 會被 Vitest 的 ESM interop 誤呼叫 then，
 // 因此用 Node 原生載入（同瀏覽器打包前的真實套件）在子程序驗證。
-// 注意：Node 下對多標記影像只回傳 1 筆，真實辨識仍須在瀏覽器端驗證（見工單 02 說明）。
+// 注意：此測試只檢查 API 介面、不做影像辨識；真實辨識由 `pnpm run demo:cv` 驗證。
 test("npm opencv-js 的 ArUco API 與 vision.ts 使用一致", () => {
   const script = `
     import cvModule from "@techstark/opencv-js";

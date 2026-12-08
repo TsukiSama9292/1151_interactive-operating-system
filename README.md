@@ -31,8 +31,9 @@
 pnpm install
 pnpm run dev                 # http://localhost:3000
 pnpm run build && pnpm start
-pnpm run test                # Vitest（91 項）
+pnpm run test                # Vitest（101 項）
 pnpm run e2e                 # Playwright（7 情境；首次先 pnpm exec playwright install chromium）
+pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
 ```
@@ -65,15 +66,17 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（91 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（101 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋假 CV 全流程、滑鼠／鍵盤手動選格、無 WebGL、減少動態效果、破產結算與離線操作；
 流程情境都有明確的流程斷言與零 console 錯誤，失敗時非零退出。
 「假 CV」是 `?fakeCv=1` 測試接縫，不是真實 ArUco 辨識。
 
-npm 版 `@techstark/opencv-js@5.0.0-release.1` 在 Node 對多標記影像只回傳 1 筆；
-Vitest 以 `src/data/fixture-detection.json` 的宣告參考值驗證純映射／穩定化邏輯。
-**真實多標記辨識尚未在瀏覽器端驗證**，此限制如實記錄，不宣稱已完全取代官方 4.x build；
-容器化不代表這項限制已被解決。
+瀏覽器端的真實 ArUco 辨識已用 3D 虛擬攝影機驗證：`pnpm run demo:cv` 會擲骰、
+用 Three.js 渲染 3D 棋盤、以 Chromium 假攝影機餵入 Y4M，確認 App 同時辨識
+7 個標記、完成四角定位與棋子格位映射，並依骰子點數自動移動
+（詳見 [docs/development/cv-virtual-camera.md](docs/development/cv-virtual-camera.md)）。
+**實體印刷棋盤與真實鏡頭尚未驗證**：紙張反光、照明、對焦、鏡頭畸變與遮擋
+仍需真人與器材實測；虛擬驗證只證明程式管線正確，不代表實體環境可用。
 
 ## 品質閘門（每個 clone 裝一次）
 
