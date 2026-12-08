@@ -1,14 +1,14 @@
 # 3D 虛擬攝影機與真辨識驗證
 
 - Slug: `cv-virtual-camera`
-- Status: agreed（共識完成；工單 01 已實作並通過 review，02／03 待做）
-- 階段：implement（工單 01 完成）
+- Status: agreed（工單 01 完成；工單 02 實作與 review 完成，03 待做）
+- 階段：implement（工單 02 完成、待提交）
 
 ## Problem Statement
 
 「真實多標記 ArUco 辨識」目前只有 Node 端的間接驗證與 `?fakeCv=1` 的假接縫，
 從未在瀏覽器用真正的 `getUserMedia` 畫面跑過。實際用 Chromium 假攝影機測試後，
-發現兩個會讓真辨識完全不可用的問題：
+發現三個會讓真辨識完全不可用的問題：
 
 1. `loadOpenCV()` 直接 `await import("@techstark/opencv-js")`，在瀏覽器會拋
    `Method Promise.prototype.then called on incompatible receiver [object Module]`。
@@ -19,7 +19,7 @@
 3. 繞過前兩項後，`<video>` 只設定了 `srcObject`，既沒有 `autoPlay` 也沒有呼叫
    `play()`，畫面停在第一幀（`paused: true, currentTime: 0`），辨識永遠拿到空白畫面。
 
-因此需要修正這兩個問題，並提供一個可重複的 3D 虛擬攝影機 demo，讓
+因此需要修正這三個問題，並提供一個可重複的 3D 虛擬攝影機 demo，讓
 「7 個標記 → 四角定位 → 棋子格位 → AR 疊合 → 自動移動」在瀏覽器端被真正驗證，
 同時如實更新文件，不再用「尚未驗證」帶過。
 
@@ -95,21 +95,28 @@
 - 場景：
   - 棋盤平面 990×990，材質用 `board-layout.svg`（已含四角標記）。
   - 三個玩家棋子（10、11、12）用 `piece-*.svg` 貼在薄方塊頂面，尺寸約 100×100
-    棋盤單位；10 放在目標格，11／12 放在起點附近且不重疊。
+    棋盤單位；10 先停在目前格位，2 秒後滑到目標格；11／12 固定在格位 13、20，
+    不與移動中的棋子重疊。
   - 透視相機約 55° 俯角，緩慢左右擺動 ±2°；環境光＋方向光＋柔和陰影；背景桌面。
   - 1280×720、15fps、約 4 秒（60 格）。
+  - 場景參數可由 query 覆寫：`from`、`target`、`size`、`others`、`tilt`、
+    `duration`、`moveStart`、`moveEnd`。
 - 流程：
   1. 啟動或重用 dev server：預設 `http://127.0.0.1:3000`，可用 `CV_DEMO_BASE_URL` 覆蓋；
      必要時自動 `pnpm dev`。
-  2. Session A：開 App、按「新遊戲」、擲骰，讀取點數 D 與 `localStorage` 存檔。
-  3. 依 D 產生 Y4M：棋子 10 放在 `(起點 + D) % 24`。
-  4. Session B：新的 Chromium（假攝影機指向 Y4M），注入存檔、重新載入、按「啟動辨識」。
-  5. 等待自動移動：輪詢存檔的 `players[0].position === D`；逾時則失敗並保留截圖。
+  2. Session A：開 App、按「新遊戲」、擲骰，讀取點數 D、目前格位與
+     `boardSize`（格數以 `board.json` 為準）。
+  3. 依 D 產生兩段 Y4M：完整移動版與棋子停在起點版。目標格為
+     `(目前格位 + D) % boardSize`。
+  4. Session B：新的 Chromium（假攝影機指向起點版），注入存檔、按「啟動辨識」，
+     等摘要出現 7 個標記後截 AR 疊合圖；棋子未動，不會跳事件面板。
+  5. Session C：假攝影機指向移動版，等待自動移動：輪詢存檔的
+     `players[0].position === 目標格`；逾時則失敗並保留截圖。
   6. 截圖：3D 渲染幀、App AR 疊合＋摘要、移動後畫面（含答題／事件面板）。
-  7. 輸出 JSON：`dice`、`from`、`to`、`summary`、`elapsed`、截圖路徑；
-     成功 exit 0，失敗 exit 1 並印出可理解的錯誤。
-- 產物：`scripts/cv-demo/out/`（frames、Y4M、screenshots）進 `.gitignore`；
-  代表性截圖由實作時複製到 `docs/development/cv-demo/`。
+  7. 輸出 JSON：`ok`、`dice`、`from`、`to`、`summary`、`arSummary`、`detected`、
+     `elapsedMs`、截圖路徑、`consoleErrors`；成功 exit 0，失敗 exit 1 並印出可理解的錯誤。
+- 產物：`scripts/cv-demo/out/`（frames、Y4M、screenshots、result.json）進 `.gitignore`；
+  代表性截圖由 `pnpm run demo:cv -- --update-docs` 複製到 `docs/development/cv-demo/`。
 
 ### 文件
 

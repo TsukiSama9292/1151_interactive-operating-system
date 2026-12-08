@@ -14,6 +14,9 @@ playwright-report/
 test-results/
 coverage/
 
+# CV demo 產物（畫格、Y4M、暫存截圖）
+scripts/cv-demo/out/
+
 # Python / pre-commit 快取
 __pycache__/
 *.pyc

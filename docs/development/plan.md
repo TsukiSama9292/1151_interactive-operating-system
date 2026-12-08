@@ -17,10 +17,13 @@
 - [x] **遷移工單 04**：pnpm OpenCV.js、鏡頭生命週期、CV 與骰子落點比對、移除 `vendor/`
 - [x] **遷移工單 05**：pnpm Three.js、AR 對位／光環／算力站／指示／特效與降級
 - [x] **遷移工單 06**：Playwright 五情境、文件同步、spec／工單 completed 並歸檔
+- [x] **CV 虛擬攝影機**：修正瀏覽器 OpenCV 載入、多標記讀取與影片播放停格；
+      新增 `pnpm run demo:cv`，用 3D 棋盤＋假攝影機驗證真辨識與自動移動
 
 目前驗證：`pnpm run test` 101 項、`pnpm run e2e` 7 情境（含工具鏈首頁）、typecheck、lint、
 `pnpm run build`、`pre-commit run --all-files` 全綠。流程情境皆有明確的流程推進斷言與零 console 錯誤，
-失敗時非零退出。
+失敗時非零退出。真辨識另以 `pnpm run demo:cv` 驗證（見下一節與
+[`cv-virtual-camera.md`](cv-virtual-camera.md)）。
 
 ## Docker 部署（正式版）
 
@@ -47,11 +50,24 @@ docker compose down
 4. 擲骰後玩家在實體棋盤移動棋子；系統連續數幀確認換格後觸發事件並在畫面即時渲染 AR。
 5. 攝影機／WebGL 不可用時，直接用滑鼠或方向鍵＋Enter 選格，遊戲功能不打折。
 
+## 虛擬攝影機驗證（真辨識）
+
+```bash
+pnpm run demo:cv     # 需要系統 ffmpeg；約 14 秒
+```
+
+流程：擲骰取得點數 → Three.js 用既有 SVG 渲染 3D 棋盤（棋子從起點滑到目標格）
+→ 逐格截圖並以 ffmpeg 產 Y4M → Chromium 假攝影機餵入 App → 真 OpenCV 辨識
+7 個標記、四角定位、棋子格位 → 遊戲自動移動，結果寫入
+`scripts/cv-demo/out/result.json`。截圖在 `docs/development/cv-demo/`，
+原理與重跑方式見 [`cv-virtual-camera.md`](cv-virtual-camera.md)。
+
 ## 已知限制（如實記錄）
 
-npm 版 `@techstark/opencv-js@5.0.0-release.1` 在 Node 對多標記影像只回傳 1 筆；
-Vitest 以 `src/data/fixture-detection.json` 的宣告參考值驗證純映射／穩定化邏輯。
-E2E 的「假 CV」情境使用 `?fakeCv=1`，**真實多標記 ArUco 辨識尚未驗證**，需日後以實體鏡頭確認。
+瀏覽器端的真實 ArUco 辨識已由上述虛擬攝影機驗證；**實體印刷棋盤與真實鏡頭尚未驗證**：
+紙張反光、照明、對焦、鏡頭畸變與棋子遮擋仍需真人與器材實測，
+虛擬驗證只證明程式管線正確，不代表實體環境可用。
+E2E 的「假 CV」情境使用 `?fakeCv=1`，是測試接縫，不是真實辨識。
 AR 與 OpenCV 套件均由 pnpm 本機安裝，離線可執行（E2E 有離線操作情境）。
 
 ## 工作流約定

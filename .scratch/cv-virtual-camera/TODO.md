@@ -18,10 +18,10 @@
 
 ## 工單 02 — 3D 虛擬攝影機 demo 與文件
 
-- [ ] 02 TDD／實作：Three.js 場景＋Y4M＋Playwright 編排＋`pnpm run demo:cv`
-- [ ] 02 demo exit 0（`to === dice`、7 個標記）＋截圖
-- [ ] 02 code-review＋修復（Standards＋Spec）
-- [ ] 02 commit＋auto-push
+- [x] 02 TDD／實作：Three.js 場景＋Y4M＋Playwright 編排＋`pnpm run demo:cv`
+- [x] 02 demo exit 0（`to === dice`、7 個標記）＋截圖
+- [x] 02 code-review＋修復（Standards＋Spec）
+- [x] 02 commit＋auto-push
 
 ## 工單 03 — 最終驗證、雙代理 review 與歸檔
 

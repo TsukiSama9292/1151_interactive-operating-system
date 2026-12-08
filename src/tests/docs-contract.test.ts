@@ -1,6 +1,6 @@
-// Vitest：Docker 文件契約（工單 02）— 文件指令要跟實際可下的指令一致
+// Vitest：文件契約 — 文件寫的指令、數字與限制要和實際可下的指令一致
 import { expect, test } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
@@ -23,9 +23,18 @@ test("文件的測試數量與實際一致，不再殘留過期數字", () => {
   }
 });
 
-test("README 如實標記真實多標記辨識尚未驗證", () => {
+test("README 如實區分虛擬已驗證與實體尚未驗證", () => {
   const readme = read("README.md");
-  expect(readme).toMatch(/真實多標記[^\n]*尚未[^\n]*驗證/);
+  expect(scripts["demo:cv"], "package.json 缺少 demo:cv 腳本").toBe(
+    "node scripts/cv-demo/run.mjs"
+  );
+  expect(existsSync("scripts/cv-demo/run.mjs"), "demo 入口不存在").toBe(true);
+  expect(existsSync("docs/development/cv-virtual-camera.md"), "虛擬攝影機文件不存在").toBe(
+    true
+  );
+  expect(readme).toContain("pnpm run demo:cv");
+  expect(readme).toContain("docs/development/cv-virtual-camera.md");
+  expect(readme).toMatch(/實體印刷棋盤[^\n]*尚未[^\n]*驗證/);
   expect(readme).toContain("?fakeCv=1");
 });
 
@@ -34,5 +43,6 @@ test("開發紀錄寫清容器指令、自訂埠與既有限制", () => {
   expect(plan).toContain("docker compose up --build -d");
   expect(plan).toContain("HOST_PORT=48081");
   expect(plan).toContain("E2E_BASE_URL");
-  expect(plan).toMatch(/真實多標記[^\n]*尚未[^\n]*驗證/);
+  expect(plan).toContain("pnpm run demo:cv");
+  expect(plan).toMatch(/實體印刷棋盤[^\n]*尚未[^\n]*驗證/);
 });
