@@ -1,8 +1,8 @@
 # 3D 虛擬攝影機與真辨識驗證
 
 - Slug: `cv-virtual-camera`
-- Status: agreed（工單 01 完成；工單 02 實作與 review 完成，03 待做）
-- 階段：implement（工單 02 完成、待提交）
+- Status: completed（三張工單完成，已歸檔）
+- 階段：archived
 
 ## Problem Statement
 

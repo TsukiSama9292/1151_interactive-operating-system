@@ -25,12 +25,12 @@
 
 ## 工單 03 — 最終驗證、雙代理 review 與歸檔
 
-- [ ] 03 全量閘門＋demo＋容器 48080 驗收
-- [ ] 03 code-review＋修復（Standards＋Spec）
-- [ ] 03 commit＋auto-push
-- [ ] 03 spec／工單 completed 並歸檔
+- [x] 03 全量閘門＋demo＋容器 48080 驗收
+- [x] 03 code-review＋修復（Standards＋Spec）
+- [x] 03 commit＋auto-push
+- [x] 03 spec／工單 completed 並歸檔
 
 ## 收尾
 
-- [ ] 最後一次 code-review＋修復
-- [ ] 回報完成情況（含如實限制）
+- [x] 最後一次 code-review＋修復
+- [x] 回報完成情況（含如實限制）

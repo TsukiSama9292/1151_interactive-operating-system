@@ -58,12 +58,18 @@ test("play() 被拒絕時 start 仍成功，不留未處理的 rejection", async
   const play = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
   Object.defineProperty(video, "play", { value: play });
 
-  await expect(start(video)).resolves.toBe(stream);
-  expect(play).toHaveBeenCalledTimes(1);
-  // 讓被吞掉的 rejection 有機會浮到 unhandledRejection；有處理就不會失敗。
-  await new Promise((resolve) => setTimeout(resolve, 0));
-
-  stop(video);
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    await expect(start(video)).resolves.toBe(stream);
+    expect(play).toHaveBeenCalledTimes(1);
+    // 讓被吞掉的 rejection 有機會浮到 unhandledRejection；有處理就不會呼叫監聽器。
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off("unhandledRejection", unhandled);
+    stop(video);
+  }
 });
 
 test("授權對話框還開著時重複點擊不建立第二條 stream", async () => {

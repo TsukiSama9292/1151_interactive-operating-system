@@ -16,10 +16,14 @@ test("README 同時寫清本機四件套與容器啟動指令", () => {
   expect(readme).toContain("E2E_BASE_URL=http://127.0.0.1:48080");
 });
 
-test("文件的測試數量與實際一致，不再殘留過期數字", () => {
+test("文件標示目前的 101 項測試，且無過期數字與舊限制", () => {
   for (const path of ["README.md", "docs/development/plan.md"]) {
-    expect(read(path), `${path} 缺少目前的 101 項`).toContain("101 項");
-    expect(read(path), `${path} 仍有過期的 87 項`).not.toContain("87 項");
+    const text = read(path);
+    expect(text, `${path} 缺少目前的 101 項`).toContain("101 項");
+    expect(text, `${path} 仍有過期的 87 項`).not.toContain("87 項");
+    expect(text, `${path} 仍有「真實多標記辨識尚未驗證」的舊說法`).not.toMatch(
+      /真實多標記[^\n]*尚未[^\n]*驗證/
+    );
   }
 });
 

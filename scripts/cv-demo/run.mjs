@@ -36,6 +36,7 @@ const Y4M = join(OUT, "board.y4m");
 const ORIGIN_Y4M = join(OUT, "origin.y4m");
 const DOCS_SHOTS = join(ROOT, "docs/development/cv-demo");
 const BOARD = JSON.parse(readFileSync(join(ROOT, "src/data/board.json"), "utf8"));
+const VISION = JSON.parse(readFileSync(join(ROOT, "src/data/vision.json"), "utf8"));
 
 const SAVE_KEY = "monopoly-ai-save-v1";
 const BASE_URL = process.env.CV_DEMO_BASE_URL ?? "http://127.0.0.1:3000";
@@ -46,11 +47,21 @@ const MOVE_START = 2;
 const MOVE_END = 3;
 const ORIGIN_FRAMES = FPS * MOVE_START;
 const OTHER_PIECES = [13, 20]; // 玩家 2、3 的展示位置，避免與移動中的棋子重疊
-const EXPECTED_MARKERS = 7; // 4 個角標＋3 枚棋子
+const PLAYER_PIECES = 1 + OTHER_PIECES.length;
+const EXPECTED = {
+  markers: VISION.cornerIds.length + PLAYER_PIECES,
+  cornerTotal: VISION.cornerIds.length,
+  players: PLAYER_PIECES,
+};
+const EXPECTED_SUMMARY = `已辨識 ${EXPECTED.markers} 個標記 · 角標 ${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal} · 棋子 ${EXPECTED.players}`;
 const SHOT_FRAME = Math.min(FRAME_COUNT - 1, Math.round(MOVE_END * FPS));
 const UPDATE_DOCS = process.argv.includes("--update-docs");
-// 靜態伺服器只開放場景需要的路徑，不把整個 repo（含 .env）曝露在 loopback。
-const SCENE_PREFIXES = ["/scripts/cv-demo/", "/src/assets/", "/node_modules/three/"];
+// 靜態伺服器只開放場景需要的目錄，不把整個 repo（含 .env）曝露在 loopback。
+const ALLOWED_ROOTS = [
+  join(ROOT, "scripts/cv-demo"),
+  join(ROOT, "src/assets"),
+  join(ROOT, "node_modules/three"),
+];
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -142,14 +153,10 @@ function startSceneServer() {
     try {
       const url = new URL(request.url ?? "/", "http://127.0.0.1");
       const pathname = decodeURIComponent(url.pathname);
-      const allowed = SCENE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
       const filePath = normalize(join(ROOT, pathname));
-      if (
-        !allowed ||
-        !filePath.startsWith(ROOT + sep) ||
-        !existsSync(filePath) ||
-        !statSync(filePath).isFile()
-      ) {
+      // 先 normalize 再比對允許目錄，避免 `..%2f` 逃出白名單。
+      const allowed = ALLOWED_ROOTS.some((root) => filePath.startsWith(root + sep));
+      if (!allowed || !existsSync(filePath) || !statSync(filePath).isFile()) {
         response.writeHead(404).end("not found");
         return;
       }
@@ -289,12 +296,11 @@ async function openSavedGame(browser, save) {
 }
 
 async function waitForSummary(page) {
+  // 等到完整摘要（標記、角標、棋子數）都符合，而不是只看到標記數就放行。
   await page.waitForFunction(
     (expected) =>
-      new RegExp(`已辨識\\s*${expected}\\s*個標記`).test(
-        document.querySelector(".detection-summary")?.textContent ?? ""
-      ),
-    EXPECTED_MARKERS,
+      (document.querySelector(".detection-summary")?.textContent ?? "").trim() === expected,
+    EXPECTED_SUMMARY,
     { timeout: 60000 }
   );
   return (await page.locator(".detection-summary").textContent())?.trim() ?? "";
@@ -367,9 +373,9 @@ async function verifyAutoMove(save, target) {
 
 async function main() {
   const startedAt = Date.now();
-  preflight();
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(FRAMES, { recursive: true });
+  preflight();
 
   const scene = await startSceneServer();
   sceneServer = scene.server;
@@ -382,6 +388,9 @@ async function main() {
     const save = await rollDice(browser);
     const dice = save.dice;
     const from = save.players[0].position;
+    if (from !== 0) {
+      throw new Error(`新遊戲應從格位 0 開始，實際 ${from}；請先清除存檔後重試`);
+    }
     const boardSize = save.boardSize ?? BOARD.tiles.length; // 24 格，用於移動取模
     const ringSize = BOARD.size; // 7×7 外圈，scene.js 的 ringCell 需要
     const target = (from + dice) % boardSize;
@@ -417,6 +426,15 @@ async function main() {
     if (consoleErrors.length > 0) {
       throw new Error(`App console 有錯誤：${consoleErrors.join(" | ")}`);
     }
+    // 起點版與移動版都必須看到完整摘要；waitForSummary 已逐字比對，這裡再明確驗收一次。
+    for (const [label, summary] of [
+      ["起點版", ar.summary],
+      ["移動版", moved.summary],
+    ]) {
+      if (summary !== EXPECTED_SUMMARY) {
+        throw new Error(`${label}摘要不符：預期「${EXPECTED_SUMMARY}」，實際「${summary}」`);
+      }
+    }
 
     const sceneShot = join(FRAMES, `frame-${String(SHOT_FRAME).padStart(3, "0")}.png`);
     if (UPDATE_DOCS) {
@@ -426,9 +444,6 @@ async function main() {
       copyFileSync(join(OUT, "after-move.png"), join(DOCS_SHOTS, "after-move.png"));
     }
 
-    const summaryMatch = moved.summary.match(
-      /已辨識\s*(\d+)\s*個標記\s*·\s*角標\s*(\d+)\/(\d+)\s*·\s*棋子\s*(\d+)/
-    );
     const report = {
       ok: true,
       dice,
@@ -436,13 +451,11 @@ async function main() {
       to: moved.finalSave.players[0].position,
       summary: moved.summary,
       arSummary: ar.summary,
-      detected: summaryMatch
-        ? {
-            markers: Number(summaryMatch[1]),
-            corners: `${summaryMatch[2]}/${summaryMatch[3]}`,
-            players: Number(summaryMatch[4]),
-          }
-        : null,
+      detected: {
+        markers: EXPECTED.markers,
+        corners: `${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal}`,
+        players: EXPECTED.players,
+      },
       elapsedMs: Date.now() - startedAt,
       screenshots: [
         "scripts/cv-demo/out/frames/frame-" + String(SHOT_FRAME).padStart(3, "0") + ".png",
@@ -475,6 +488,16 @@ async function main() {
 }
 
 main().catch((error) => {
+  // preflight、dev server 或靜態伺服器失敗時，也要留下可診斷的 result.json。
+  try {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(
+      join(OUT, "result.json"),
+      `${JSON.stringify({ ok: false, error: String(error) }, null, 2)}\n`
+    );
+  } catch {
+    // 連結果都寫不出來時，至少保留 console 訊息。
+  }
   console.error(`\nCV demo 失敗：${error.message}`);
   process.exit(1);
 });

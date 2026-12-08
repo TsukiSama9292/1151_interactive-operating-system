@@ -55,15 +55,19 @@ pnpm run demo:cv
   ```bash
   CV_DEMO_BASE_URL=http://127.0.0.1:48080 pnpm run demo:cv
   ```
-- 成功 exit 0，輸出 JSON 的 `to === dice` 且 `summary` 含 7 個標記；
-  失敗 exit 1，`result.json` 會記錄錯誤；瀏覽器辨識階段失敗另留
+- 成功 exit 0，輸出 JSON 的 `to === (from + dice) % 棋盤格數`（新遊戲 `from = 0`，
+  因此等於 `dice`），且 `summary` 逐字等於預期的 7 標記摘要；失敗 exit 1，
+  `result.json` 會記錄錯誤；瀏覽器辨識階段失敗另留
   `scripts/cv-demo/out/failure.png`（3D 渲染或 ffmpeg 階段失敗不會有畫面）。
 - 預設**不覆寫**版控中的文件截圖。要更新 `docs/development/cv-demo/`：
   ```bash
   pnpm run demo:cv -- --update-docs
   ```
-- 場景可用 query 調整（`scene.html` 直接開也適用）：`from`、`target`、`size`、
-  `others`、`tilt`（俯角）、`duration`（秒）、`moveStart`／`moveEnd`（移動起訖秒）。
+- 場景參數可用 query 調整：`from`、`target`、`others`、`tilt`（俯角）、
+  `duration`（秒）、`moveStart`／`moveEnd`（移動起訖秒）。`scene.html` 需透過
+  demo 的靜態伺服器（或把 repo 根目錄當 web root 的伺服器）開啟，不能直接用
+  `file://`，因為 Three.js 與 SVG 都走絕對路徑。棋盤尺寸與 `board-layout.svg`
+  綁定，不開放調整。
 - 這是開發工具，**不屬於** `pnpm run e2e` 或 pre-commit 閘門（需要 ffmpeg，
   且每次要跑十幾秒）。
 
