@@ -40,14 +40,14 @@ docker compose down
 - `.env.example` 進版控、真正的 `.env` 不進版控；建置上下文也排除 `.env`。
 - 映像是多階段 `node:24-alpine`：建置期跑 `pnpm install --frozen-lockfile` 與 `pnpm build`，
   執行期只帶 standalone 輸出與靜態資源，不含 dev 依賴、測試框架或 Playwright。
-- 要對容器跑端到端驗證：`E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e`（已實跑 7/7 通過）。
+- 要對容器跑端到端驗證：`E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e`（已實跑 11/11 通過）。
 - 本機開發仍用 `pnpm run dev`／`run test`／`run e2e`／`run build`，與容器互不影響。
 
 ## 展示流程（建議）
 
 1. `pnpm install` 後執行 `pnpm run dev`，開啟 `http://localhost:3000`（Playwright 用 `127.0.0.1:3000`）；
    或用上面的 Docker 指令在 48080 展示。
-2. 印出 `src/assets/board-layout.svg` 與四張 `src/assets/piece-*.svg` 貼紙（A3／A2，霧面護貝）。
+2. 印出 `src/assets/board-layout.svg`（50×50cm 大圖）與四張 `src/assets/piece-*.svg` 貼紙（霧面護貝）。
 3. 鏡頭固定在棋盤正上方；按「啟動辨識」授權攝影機。
 4. 擲骰後玩家在實體棋盤移動棋子；系統連續數幀確認換格後觸發事件並在畫面即時渲染 AR。
 5. 攝影機／WebGL 不可用時，直接用滑鼠或方向鍵＋Enter 選格，遊戲功能不打折。

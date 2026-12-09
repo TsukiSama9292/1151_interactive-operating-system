@@ -25,23 +25,39 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
       <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="over-title" ref={dialog}>
         <h2 id="over-title">遊戲結束</h2>
         <ol className="log">
-          {ranking.map((row: { ids: string[]; name: string; gpu: number; correct: number }, index: number) => (
-            <li key={row.ids.join(",")}>
-              {index + 1}. {row.name} — {row.gpu} GPU・答對 {row.correct} 題{state.winnerIds.includes(row.ids[0]) ? " 🏆" : ""}
-            </li>
-          ))}
+          {ranking.map((row: { ids: string[]; name: string; gpu: number; correct: number }, index: number) => {
+            const names = row.ids
+              .map((id) => state.players.find((pl) => pl.id === id)?.name ?? id)
+              .join("、");
+            const isWinner = row.ids.some((id) => state.winnerIds.includes(id));
+            return (
+              <li key={row.ids.join(",")}>
+                {index + 1}. {names} — {row.gpu} GPU・答對 {row.correct} 題{isWinner ? " 🏆" : ""}
+              </li>
+            );
+          })}
         </ol>
 
-        <h3>各主題表現</h3>
+        <h3>各主題表現（答對／總數）</h3>
         <ul className="log">
-          {state.players.map((player) => (
-            <li key={player.id}>
-              {player.name}：
-              {Object.entries(player.stats.topics).length
-                ? Object.entries(player.stats.topics).map(([t, c]) => `${t} ${c}`).join("・")
-                : "尚未答對任何主題"}
-            </li>
-          ))}
+          {state.players.map((player) => {
+            const byTopic = new Map<string, { correct: number; total: number }>();
+            for (const a of player.stats.attempts) {
+              const topic = byId.get(a.questionId)?.topic ?? "未知";
+              const entry = byTopic.get(topic) ?? { correct: 0, total: 0 };
+              entry.total += 1;
+              if (a.correct) entry.correct += 1;
+              byTopic.set(topic, entry);
+            }
+            return (
+              <li key={player.id}>
+                {player.name}：
+                {byTopic.size
+                  ? [...byTopic.entries()].map(([topic, v]) => `${topic} ${v.correct}/${v.total}`).join("・")
+                  : "尚未作答"}
+              </li>
+            );
+          })}
         </ul>
 
         <h3>錯題回顧</h3>

@@ -87,24 +87,38 @@ async function readSave(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}"));
 }
 
-// 經 UI 人數選擇開局（2 人），再以確定性答題/移動推進到破產；斷言明確勝者與錯題四欄。
-async function playToBankruptcy(page: Page) {
+// 經 UI 人數選擇開局後，再以確定性答題/移動推進到破產；斷言明確勝者與錯題四欄。
+// 人數參數化：以存檔植入對應人數的玩家（select 會立即重開新局，無法在選人後改 GPU），
+// 破產路徑仍全程經 UI（擲骰→點格→答題送出→結束畫面）。
+async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  // 經人數 UI 選 2 人（freshGame 預設 3，人數 select 會重開新局）
-  await page.getByLabel("玩家人數").selectOption("2");
-  await expect(page.getByText(/工程師1/)).toBeVisible();
+  // 經人數 UI 選人（驗證 select 生效）
+  await page.getByLabel("玩家人數").selectOption(String(playerCount));
+  await expect(page.getByText(/工程師1/).first()).toBeVisible();
   await expect(page.getByText(/設計師2/).first()).toBeVisible();
-  await expect(page.getByText(/記者3/)).toHaveCount(0);
+  if (playerCount === 4) {
+    await expect(page.getByText(/學生4/).first()).toBeVisible();
+  } else {
+    await expect(page.getByText(/記者3/)).toHaveCount(0);
+  }
 
-  // 種子局：p1 GPU=1（近破產）、p2 GPU=5；p1 先答對一題暖身（+1 → 2），再以事件/題目消耗至破產。
-  // 為穩定可重現，直接以 UI 手動選格完成三步：題目對 → 事件 +2 → 資料外洩 −2 連續後再答錯歸零。
-  // 這裡改用存檔把 p1 推到 gpu=1 後，經 UI 答錯一次即破產，並斷言勝者為設計師2。
+  // 確定性種子：p1 GPU=1（近破產）、其餘 5 GPU；p2 的 attempts 預植一題答對以驗主題分母。
   await seedState(page, (state) => {
-    const players = state.players as Record<string, unknown>[];
-    players[0].gpu = 1;
-    players[1].gpu = 5;
+    const names = ["工程師1", "設計師2", "記者3", "學生4"];
+    state.players = Array.from({ length: playerCount }, (_, i) => ({
+      id: `p${i + 1}`,
+      name: names[i],
+      gpu: i === 0 ? 1 : 5,
+      position: 0,
+      skipTurns: 0,
+      // 其餘玩家同分並列用：答對 1、答錯 1，以驗證 rankPlayers 並列合併與第一列顯示全部姓名；
+      // 2 人局時設計師2 即唯一勝者，不受並列斷言影響。
+      stats: i === 0
+        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }] }
+        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-genai-01"], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }, { questionId: "q-genai-01", given: "不知道", correct: false }] },
+    }));
     state.turnIndex = 0;
   });
 
@@ -112,23 +126,29 @@ async function playToBankruptcy(page: Page) {
   const quiz = page.getByRole("dialog");
   await expect(quiz).toBeVisible();
   const qtext = (await quiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
-  // 正解以題幹比對；故意答錯以觸發破產
-  void level1Answer(qtext);
+  // 正解以題幹比對（接住不用 void）；故意答錯以觸發破產
+  const expectedAnswer = level1Answer(qtext);
   await quiz.getByLabel("你的答案").fill("不知道");
   await quiz.getByRole("button", { name: "送出答案" }).click();
 
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible();
-  // 明確勝者：設計師2（5 GPU）應居首且含獎盃，工程師1 為破產者（0 GPU）
+  // 明確勝者：設計師2（5 GPU）應居首且含獎盃；4 人局其餘同分者同列並列，首先顯示全部並列姓名
   const rows = page.locator(".modal-card ol.log li");
   await expect(rows.first()).toContainText("設計師2");
   await expect(rows.first()).toContainText("🏆");
-  await expect(rows.first()).toContainText("5 GPU");
-  // 錯題回顧四欄硬斷言：題目文字（與答題時同一題）、你的答案、正解、解析
+  if (playerCount === 4) {
+    // 記者3、學生4 同為 5 GPU，應與設計師2 並列在第一列
+    await expect(rows.first()).toContainText("記者3");
+    await expect(rows.first()).toContainText("學生4");
+  }
+  // 錯題回顧四欄硬斷言：題目文字、你的答案、正解內容、解析標籤
   await expect(page.getByText(/錯題回顧/)).toBeVisible();
   await expect(page.getByText(new RegExp(qtext.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeVisible();
-  await expect(page.getByText(/你的答案：不知道/)).toBeVisible();
-  await expect(page.getByText(/正解：/)).toBeVisible();
-  await expect(page.getByText(/解析：/)).toBeVisible();
+  await expect(page.getByText(/你的答案：不知道/).first()).toBeVisible();
+  await expect(page.getByText(new RegExp(`正解：${expectedAnswer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))).toBeVisible();
+  await expect(page.getByText(/解析：/).first()).toBeVisible();
+  // 主題分母：設計師2 預植 ai-basics 1/1、genai 0/1
+  await expect(page.getByText(/設計師2：ai-basics 1\/1・genai 0\/1/)).toBeVisible();
   await page.getByRole("button", { name: "查看棋盤" }).click();
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toHaveCount(0);
 }
@@ -289,20 +309,15 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   expect(errors).toEqual([]);
 });
 
-test("完整局（2 人）：經人數選擇開局、答題與事件推進到破產，勝者與錯題回顧明確", async ({ page }) => {
+test("完整局（2 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
   const errors = watchErrors(page);
-  await playToBankruptcy(page);
+  await playToBankruptcy(page, 2);
   expect(errors).toEqual([]);
 });
 
-test("完整局（4 人）：經人數選擇開局、答題與事件推進到破產，勝者與錯題回顧明確", async ({ page }) => {
+test("完整局（4 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.getByLabel("玩家人數").selectOption("4");
-  await expect(page.getByText(/學生4/)).toBeVisible();
-  await playToBankruptcy(page);
+  await playToBankruptcy(page, 4);
   expect(errors).toEqual([]);
 });
 

@@ -450,6 +450,7 @@ export default function Game() {
           key={pending.question.id}
           pending={pending}
           reward={quizReward(pending.question, config)}
+          wrongPenalty={config.wrongPenalty}
           onAnswer={answerQuiz}
         />
       )}

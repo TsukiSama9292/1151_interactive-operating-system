@@ -273,3 +273,15 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 - 自訂玩家名稱、頭像上傳、語音作答、手寫辨識。
 - A1 大圖輸出；本版以 50×50cm 為目標。
 - 研究文獻的引用與論證改寫（僅同步直接描述遊戲規則的句子）。
+
+## 修補紀錄（feat/gpu-20-tile-board 分支 review，2026-12-09）
+
+雙代理 code-review（Standards＋Spec）對基底 e0c6bbe 的差異審查後修復：
+
+1. **列印 PDF**（工單 04）：原 72dpi 點陣 PDF（850pt/12MB）改以 LibreOffice 向量轉檔重產（1418pt≈500mm、35KB、無點陣圖）；`gen_board_assets.py` 的 sub_label 改讀 `config.json` 的 `questionReward`，PDF 註解改述轉檔工具。
+2. **QuizPanel 硬編扣分**（工單 03）：「答錯 −1 GPU」改由 `Game.tsx` 傳入 `config.wrongPenalty` prop 參數化，畫面與結算同源。
+3. **結算畫面**（工單 03）：各主題表現改顯示「答對／總數」（由 attempts＋題庫 topic 彙總，呼應 spec 統計欄）；並列優勝者第一列顯示全部並列姓名。
+4. **E2E 硬斷言**（工單 06）：4 人局參數化真正以 4 人狀態經 UI 破產（人數參數化＋破產路徑全經 UI，select 僅驗證生效）；錯題回顧斷言正解內容與主題分母；暫停經停機維護格 UI 觸發、入監接續驗暫停；假 CV 落點不一致以確定性種子硬斷言後手動確認覆蓋至格 2 並驗 GPU+2。
+5. **文件同步**（工單 06）：README/plan 數字更正為 118 項／11 情境並補 coverage 守門（docs-contract）；prompts 的存檔 key 改 v2 不遷移並重組 AGENTS.md；企劃書一般檔名 docx 更新為新版、舊 24 格版封存 archive；plan 歷史「算力站」加（舊版）標記；README 補 1024 已檢查、投影2m/實印/摺紙/真人節奏待補的未測留痕。
+
+未實測（沿工單 06 完成紀錄）：50cm 實際印製、摺紙實摺、真實鏡頭四邊辨識、投影 2 公尺可讀性、真人實玩節奏，屬待補手動驗收，不視為通過。
