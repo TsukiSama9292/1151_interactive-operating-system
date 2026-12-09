@@ -19,7 +19,7 @@ test("擲骰 → 手動選格 → 答對 → 換手且 GPU 增加", async () => 
 
   fireEvent.click(roll);
   expect(roll).toHaveProperty("disabled", true);
-  fireEvent.click(screen.getByRole("button", { name: "移動到填空格，格位 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
 
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
@@ -33,22 +33,20 @@ test("擲骰 → 手動選格 → 答對 → 換手且 GPU 增加", async () => 
 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText(/答對 1・答錯 0/)).toBeTruthy();
-  expect(screen.getByText(/玩家2（目前回合）/)).toBeTruthy();
+  expect(screen.getByText(/（目前回合）/)).toBeTruthy();
 });
 
-test("答錯先給解析再以答錯結算（不只靠顏色）", async () => {
+test("答錯即結算並顯示解析（不只靠顏色）", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "移動到填空格，格位 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
 
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "一定不對的答案" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
-  expect(within(dialog).getByText(/還不對，可以再試一次/)).toBeTruthy();
-
-  fireEvent.click(within(dialog).getByRole("button", { name: "就這樣送出" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText(/答對 0・答錯 1/)).toBeTruthy();
+  expect(document.body.textContent).toContain("答錯");
 });
 
 test("手動確認與啟動辨識在無攝影機時給予可理解指引", async () => {
@@ -69,13 +67,13 @@ test("清除存檔後回到新遊戲初始狀態", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "清除存檔" }));
   expect(await screen.findByRole("button", { name: "擲骰" })).toHaveProperty("disabled", false);
-  expect(localStorage.getItem("monopoly-ai-save-v1")).toBeTruthy();
+  expect(localStorage.getItem("monopoly-ai-save-v2")).toBeTruthy();
 });
 
 test("重新掛載後從 localStorage 續玩", async () => {
   const first = render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "移動到填空格，格位 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
   const question = questions.questions.find((q) => q.text === text)!;
@@ -90,27 +88,45 @@ test("重新掛載後從 localStorage 續玩", async () => {
 test("卡片面板：抽卡後可關閉並繼續", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "移動到機會，格位 4" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到機會，格位 5/ }));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByRole("button", { name: "知道了" })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "知道了" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("算力站面板：購買扣款並記錄擁有", async () => {
+test("事件格：算力補給直接 +2 並換手", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "移動到算力站，格位 2" }));
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: "購買" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到算力補給，格位 2/ }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText(/800 GPU・算力站 ×1/)).toBeTruthy();
+  expect(screen.getByText(/工程師1（目前回合）|設計師2（目前回合）|記者3（目前回合）/)).toBeTruthy();
+  expect(document.body.textContent).toContain("5 GPU");
+});
+
+test("破產結算：結束排名面板出現", async () => {
+  const base = createGame({ players: ["A", "B"], config, board, cards, seed: 42 });
+  const bankrupt = {
+    ...base,
+    phase: PHASE.QUIZ,
+    pending: { kind: "quiz", question: questions.questions[0] },
+    players: base.players.map((player: Player) => ({ ...player, gpu: 1 })),
+  };
+  storage.save(bankrupt);
+  render(<Game />);
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe(questions.questions[0].text);
+  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "隨便答" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  const over = await screen.findByRole("dialog");
+  expect(within(over).getByRole("heading", { level: 2 }).textContent).toBe("遊戲結束");
+  expect(within(over).getByText(/錯題回顧/)).toBeTruthy();
 });
 
 test("特效有圖示＋文字且可跳過，不阻塞結算", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "移動到填空格，格位 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
   const question = questions.questions.find((q) => q.text === text)!;
@@ -121,25 +137,5 @@ test("特效有圖示＋文字且可跳過，不阻塞結算", async () => {
   expect(screen.getByText("✓ 答對")).toBeTruthy();
   fireEvent.click(skip);
   expect(screen.queryByRole("button", { name: "跳過特效" })).toBeNull();
-  expect(screen.getByText(/玩家2（目前回合）/)).toBeTruthy();
-});
-
-test("破產結算：結束排名面板出現", async () => {
-  const base = createGame({ players: ["A", "B"], config, board, cards, seed: 42 });
-  const bankrupt = {
-    ...base,
-    phase: PHASE.QUIZ,
-    pending: { kind: "quiz", question: questions.questions[0] },
-    players: base.players.map((player: Player) => ({ ...player, gpu: -1000 })),
-  };
-  storage.save(bankrupt);
-
-  render(<Game />);
-  const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe(questions.questions[0].text);
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "隨便答" } });
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
-  fireEvent.click(within(dialog).getByRole("button", { name: "就這樣送出" }));
-  const over = await screen.findByRole("dialog");
-  expect(within(over).getByRole("heading", { level: 2 }).textContent).toBe("遊戲結束");
+  expect(screen.getByText(/（目前回合）/)).toBeTruthy();
 });

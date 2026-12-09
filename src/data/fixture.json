@@ -4,53 +4,53 @@
   "height": 1040,
   "boardCorners": [
     [
-      65,
-      65
+      130,
+      85
     ],
     [
-      925,
-      65
+      1000,
+      85
     ],
     [
-      925,
-      925
+      1000,
+      955
     ],
     [
-      65,
-      925
+      130,
+      955
     ]
   ],
   "boardOrigin": [
-    110,
-    110
+    180,
+    135
   ],
-  "cell": 110,
+  "cell": 130,
   "cornerMarkerSize": 80,
-  "pieceMarkerSize": 64,
+  "pieceMarkerSize": 84,
   "gray": "assets/fixture-board.gray",
   "pieces": [
     {
       "id": 10,
-      "tile": 7,
+      "tile": 17,
       "center": [
-        825,
-        715
+        895.0,
+        460.0
       ]
     },
     {
       "id": 11,
-      "tile": 13,
+      "tile": 9,
       "center": [
-        715,
-        165
+        245.0,
+        330.0
       ]
     },
     {
       "id": 12,
-      "tile": 20,
+      "tile": 2,
       "center": [
-        165,
-        385
+        635.0,
+        850.0
       ]
     }
   ]

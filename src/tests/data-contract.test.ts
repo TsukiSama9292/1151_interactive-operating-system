@@ -1,0 +1,127 @@
+// 資料契約（工單 01）：20 格棋盤、30 題矩陣、16 卡效果白名單、舊欄位移除。
+import { expect, test } from "vitest";
+import { board, cards, config, questions, vision } from "../lib/data";
+
+test("board 為 6x6 外圈 20 格，index 順序與 spec 第 2 節一致", () => {
+  const b = board as unknown as { size: number; tiles: Record<string, unknown>[] };
+  expect(b.size).toBe(6);
+  // vision.size 與 board.size 必須一致（UI 走 board.size、AR 走 vision.size，雙來源需交叉驗證）
+  expect((vision as unknown as { size?: number }).size).toBe(b.size);
+  expect(b.tiles).toHaveLength(20);
+  expect(b.tiles.map((t) => t.index)).toEqual(Array.from({ length: 20 }, (_, i) => i));
+
+  const byType = (type: string) => b.tiles.filter((t) => t.type === type).map((t) => t.index);
+  expect(b.tiles[0]).toMatchObject({ type: "start", name: expect.stringContaining("GO") });
+  expect(byType("chance")).toEqual([5]);
+  expect(byType("jail")).toEqual([10]);
+  expect(byType("fate")).toEqual([15]);
+
+  const quiz = b.tiles.filter((t) => t.type === "quiz");
+  expect(quiz).toHaveLength(10);
+  const byLevel = (level: number) => quiz.filter((t) => t.level === level).map((t) => t.index);
+  expect(byLevel(1)).toEqual([1, 6, 13]);
+  expect(byLevel(2)).toEqual([3, 8, 12, 18]);
+  expect(byLevel(3)).toEqual([9, 16, 19]);
+
+  const events = b.tiles.filter((t) => t.type === "event").map((t) => t.index);
+  expect(events).toEqual([2, 4, 7, 11, 14, 17]);
+  for (const t of b.tiles.filter((x) => x.type === "event")) {
+    expect(t.effect, `事件格 ${t.index} 缺 effect`).toBeTruthy();
+    expect(t.knowledge, `事件格 ${t.index} 缺 knowledge`).toBeTruthy();
+  }
+  for (const type of ["station", "charging"]) {
+    expect(byType(type), `board 不應再有 ${type} 型別`).toEqual([]);
+  }
+});
+
+test("config 為小額 GPU 經濟，舊欄位全部移除", () => {
+  const c = config as unknown as Record<string, unknown>;
+  expect(c.initialGPU).toBe(3);
+  expect(c.questionReward).toEqual({ "1": 1, "2": 2, "3": 3 });
+  expect(c.wrongPenalty).toBe(1);
+  expect(c.diceSides).toBe(6);
+  expect(c.playersMin).toBe(2);
+  expect(c.playersMax).toBe(4);
+  for (const old of [
+    "passStartGPU",
+    "stationPriceMin",
+    "stationPriceMax",
+    "tollMin",
+    "tollMax",
+    "tollMultiplierCorrect",
+    "tollMultiplierWrong",
+    "sellRatio",
+    "chargeRestTurns",
+    "chargeBonusGPU",
+    "hintRewardRatio",
+    "maxTileTriggerDepth",
+  ]) {
+    expect(c, `config 不應再有 ${old}`).not.toHaveProperty(old);
+  }
+});
+
+test("questions 30 題通過 level/topic 矩陣與基本完整性", () => {
+  const qs = (questions as unknown as { questions: Record<string, unknown>[] }).questions;
+  expect(qs).toHaveLength(30);
+  expect(new Set(qs.map((q) => q.id)).size).toBe(30);
+
+  const matrix: Record<string, [number, number, number]> = {
+    "ai-basics": [3, 1, 1],
+    genai: [2, 2, 1],
+    privacy: [2, 1, 2],
+    copyright: [1, 2, 2],
+    bias: [1, 2, 2],
+    sustainability: [1, 2, 2],
+  };
+  for (const [topic, [l1, l2, l3]] of Object.entries(matrix)) {
+    const count = (level: number) =>
+      qs.filter((q) => q.topic === topic && q.level === level).length;
+    expect(count(1), `${topic} 基礎題數`).toBe(l1);
+    expect(count(2), `${topic} 進階題數`).toBe(l2);
+    expect(count(3), `${topic} 挑戰題數`).toBe(l3);
+  }
+  for (const q of qs) {
+    expect(q.level, `${q.id} level`).toBeGreaterThanOrEqual(1);
+    expect(q.level, `${q.id} level`).toBeLessThanOrEqual(3);
+    expect(Array.isArray(q.answers) && (q.answers as unknown[]).length > 0, `${q.id} answers 非空`).toBe(true);
+    expect(String(q.explanation).trim().length, `${q.id} explanation 非空`).toBeGreaterThan(0);
+    expect(String(q.text).trim().length, `${q.id} text 非空`).toBeGreaterThan(0);
+    expect(String(q.sdg ?? "").trim().length, `${q.id} sdg 非空`).toBeGreaterThan(0);
+  }
+  // 答案集合不得與另一題完全相同（防複製題，如舊 q-copyright-03/05 撞題）
+  const seen = new Map<string, string>();
+  for (const q of qs) {
+    const key = (q.answers as string[]).join("|");
+    expect(seen.has(key), `${q.id} 答案集合與 ${seen.get(key)} 相同`).toBe(false);
+    seen.set(key, q.id as string);
+  }
+});
+
+test("cards 機會/命運各 8 張，效果鍵白名單與值域", () => {
+  const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
+  expect(cs).toHaveLength(16);
+  expect(new Set(cs.map((c) => c.id)).size).toBe(16);
+  expect(cs.filter((c) => c.deck === "chance")).toHaveLength(8);
+  expect(cs.filter((c) => c.deck === "fate")).toHaveLength(8);
+
+  const allowedKeys = new Set(["gpu", "move", "skip", "reroll"]);
+  const arts = new Set(["engineer", "designer", "reporter", "student", "robot"]);
+  for (const c of cs) {
+    expect(arts.has(c.art as string), `${c.id} art=${c.art}`).toBe(true);
+    expect(String(c.title).trim().length, `${c.id} title`).toBeGreaterThan(0);
+    expect(String(c.meme).trim().length, `${c.id} meme`).toBeGreaterThan(0);
+    expect(String(c.knowledge).trim().length, `${c.id} knowledge`).toBeGreaterThan(0);
+    const effect = c.effect as Record<string, unknown>;
+    expect(Object.keys(effect).length, `${c.id} 效果鍵非空`).toBeGreaterThan(0);
+    for (const [k, v] of Object.entries(effect)) {
+      expect(allowedKeys.has(k), `${c.id} 不允許效果鍵 ${k}`).toBe(true);
+      if (k === "gpu" || k === "move") {
+        const n = v as number;
+        expect(Math.abs(n), `${c.id} ${k} 值域`).toBeLessThanOrEqual(3);
+        expect(Math.abs(n), `${c.id} ${k} 值域下限`).toBeGreaterThanOrEqual(1);
+      }
+      if (k === "skip") expect(v, `${c.id} skip`).toBe(1);
+      if (k === "reroll") expect(v, `${c.id} reroll`).toBe(true);
+    }
+  }
+});

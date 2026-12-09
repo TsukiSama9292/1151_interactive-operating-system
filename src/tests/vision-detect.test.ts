@@ -94,9 +94,10 @@ const BOARD_MARKERS: MarkerSpec[] = [
   { id: 1, center: refs.cornerReference[1] as [number, number] },
   { id: 2, center: refs.cornerReference[2] as [number, number] },
   { id: 3, center: refs.cornerReference[3] as [number, number] },
-  { id: 10, center: [825, 715] },
-  { id: 11, center: [715, 165] },
-  { id: 12, center: [165, 385] },
+  // 棋子中心對應新夾具格位：17（右邊）、9（左邊）、2（下邊），由 vision 幾何推得
+  { id: 10, center: [refs.boardOrigin[0] + 5.5 * refs.cell, refs.boardOrigin[1] + 2.5 * refs.cell] },
+  { id: 11, center: [refs.boardOrigin[0] + 0.5 * refs.cell, refs.boardOrigin[1] + 1.5 * refs.cell] },
+  { id: 12, center: [refs.boardOrigin[0] + 3.5 * refs.cell, refs.boardOrigin[1] + 5.5 * refs.cell] },
 ];
 
 describe.each(["row", "col"] as const)("analyze 在 %s 版面", (layout) => {
@@ -111,9 +112,9 @@ describe.each(["row", "col"] as const)("analyze 在 %s 版面", (layout) => {
     expect(result.markers).toBe(7);
     expect(result.stable).toBe(true);
     expect(result.tiles).toEqual([
-      { id: 10, tile: 7 },
-      { id: 11, tile: 13 },
-      { id: 12, tile: 20 },
+      { id: 10, tile: 17 },
+      { id: 11, tile: 9 },
+      { id: 12, tile: 2 },
     ]);
   });
 });

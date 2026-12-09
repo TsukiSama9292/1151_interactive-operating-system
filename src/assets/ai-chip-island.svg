@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="AI 晶片島中央插畫">
+  <title>AI 晶片島</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dcebf5"/><stop offset="1" stop-color="#f4f6f8"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <ellipse cx="200" cy="248" rx="170" ry="34" fill="#b8d0de"/>
+  <ellipse cx="200" cy="240" rx="160" ry="30" fill="#e8dcc0"/>
+  <g stroke="#24313a" stroke-width="2">
+    <rect x="168" y="120" width="64" height="64" rx="10" fill="#1f3a5f"/>
+    <rect x="182" y="134" width="36" height="36" rx="6" fill="#b8823c"/>
+    <circle cx="200" cy="152" r="9" fill="#f4f6f8"/>
+  </g>
+  <g stroke="#2f6f8f" stroke-width="3" fill="none">
+    <path d="M200 184v28M180 212h40M200 196l-24 16M200 196l24 16"/>
+  </g>
+  <g>
+    <rect x="70" y="170" width="52" height="64" rx="4" fill="#ffffff" stroke="#24313a" stroke-width="2"/>
+    <rect x="78" y="182" width="10" height="8" fill="#2f6f8f"/><rect x="94" y="182" width="10" height="8" fill="#2f6f8f"/><rect x="110" y="182" width="10" height="8" fill="#2f6f8f"/>
+    <rect x="78" y="198" width="10" height="8" fill="#b8823c"/><rect x="94" y="198" width="10" height="8" fill="#b8823c"/><rect x="110" y="198" width="10" height="8" fill="#b8823c"/>
+    <text x="96" y="228" text-anchor="middle" font-size="10" fill="#24313a">資料中心</text>
+  </g>
+  <g>
+    <line x1="300" y1="234" x2="300" y2="170" stroke="#24313a" stroke-width="3"/>
+    <path d="M300 170 L276 196 L298 198 L282 224 L322 190 L300 188 L318 170 Z" fill="#f4f6f8" stroke="#24313a" stroke-width="2"/>
+    <text x="300" y="248" text-anchor="middle" font-size="10" fill="#24313a">綠能</text>
+  </g>
+  <g>
+    <rect x="246" y="206" width="34" height="28" rx="4" fill="#ffffff" stroke="#24313a" stroke-width="2"/>
+    <path d="M242 206h42" stroke="#b8823c" stroke-width="4"/>
+    <text x="263" y="246" text-anchor="middle" font-size="10" fill="#24313a">圖書館</text>
+  </g>
+  <g>
+    <text x="200" y="96" text-anchor="middle" font-size="26" font-weight="700" fill="#1f3a5f">AI 晶片島</text>
+    <text x="200" y="114" text-anchor="middle" font-size="12" fill="#5c6b76">六大主題 · 一座島</text>
+  </g>
+  <g font-size="10" fill="#24313a" text-anchor="middle">
+    <text x="70" y="162">AI 基礎</text><text x="330" y="162">永續</text>
+    <text x="70" y="96">隱私</text><text x="330" y="96">偏見</text>
+    <text x="150" y="268">生成式</text><text x="250" y="268">著作權</text>
+  </g>
+</svg>

@@ -7,7 +7,7 @@
 | 位置 | 職責 |
 |---|---|
 | `src/app/` | 頁面、layout、全域樣式；需要攝影機／localStorage 的頁面標 `'use client'` |
-| `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、算力站面板、AR canvas） |
+| `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、AR canvas） |
 | `src/lib/` | 純函式：core 狀態機、flow 事件整合、vision、ar-render／ar-scene／ar-content、storage |
 | `src/data/` | JSON 資料唯一來源，用 import 讀取 |
 | `src/tests/` | Vitest 單元與 Testing Library 元件測試 |

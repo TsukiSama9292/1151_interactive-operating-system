@@ -1,38 +1,55 @@
-// Vitest：AR 內容規格（由 prototype/tests/ar-content 移植）
+// Vitest：AR 簡化疊合規格（工單 05）：光環 + GPU 牌 + 當前玩家提示，無算力站模型
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { createProjector } from "../lib/ar-render";
-import { stationSpecs, tileIndicatorSpecs, effectSpec } from "../lib/ar-content";
+import { simplifiedOverlaySpecs, tileIndicatorSpecs, effectSpec } from "../lib/ar-content";
 import { board, fixture, vision as refs } from "../lib/data";
 const project = createProjector(fixture.boardCorners, refs);
 
-test("算力站模型規格：每站一座，擁有者由玩家狀態決定", () => {
-  const players = [
-    { id: 10, stations: [2, 7] },
-    { id: 11, stations: [11] },
-    { id: 12, stations: [] },
+const state = {
+  turnIndex: 1,
+  players: [
+    { id: "p1", name: "工程師1", gpu: 5, position: 17 },
+    { id: "p2", name: "設計師2", gpu: 2, position: 9 },
+    { id: "p3", name: "記者3", gpu: 4, position: 2 },
+  ],
+};
+
+test("簡化疊合：光環在當前玩家格、GPU 牌含數字、提示含玩家名", () => {
+  const before = JSON.stringify(state);
+  const overlay = simplifiedOverlaySpecs(state, board, project, refs);
+  assert.equal(overlay.halo?.tile, 9);
+  assert.equal(overlay.halo?.kind, "quiz");
+  assert.equal(overlay.turnHint?.label, "設計師2 的回合");
+  assert.equal(overlay.gpuCards.length, 3);
+  assert.deepEqual(overlay.gpuCards.map((c: any) => [c.playerId, c.gpu]), [["p1", 5], ["p2", 2], ["p3", 4]]);
+  assert.ok(overlay.gpuCards.every((c: any) => c.label.includes("GPU") && c.position.length === 2));
+  assert.equal(JSON.stringify(state), before, "不得修改輸入");
+});
+
+test("無投影或無狀態時回空規格（降級不拋例外）", () => {
+  assert.deepEqual(simplifiedOverlaySpecs(state, board, null, refs), { halo: null, gpuCards: [], turnHint: null });
+  assert.deepEqual(simplifiedOverlaySpecs(null, board, project, refs), { halo: null, gpuCards: [], turnHint: null });
+  // 越界／缺值狀態不得拋例外（AR 更新路徑無 try/catch，必須降級）
+  const bads = [
+    { turnIndex: 99, players: state.players },
+    { turnIndex: -1, players: state.players },
+    { turnIndex: 0, players: [] },
+    { turnIndex: 0 },
+    { turnIndex: 0, players: [{ id: "p1" }] },
+    { turnIndex: 0, players: [{ id: "p1", name: "A", gpu: 3, position: 0 }, { id: "p2" }] },
   ];
-  const before = JSON.stringify(players);
-  const specs = stationSpecs(board, players, project, refs);
-  assert.equal(specs.length, board.tiles.filter((t: any) => t.type === "station").length);
-  assert.deepEqual(specs.map((s: any) => s.tile), [2, 7, 11, 15, 20, 22]);
-  assert.equal(specs.find((s: any) => s.tile === 7).owner, 0);
-  assert.equal(specs.find((s: any) => s.tile === 11).owner, 1);
-  assert.equal(specs.find((s: any) => s.tile === 22).owner, null);
-  assert.ok(specs.every((s: any) => s.position.length === 2));
-  assert.equal(JSON.stringify(players), before, "不得修改輸入");
+  for (const bad of bads) {
+    assert.doesNotThrow(() => simplifiedOverlaySpecs(bad, board, project, refs));
+  }
+  const mixed = simplifiedOverlaySpecs(bads[bads.length - 1] as any, board, project, refs);
+  assert.equal(mixed.gpuCards.length, 1, "缺 position 的玩家應被略過");
+  assert.equal(mixed.gpuCards[0].label, "A 3 GPU");
 });
 
-test("缺少 stations 欄位（CV 格位事件）時不拋例外", () => {
-  const cvTiles = [{ id: 10, tile: 2 }, { id: 11, tile: 7 }];
-  const specs = stationSpecs(board, cvTiles, project, refs);
-  assert.equal(specs.length, 6);
-  assert.ok(specs.every((s: any) => s.owner === null));
-});
-
-test("格位型別指示：24 格各有可辨識型別（同時有圖示與文字標籤）", () => {
+test("格位型別指示：20 格各有可辨識型別（同時有圖示與文字標籤）", () => {
   const specs = tileIndicatorSpecs(board, project, refs);
-  assert.equal(specs.length, 24);
+  assert.equal(specs.length, 20);
   for (const spec of specs) {
     assert.ok(spec.icon, `格位 ${spec.tile} 缺圖示`);
     assert.ok(spec.label, `格位 ${spec.tile} 缺文字標籤`);

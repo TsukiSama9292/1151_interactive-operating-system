@@ -1,21 +1,180 @@
 {
   "cards": [
-    { "id": "c-ch-01", "deck": "chance", "title": "這張圖一定是 AI 生成的", "meme": "手指怎麼有六根？", "effect": { "gpu": -100 }, "knowledge": "擴散模型常見的肢體錯誤；看手、看文字、看光源是三個快速檢查點。" },
-    { "id": "c-ch-02", "deck": "chance", "title": "ChatGPT 幫我寫作業", "meme": "老師一眼識破", "effect": { "move": 3, "skip": 1 }, "knowledge": "抄襲被發現的代價：AI 可以當助教，不能當槍手。" },
-    { "id": "c-ch-03", "deck": "chance", "title": "Prompt 寫得好，下班下得早", "meme": "角色＋任務＋限制", "effect": { "gpu": 150 }, "knowledge": "好的提示詞會明確角色、目標與格式，輸出品質明顯不同。" },
-    { "id": "c-ch-04", "deck": "chance", "title": "免費版比較香", "meme": "省下的都是自己的", "effect": { "gpu": 100, "difficultyUp": 1 }, "knowledge": "免費方案常用資料換服務；下一題難度上升提醒你代價在哪。" },
-    { "id": "c-ch-05", "deck": "chance", "title": "AI 面試官", "meme": "與右手邊玩家各抽一題", "effect": { "duel": true }, "knowledge": "AI 已用於篩選履歷，理解它的判準才能準備得當。" },
-    { "id": "c-ch-06", "deck": "chance", "title": "我的二創是 AI 畫的", "meme": "同人誌現場", "effect": { "skip": 1 }, "knowledge": "AI 產物的著作權歸屬仍在爭議，發布前先標註來源。" },
-    { "id": "c-ch-07", "deck": "chance", "title": "開源模型下載完成", "meme": "本機也能跑", "effect": { "gpu": 100 }, "knowledge": "開源模型讓你離線使用、自己檢查偏見，是負責任 AI 的一條路。" },
-    { "id": "c-ch-08", "deck": "chance", "title": "語音助理聽錯了", "meme": "「我要訂票」→「我要訂便當」", "effect": { "move": -2 }, "knowledge": "語音辨識對口音與背景音較弱，是技術落差的日常例子。" },
-
-    { "id": "c-fa-01", "deck": "fate", "title": "AI 幻覺", "meme": "它把法條編出來了", "effect": { "drawQuestion": true, "bonusOnCorrect": 150, "penaltyOnWrong": -100 }, "knowledge": "查證是使用生成式 AI 最重要的習慣。" },
-    { "id": "c-fa-02", "deck": "fate", "title": "Deepfake 詐騙", "meme": "臉不是他的", "effect": { "gpu": -200, "speak": "說出一個辨識深偽影片的方法" }, "knowledge": "注意眨眼、牙齒、髮絲邊緣與音畫不同步。" },
-    { "id": "c-fa-03", "deck": "fate", "title": "GPU 缺貨", "meme": "雲端排隊中", "effect": { "allPay": 50 }, "knowledge": "算力是有限資源，共享與排程是常見解法。" },
-    { "id": "c-fa-04", "deck": "fate", "title": "模型訓練燒掉一座湖", "meme": "冷卻水告急", "effect": { "gpu": -100 }, "knowledge": "AI 的能源與水資源成本，是 SDG 12 的核心議題。" },
-    { "id": "c-fa-05", "deck": "fate", "title": "訓練資料撈到我的個資", "meme": "我沒同意吧？", "effect": { "gpu": -150 }, "knowledge": "個資被拿去訓練前應有告知與選擇退出的權利。" },
-    { "id": "c-fa-06", "deck": "fate", "title": "推薦演算法同溫層", "meme": "怎麼都看到一樣的", "effect": { "move": -3 }, "knowledge": "過度個人化會窄化視野，主動搜尋不同觀點是解方。" },
-    { "id": "c-fa-07", "deck": "fate", "title": "自動生成的假新聞", "meme": "分享前先查證", "effect": { "gpu": -100, "speak": "說出一個查證來源的方法" }, "knowledge": "反查圖片、比對多家媒體、看發布時間是基本功。" },
-    { "id": "c-fa-08", "deck": "fate", "title": "模型帶有刻板印象", "meme": "它學會了我們的偏見", "effect": { "drawQuestion": true, "bonusOnCorrect": 100, "penaltyOnWrong": -50 }, "knowledge": "偏見來自資料；公平性評估要持續進行。" }
+    {
+      "id": "c-ch-01",
+      "deck": "chance",
+      "title": "靈感湧現",
+      "meme": "小算：想通了！這題我會！",
+      "art": "robot",
+      "effect": {
+        "gpu": 2
+      },
+      "knowledge": "把模糊的問題拆成小步驟，再逐一驗證，是使用 AI 工具的基本功。"
+    },
+    {
+      "id": "c-ch-02",
+      "deck": "chance",
+      "title": "開源模型",
+      "meme": "工程師：下載完成，本機也能跑！",
+      "art": "engineer",
+      "effect": {
+        "gpu": 1
+      },
+      "knowledge": "開源模型可離線使用、檢查偏見與漏洞，是負責任 AI 的一條路。"
+    },
+    {
+      "id": "c-ch-03",
+      "deck": "chance",
+      "title": "算力補助",
+      "meme": "學校核准：這批 GPU 給你用！",
+      "art": "student",
+      "effect": {
+        "gpu": 3
+      },
+      "knowledge": "算力是有限資源，申請補助前應先說明用途與預期產出。"
+    },
+    {
+      "id": "c-ch-04",
+      "deck": "chance",
+      "title": "資料整理",
+      "meme": "設計師：亂檔終於排整齊了",
+      "art": "designer",
+      "effect": {
+        "gpu": 1
+      },
+      "knowledge": "訓練前先整理資料、去重複與標註錯誤，模型品質會明顯更好。"
+    },
+    {
+      "id": "c-ch-05",
+      "deck": "chance",
+      "title": "順風一程",
+      "meme": "記者：直覺告訴我往前走",
+      "art": "reporter",
+      "effect": {
+        "move": 2
+      },
+      "knowledge": "移動卡只換位置、不觸發新格；選步數時先看前面幾格再決定。"
+    },
+    {
+      "id": "c-ch-06",
+      "deck": "chance",
+      "title": "大步向前",
+      "meme": "學生：衝就對了！",
+      "art": "student",
+      "effect": {
+        "move": 3
+      },
+      "knowledge": "前進前先觀察目的地：可能是題目格，也可能是事件格。"
+    },
+    {
+      "id": "c-ch-07",
+      "deck": "chance",
+      "title": "再擲一次",
+      "meme": "小算：手氣正熱，再來一擲！",
+      "art": "robot",
+      "effect": {
+        "reroll": true
+      },
+      "knowledge": "再擲一次是完整的新回合，新落點會正常觸發；每回合最多一次。"
+    },
+    {
+      "id": "c-ch-08",
+      "deck": "chance",
+      "title": "協作共創",
+      "meme": "四人合力：1+1>2！",
+      "art": "engineer",
+      "effect": {
+        "gpu": 2
+      },
+      "knowledge": "與他人協作驗證答案，能補足單一模型與單一個人的盲點。"
+    },
+    {
+      "id": "c-fa-01",
+      "deck": "fate",
+      "title": "模型幻覺",
+      "meme": "它把法條編出來了……真的假的？",
+      "art": "reporter",
+      "effect": {
+        "gpu": -1
+      },
+      "knowledge": "生成式 AI 可能一本正經說出錯誤資訊（幻覺），使用時必須查證來源。"
+    },
+    {
+      "id": "c-fa-02",
+      "deck": "fate",
+      "title": "資料外洩",
+      "meme": "個資怎麼跑到訓練集裡了！",
+      "art": "engineer",
+      "effect": {
+        "gpu": -2
+      },
+      "knowledge": "訓練資料若處理不當可能洩漏個資，應做去識別化與最小化收集。"
+    },
+    {
+      "id": "c-fa-03",
+      "deck": "fate",
+      "title": "偏見放大",
+      "meme": "模型：學會了我們的偏見",
+      "art": "designer",
+      "effect": {
+        "gpu": -2
+      },
+      "knowledge": "偏見多來自訓練資料，應以不同群體的表現評估公平性並持續修正。"
+    },
+    {
+      "id": "c-fa-04",
+      "deck": "fate",
+      "title": "侵權爭議",
+      "meme": "這首歌AI寫的？原作者表示……",
+      "art": "student",
+      "effect": {
+        "gpu": -1
+      },
+      "knowledge": "使用 AI 產物前應確認來源與授權，合理使用也有比例與目的限制。"
+    },
+    {
+      "id": "c-fa-05",
+      "deck": "fate",
+      "title": "原地踩煞車",
+      "meme": "小算：前面塞車，退後一點",
+      "art": "robot",
+      "effect": {
+        "move": -2
+      },
+      "knowledge": "後退卡只移動位置、不觸發新格；別忘了你仍在同一局的回合流程中。"
+    },
+    {
+      "id": "c-fa-06",
+      "deck": "fate",
+      "title": "倒退三步",
+      "meme": "工程師：版本回滾中……",
+      "art": "engineer",
+      "effect": {
+        "move": -3
+      },
+      "knowledge": "模型出錯時回滾到上一個穩定版本，是工程上常見的止損作法。"
+    },
+    {
+      "id": "c-fa-07",
+      "deck": "fate",
+      "title": "停機維護",
+      "meme": "系統更新中，請稍候……",
+      "art": "robot",
+      "effect": {
+        "skip": 1
+      },
+      "knowledge": "主動停機維護能避免小問題擴大成大故障，暫停一回合也是一種保護。"
+    },
+    {
+      "id": "c-fa-08",
+      "deck": "fate",
+      "title": "算力超支",
+      "meme": "雲端帳單：本月已爆表💸",
+      "art": "reporter",
+      "effect": {
+        "gpu": -3
+      },
+      "knowledge": "大模型推論有真實能源與金錢成本；先估算用量、善用快取與小模型。"
+    }
   ]
 }

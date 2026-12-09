@@ -8,6 +8,7 @@ import visionJson from "../data/vision.json";
 import fixtureJson from "../data/fixture.json";
 import fixtureDetectionJson from "../data/fixture-detection.json";
 import arucoMarkersJson from "../data/aruco-markers.json";
+import type { Card, Question, Tile } from "./types";
 
 // JSON 推導出的字面型別沒有字串索引簽章；在此補上資料契約允許的索引。
 export const config = configJson as typeof configJson & { questionReward: Record<string, number> };
@@ -15,9 +16,9 @@ export const arucoMarkers = arucoMarkersJson as typeof arucoMarkersJson & {
   patterns: Record<string, number[][]>;
 };
 
-export const board = boardJson;
-export const questions = questionsJson;
-export const cards = cardsJson;
+export const board = boardJson as unknown as { size: number; tiles: Tile[] };
+export const questions = questionsJson as unknown as { questions: Question[] };
+export const cards = cardsJson as unknown as { cards: Card[] };
 export const vision = visionJson;
 export const fixture = fixtureJson;
 export const fixtureDetection = fixtureDetectionJson;

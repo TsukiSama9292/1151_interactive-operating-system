@@ -14,18 +14,18 @@ const WIDTH = 1280;
 const HEIGHT = 720;
 const FPS = 15;
 const DURATION = Math.max(1, intParam("duration", 4));
-const BOARD_SIZE = Math.max(2, intParam("size", 7));
+const BOARD_SIZE = Math.max(2, intParam("size", 6));
 const BOARD_UNITS = 990;
 const ORIGIN = 110;
-const CELL = 110;
+const CELL = 130;
 const PIECE_SIZE = 112;
 const PIECE_HEIGHT = 26;
-// 棋子往棋盤中心內縮，避免蓋到四角的 ArUco 標記（尤其格位 6 緊鄰右下角）。
-const INSET = 26;
+// 棋子往棋盤中心內縮，避免蓋到四角的 ArUco 標記（角落棋子尤其注意）。
+const INSET = 30;
 
-const TARGET_TILE = intParam("target", 7);
+const TARGET_TILE = intParam("target", 9);
 const START_TILE = intParam("from", 0);
-const FIXED_TILES = (params.get("others") ?? "13,20")
+const FIXED_TILES = (params.get("others") ?? "17,2")
   .split(",")
   .map((value) => Number.parseInt(value, 10))
   .filter((value) => Number.isFinite(value));
@@ -51,13 +51,13 @@ const camera = new THREE.PerspectiveCamera(38, WIDTH / HEIGHT, 10, 6000);
 const ELEVATION = THREE.MathUtils.degToRad(intParam("tilt", 55));
 const DISTANCE = 1560;
 
-// 與 src/lib/ui.ts 的 ringCell 相同：外圈 index → (row, col)。
+// 與 src/lib/ui.ts 的 ringCell 相同：外圈 index → (row, col)，0 在右下、順時針。
 function ringCell(index, size) {
   const side = size - 1;
-  if (index <= side) return { row: side, col: index };
-  if (index <= side * 2) return { row: side - (index - side), col: side };
-  if (index <= side * 3) return { row: 0, col: side - (index - side * 2) };
-  return { row: index - side * 3, col: 0 };
+  if (index <= side) return { row: side, col: side - index };
+  if (index <= side * 2) return { row: side - (index - side), col: 0 };
+  if (index <= side * 3) return { row: 0, col: index - side * 2 };
+  return { row: index - side * 3, col: side };
 }
 
 function tileCenter(tile) {

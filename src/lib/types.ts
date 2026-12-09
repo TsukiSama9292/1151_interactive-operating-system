@@ -1,11 +1,13 @@
 // 遊戲資料型別：供 React 元件使用；核心純函式仍維持 any 介面（見工單 02）。
 import type { Phase } from "./core";
+export type TileType = "start" | "chance" | "fate" | "jail" | "quiz" | "event";
 export interface Tile {
   index: number;
-  type: string;
+  type: TileType;
   name: string;
-  price?: number;
-  toll?: number;
+  level?: number;
+  effect?: { gpu?: number; skipTurns?: number; goToJail?: boolean };
+  knowledge?: string;
 }
 
 export interface Question {
@@ -23,8 +25,15 @@ export interface Card {
   title: string;
   meme: string;
   knowledge: string;
-  deck: string;
-  effect?: Record<string, unknown>;
+  deck: "chance" | "fate";
+  art: "engineer" | "designer" | "reporter" | "student" | "robot";
+  effect?: { gpu?: number; move?: number; skip?: number; reroll?: boolean };
+}
+
+export interface QuizAttempt {
+  questionId: string;
+  given: string;
+  correct: boolean;
 }
 
 export interface PlayerStats {
@@ -32,6 +41,7 @@ export interface PlayerStats {
   wrong: number;
   topics: Record<string, number>;
   wrongIds: string[];
+  attempts: QuizAttempt[];
 }
 
 export interface Player {
@@ -40,15 +50,12 @@ export interface Player {
   gpu: number;
   position: number;
   skipTurns: number;
-  stations: number[];
   stats: PlayerStats;
-  lastQuizCorrect: boolean | null;
 }
 
 export type Pending =
-  | { kind: "quiz"; question: Question; bonus?: { bonus: number; penalty: number }; fromCard?: string; hint?: string; tileIndex?: number }
+  | { kind: "quiz"; question: Question; tileIndex?: number }
   | { kind: "card"; card: Card; deck: string }
-  | { kind: "station"; tile: Tile; ownerId: string | null; canBuy: boolean; toll: number; canPay: boolean }
   | null;
 
 // 視覺辨識只回「哪個 ArUco ID 的棋子到了哪一格」，不含畫面或個資。
@@ -58,7 +65,6 @@ export interface DetectedTile {
 }
 
 export type QuizPending = Extract<Pending, { kind: "quiz" }>;
-export type StationPending = Extract<Pending, { kind: "station" }>;
 
 export interface GameState {
   phase: Phase;
@@ -69,7 +75,7 @@ export interface GameState {
   banner: string | null;
   log: string[];
   winnerIds: string[];
-  hintUsed: boolean;
+  rerolledThisTurn: boolean;
   boardSize: number;
   rngSeed: number;
   rngIndex: number;
@@ -80,23 +86,11 @@ export interface GameState {
 
 export interface GameConfig {
   initialGPU: number;
-  passStartGPU: number;
   diceSides: number;
   playersMin: number;
   playersMax: number;
   questionReward: Record<string, number>;
   wrongPenalty: number;
-  stationPriceMin: number;
-  stationPriceMax: number;
-  tollMin: number;
-  tollMax: number;
-  tollMultiplierCorrect: number;
-  tollMultiplierWrong: number;
-  sellRatio: number;
-  chargeRestTurns: number;
-  chargeBonusGPU: number;
-  hintRewardRatio: number;
-  maxTileTriggerDepth: number;
 }
 
 export interface GameContext {
@@ -111,6 +105,7 @@ export interface GameContext {
     cornerReference: number[][];
     boardOrigin: number[];
     cell: number;
+    size?: number;
     minStableFrames: number;
   };
 }

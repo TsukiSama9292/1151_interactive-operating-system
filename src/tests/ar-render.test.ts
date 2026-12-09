@@ -28,7 +28,7 @@ test("缺少角標時投影器回 null，不拋例外", () => {
 
 test("3D 標記規格：每個棋子只有一個標記，座標來自投影且不修改輸入", () => {
   const project = createProjector(fixture.boardCorners, refs);
-  const tiles = [{ id: 10, tile: 7 }, { id: 11, tile: 13 }];
+  const tiles = [{ id: 10, tile: 17 }, { id: 11, tile: 9 }];
   const before = JSON.stringify(tiles);
   const specs = createMarkerSpecs(tiles, project, refs);
   assert.equal(specs.length, 2);
@@ -60,8 +60,8 @@ test("影像座標依 letterbox 轉換到 canvas 顯示盒", () => {
 
 test("減少動態效果：標記規格標記為非動畫", () => {
   const project = createProjector(fixture.boardCorners, refs);
-  const specs = createMarkerSpecs([{ id: 10, tile: 7 }], project, refs, { reducedMotion: true });
+  const specs = createMarkerSpecs([{ id: 10, tile: 17 }], project, refs, { reducedMotion: true });
   assert.equal(specs[0].animated, false);
-  const animated = createMarkerSpecs([{ id: 10, tile: 7 }], project, refs, { reducedMotion: false });
+  const animated = createMarkerSpecs([{ id: 10, tile: 17 }], project, refs, { reducedMotion: false });
   assert.equal(animated[0].animated, true);
 });

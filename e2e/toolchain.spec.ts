@@ -21,6 +21,6 @@ test("首頁工具鏈：標題、擲骰與存檔流程", async ({ page }) => {
   await expect(roll).toBeEnabled();
   await roll.click();
   await expect(roll).toBeDisabled();
-  expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v1"))).toBe(true);
+  expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v2"))).toBe(true);
   expect(errors).toEqual([]);
 });

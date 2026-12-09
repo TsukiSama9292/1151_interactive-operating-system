@@ -103,12 +103,14 @@ function project(H: any, u: any, v: any) {
   return [(H[0] * u + H[1] * v + H[2]) / w, (H[3] * u + H[4] * v + H[5]) / w];
 }
 
-// 7×7 外圈 24 格的逆映射：座標 → 格位 index；內圈或非格位回 null。
-export function tileIndexFromCell(row: any, col: any) {
-  if (row === 6 && col >= 0 && col <= 6) return col;
-  if (col === 6 && row >= 0 && row <= 5) return 6 + (6 - row);
-  if (row === 0 && col >= 0 && col <= 5) return 12 + (6 - col);
-  if (col === 0 && row >= 1 && row <= 6) return 18 + row;
+// 6x6 外圈 20 格的逆映射：座標 → 格位 index；內圈或非格位回 null。
+// index 0 在右下，沿下邊往左 → 左邊往上 → 上邊往右 → 右邊往下（與 ui.ts ringCell 互逆）。
+export function tileIndexFromCell(row: any, col: any, size = 6) {
+  const s = size - 1;
+  if (row === s && col >= 0 && col <= s) return s - col;
+  if (col === 0 && row >= 0 && row < s) return s + (s - row);
+  if (row === 0 && col >= 1 && col <= s) return s * 2 + col;
+  if (col === s && row >= 1 && row < s) return s * 3 + row;
   return null;
 }
 
@@ -126,7 +128,7 @@ export function mapToTiles(classified: any, refs: any) {
     if (!p) continue;
     const col = Math.floor((p[0] - refs.boardOrigin[0]) / refs.cell);
     const row = Math.floor((p[1] - refs.boardOrigin[1]) / refs.cell);
-    const tile = tileIndexFromCell(row, col);
+    const tile = tileIndexFromCell(row, col, refs.size ?? 6);
     if (tile !== null) result.push({ id: player.id, tile });
   }
   return result;

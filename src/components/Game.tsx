@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  PHASE, createGame, canRoll, rollDice, resolveQuiz, resolveCard, resolveStation,
-  useHint as grantHint, quizReward, expectedTile, attachBoard,
+  PHASE, createGame, canRoll, passSkippedTurn, rollDice, resolveQuiz, resolveCard,
+  quizReward, expectedTile, attachBoard,
 } from "../lib/core";
 import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/flow";
 import * as camera from "../lib/camera";
@@ -19,19 +19,21 @@ import DiceRow from "./DiceRow";
 import GameOverPanel from "./GameOverPanel";
 import PlayerList from "./PlayerList";
 import QuizPanel from "./QuizPanel";
-import StationPanel from "./StationPanel";
 
 const ctx: GameContext = { config, board, questions, cards, vision };
 
-function initialState(): GameState {
+const ROLE_NAMES = ["工程師", "設計師", "記者", "學生"];
+
+function freshGame(count: number): GameState {
   return attachBoard(
-    createGame({ players: ["玩家1", "玩家2", "玩家3"], config, board, cards }),
+    createGame({ players: ROLE_NAMES.slice(0, count).map((n, i) => `${n}${i + 1}`), config, board, cards }),
     board
   );
 }
 
 export default function Game() {
   const [state, setState] = useState<GameState | null>(null);
+  const [playerCount, setPlayerCount] = useState(config.playersMin + 1);
   const [cvStatus, setCvStatus] = useState("");
   const [overOpen, setOverOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
@@ -103,7 +105,6 @@ export default function Game() {
       snapshot.players.map((player, index) => ({
         id: vision.playerIds[index],
         tile: player.position,
-        stations: player.stations,
       })),
       vision,
       {
@@ -112,11 +113,11 @@ export default function Game() {
         width: box?.width || 320,
         height: box?.height || 180,
       },
-      { board, players: snapshot.players }
+      { board, players: snapshot.players, state: snapshot }
     );
   }, [ensureArScene]);
 
-  // 每次狀態變更都用最後四角刷新光環／算力站／指示，不只在 CV 穩定幀才更新。
+  // 每次狀態變更都用最後四角刷新光環／指示，不只在 CV 穩定幀才更新。
   useEffect(() => {
     if (!state || cornersRef.current.length < 4) return;
     updateAr(
@@ -152,9 +153,11 @@ export default function Game() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // 測試接縫：?fakeCv=1 用骰子落點代替真實辨識；SSR 不碰 window。
+  // 測試接縫：?fakeCv=1 用骰子落點代替真實辨識；?fakeCvTile=<n> 刻意回傳錯誤落點，
+  // 供 E2E 驗證「落點不一致時忽略、可手動確認覆蓋」。SSR 不碰 window。
   useEffect(() => {
-    fakeCv.current = new URLSearchParams(window.location.search).get("fakeCv") === "1";
+    const params = new URLSearchParams(window.location.search);
+    fakeCv.current = params.get("fakeCv") === "1" || params.has("fakeCvTile");
     window.addEventListener("pagehide", cleanupDetection);
     return () => {
       window.removeEventListener("pagehide", cleanupDetection);
@@ -165,8 +168,8 @@ export default function Game() {
   // SSR 不碰 localStorage；載入與續玩只發生在使用者瀏覽器。
   // 此 setState 只在掛載時初始化一次，不是外部訂閱的連鎖更新。
   useEffect(() => {
-    const saved = storage.load();
-    const next: GameState = saved ? attachBoard(saved, board) : initialState();
+    const saved = storage.load(config, board.tiles.length);
+    const next: GameState = saved ? attachBoard(saved, board) : freshGame(config.playersMin + 1);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState(next);
     if (next.phase === PHASE.OVER) setOverOpen(true);
@@ -195,10 +198,17 @@ export default function Game() {
         const currentState = stateRef.current!;
         let tiles: DetectedTile[] | undefined;
         if (fakeCv.current) {
+          const forced = new URLSearchParams(window.location.search).get("fakeCvTile");
+          const forcedTile = forced === null ? null : Number(forced);
+          const expected = expectedTile(currentState, currentState.boardSize);
           tiles = [{
             id: vision.playerIds[currentState.turnIndex],
-            tile: expectedTile(currentState, currentState.boardSize),
+            tile: forcedTile !== null && Number.isInteger(forcedTile) && forcedTile >= 0 && forcedTile < currentState.boardSize
+              ? forcedTile
+              : expected,
           }];
+          // 假辨識每一幀都視為穩定，讓「手動確認」能覆蓋不一致的落點（E2E 用）。
+          setLastDetection(tiles);
         } else {
           if (!camera.isRunning()) break;
           const result = camera.detectBoard(videoRef.current, cv, vision);
@@ -254,7 +264,11 @@ export default function Game() {
       // 只在這一步（使用者點擊）索取攝影機權限。
       if (!fakeCv.current) await camera.start(videoRef.current!);
       setCameraOn(true);
-      setCvStatus(fakeCv.current ? "假辨識模式：以骰子落點自動移動。" : "攝影機已開啟：ArUco 定位＋棋子格位辨識");
+      setCvStatus(fakeCv.current
+        ? (new URLSearchParams(window.location.search).has("fakeCvTile")
+            ? "假辨識模式：已指定覆蓋落點，請以「手動確認」套用。"
+            : "假辨識模式：以骰子落點自動移動。")
+        : "攝影機已開啟：ArUco 定位＋棋子格位辨識");
       void runDetection();
     } catch (error) {
       const code = (error as { code?: string }).code;
@@ -300,18 +314,11 @@ export default function Game() {
     }
   }
 
-  function answerQuiz(correct: boolean) {
+  function answerQuiz(correct: boolean, given: string, revealed: boolean) {
     if (!state || state.phase !== PHASE.QUIZ) return;
-    triggerEffect(correct ? "quizCorrect" : "quizWrong");
-    advance(resolveQuiz(state, { correct, config }));
-  }
-
-  function applyQuizHint() {
-    if (!state || state.phase !== PHASE.QUIZ || state.hintUsed) return;
-    // 提示與減半獎勵的規則都在 core；UI 只接線與存檔。
-    const next: GameState = grantHint(state, config);
-    setState(next);
-    storage.save(next);
+    const isCorrect = correct && !revealed;
+    triggerEffect(isCorrect ? "quizCorrect" : "quizWrong");
+    advance(resolveQuiz(state, { correct: isCorrect, given, config }));
   }
 
   function closeCard() {
@@ -320,16 +327,16 @@ export default function Game() {
     advance(resolveCard(state, ctx));
   }
 
-  function stationAction(action: "buy" | "pay" | "decline") {
-    if (!state || state.phase !== PHASE.STATION) return;
-    advance(resolveStation(state, { action, config }));
+  function skipTurn() {
+    if (!state || state.phase !== PHASE.WAIT_ROLL || state.players[state.turnIndex].skipTurns <= 0) return;
+    advance(passSkippedTurn(state));
   }
 
   function startNewGame() {
     setOverOpen(false);
     setCvStatus("");
     storage.clear();
-    advance(initialState());
+    advance(freshGame(playerCount));
   }
 
   function clearSave() {
@@ -339,7 +346,9 @@ export default function Game() {
 
   const pending = state?.pending;
   const current = state ? state.players[state.turnIndex] : null;
+  const skipped = state?.phase === PHASE.WAIT_ROLL && current ? current.skipTurns > 0 : false;
   const hintLine = !state || !current ? "" :
+    skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
     state.phase === PHASE.WAIT_ROLL ? `${current.name}，請擲骰（或點棋盤格位手動移動）` :
     state.phase === PHASE.MOVING ? `${current.name}：請移動棋子，可點格位或按「手動確認」` :
     state.phase === PHASE.OVER ? "遊戲結束" : "";
@@ -353,6 +362,25 @@ export default function Game() {
       <header className="topbar">
         <h1>大富翁 <span className="accent">AI 通識教育</span></h1>
         <div className="topbar-actions">
+          <label className="player-count">
+            人數
+            <select
+              aria-label="玩家人數"
+              value={state?.players.length ?? playerCount}
+              onChange={(event) => {
+                const n = Number(event.target.value);
+                setPlayerCount(n);
+                storage.clear();
+                setOverOpen(false);
+                setCvStatus("");
+                advance(freshGame(n));
+              }}
+            >
+              {Array.from({ length: config.playersMax - config.playersMin + 1 }, (_, i) => config.playersMin + i).map((n) => (
+                <option key={n} value={n}>{n} 人</option>
+              ))}
+            </select>
+          </label>
           <button className="btn ghost" type="button" onClick={startNewGame}>新遊戲</button>
           <button className="btn ghost" type="button" onClick={clearSave}>清除存檔</button>
           <button
@@ -371,6 +399,7 @@ export default function Game() {
           {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}
           <BoardView
             board={board}
+            questionReward={config.questionReward}
             players={state.players}
             enabled={state.phase === PHASE.MOVING}
             onSelect={manualMove}
@@ -384,6 +413,11 @@ export default function Game() {
             onRoll={doRoll}
             onConfirm={manualConfirm}
           />
+          {skipped && (
+            <div className="skip-row">
+              <button className="btn primary" type="button" onClick={skipTurn}>跳過本回合</button>
+            </div>
+          )}
           {fx && (
             <>
               <p className="fx-label" role="status" aria-live="polite">{fx.icon} {fx.label}</p>
@@ -393,7 +427,7 @@ export default function Game() {
         </section>
 
         <aside className="side">
-          <PlayerList players={state.players} turnIndex={state.turnIndex} active={state.phase !== PHASE.OVER} />
+          <PlayerList players={state.players} turnIndex={state.turnIndex} active={state.phase !== PHASE.OVER} board={board} />
           <section className="panel ar-panel" hidden={!cameraOn}>
             <h2>AR 辨識</h2>
             <div className="cam-wrap">
@@ -415,24 +449,16 @@ export default function Game() {
         <QuizPanel
           key={pending.question.id}
           pending={pending}
-          hintUsed={state.hintUsed}
-          reward={quizReward(pending.question, config, pending.bonus)}
+          reward={quizReward(pending.question, config)}
           onAnswer={answerQuiz}
-          onHint={applyQuizHint}
         />
       )}
       {pending?.kind === "card" && (
         <CardPanel card={pending.card} deck={pending.deck} onOk={closeCard} />
       )}
-      {pending?.kind === "station" && (
-        <StationPanel
-          pending={pending}
-          players={state.players}
-          current={current}
-          onAction={stationAction}
-        />
+      {state.phase === PHASE.OVER && overOpen && (
+        <GameOverPanel state={state} questions={questions.questions} onClose={() => setOverOpen(false)} />
       )}
-      {state.phase === PHASE.OVER && overOpen && <GameOverPanel state={state} onClose={() => setOverOpen(false)} />}
     </>
   );
 }

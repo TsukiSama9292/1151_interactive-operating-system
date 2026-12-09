@@ -16,10 +16,11 @@
 
   --tile-start: #2e7d54;
   --tile-quiz: #4f7fab;
-  --tile-station: #b8823c;
+  --tile-event: #b8823c;
   --tile-chance: #7561a3;
   --tile-fate: #b4432f;
-  --tile-charging: #2f6f8f;
+  --tile-jail: #5c4a6b;
+  --c-paper: #f7f2e7;
 
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;

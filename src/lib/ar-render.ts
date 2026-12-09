@@ -16,9 +16,10 @@ export function createProjector(cornerCenters: any, refs: any) {
   };
 }
 
-// 格位中心在棋盤座標 → 影像座標。
-export function tileScreenCenter(tileIndex: any, project: any, refs: any, size = 7) {
-  const { row, col } = ringCell(tileIndex, size);
+// 格位中心在棋盤座標 → 影像座標；邊長由 vision.json 的 size 決定，舊呼叫可傳 size 覆寫。
+export function tileScreenCenter(tileIndex: any, project: any, refs: any, size?: number) {
+  const boardSize: number = size ?? refs.size ?? 6;
+  const { row, col } = ringCell(tileIndex, boardSize);
   const bx = refs.boardOrigin[0] + (col + 0.5) * refs.cell;
   const by = refs.boardOrigin[1] + (row + 0.5) * refs.cell;
   return project(bx, by);

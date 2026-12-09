@@ -31,8 +31,9 @@ test("參考值中心與夾具宣告交叉核對（非實測輸出）", () => {
 test("棋子中心與宣告格位對齊，標記尺寸欄位齊備", () => {
   assert.equal(typeof fixture.cornerMarkerSize, "number");
   assert.equal(typeof fixture.pieceMarkerSize, "number");
+  // 6x6 順時針：0 右下、沿下邊往左 → 左邊往上 → 上邊往右 → 右邊往下
   const ring = (i: number) =>
-    i <= 6 ? [6, i] : i <= 12 ? [12 - i, 6] : i <= 18 ? [0, 18 - i] : [i - 18, 0];
+    i <= 5 ? [5, 5 - i] : i <= 10 ? [10 - i, 0] : i <= 15 ? [0, i - 10] : [i - 15, 5];
   for (const p of fixture.pieces) {
     const [row, col] = ring(p.tile);
     assert.deepEqual(p.center, [
@@ -42,15 +43,24 @@ test("棋子中心與宣告格位對齊，標記尺寸欄位齊備", () => {
   }
 });
 
-test("棋盤 SVG 的角標包圍盒在 viewBox 內，且格位有可見填色", () => {
+test("棋盤 SVG 角標有效包圍盒與 vision 中心一致，且在 viewBox 內", () => {
   const svg = readFileSync(join(root, "assets/board-layout.svg"), "utf8");
   const view = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
   assert.ok(view);
   const size = Number(view[1]);
-  for (const m of svg.matchAll(/translate\((\d+),(\d+)\)[\s\S]*?data-marker-id="\d"/g)) {
-    assert.ok(Number(m[1]) + 120 <= size && Number(m[2]) + 120 <= size);
+  const found = new Map<number, [number, number, number, number]>();
+  for (const m of svg.matchAll(/data-marker-id="(\d)" transform="translate\((\d+),(\d+)\)"/g)) {
+    const id = Number(m[1]); const x = Number(m[2]); const y = Number(m[3]);
+    found.set(id, [x, y, x + 80, y + 80]);
   }
-  for (const type of ["start", "quiz", "station", "chance", "fate", "charging"]) {
+  assert.equal(found.size, 4, "角標應恰 4 個");
+  for (const id of [0, 1, 2, 3]) {
+    const [x0, y0, x1, y1] = found.get(id)!;
+    assert.ok(x0 >= 0 && y0 >= 0 && x1 <= size && y1 <= size, `角標 ${id} 超出 viewBox`);
+    const [cx, cy] = vision.cornerReference[id];
+    assert.deepEqual([(x0 + x1) / 2, (y0 + y1) / 2], [cx, cy], `角標 ${id} 中心應等於 vision.cornerReference`);
+  }
+  for (const type of ["start", "quiz", "event", "chance", "fate", "jail"]) {
     assert.match(svg, new RegExp(`\\.tile-${type} rect \\{ fill:`));
   }
 });

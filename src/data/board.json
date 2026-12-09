@@ -1,29 +1,140 @@
 {
-  "size": 7,
+  "size": 6,
   "tiles": [
-    { "index": 0,  "type": "start",    "name": "起點" },
-    { "index": 1,  "type": "quiz",     "name": "填空格" },
-    { "index": 2,  "type": "station",  "name": "算力站", "price": 200, "toll": 50 },
-    { "index": 3,  "type": "quiz",     "name": "填空格" },
-    { "index": 4,  "type": "chance",   "name": "機會" },
-    { "index": 5,  "type": "quiz",     "name": "填空格" },
-    { "index": 6,  "type": "chance",   "name": "機會" },
-    { "index": 7,  "type": "station",  "name": "算力站", "price": 250, "toll": 50 },
-    { "index": 8,  "type": "quiz",     "name": "填空格" },
-    { "index": 9,  "type": "fate",     "name": "命運" },
-    { "index": 10, "type": "quiz",     "name": "填空格" },
-    { "index": 11, "type": "station",  "name": "算力站", "price": 300, "toll": 100 },
-    { "index": 12, "type": "charging", "name": "充電站" },
-    { "index": 13, "type": "quiz",     "name": "填空格" },
-    { "index": 14, "type": "chance",   "name": "機會" },
-    { "index": 15, "type": "station",  "name": "算力站", "price": 300, "toll": 100 },
-    { "index": 16, "type": "quiz",     "name": "填空格" },
-    { "index": 17, "type": "fate",     "name": "命運" },
-    { "index": 18, "type": "fate",     "name": "命運" },
-    { "index": 19, "type": "quiz",     "name": "填空格" },
-    { "index": 20, "type": "station",  "name": "算力站", "price": 350, "toll": 100 },
-    { "index": 21, "type": "quiz",     "name": "填空格" },
-    { "index": 22, "type": "station",  "name": "算力站", "price": 400, "toll": 150 },
-    { "index": 23, "type": "quiz",     "name": "填空格" }
+    {
+      "index": 0,
+      "type": "start",
+      "name": "GO"
+    },
+    {
+      "index": 1,
+      "type": "quiz",
+      "name": "題目・基礎",
+      "level": 1
+    },
+    {
+      "index": 2,
+      "type": "event",
+      "name": "算力補給",
+      "effect": {
+        "gpu": 2
+      },
+      "knowledge": "算力補助用來減輕小規模推論的成本，先確認需求再使用。"
+    },
+    {
+      "index": 3,
+      "type": "quiz",
+      "name": "題目・進階",
+      "level": 2
+    },
+    {
+      "index": 4,
+      "type": "event",
+      "name": "停機維護",
+      "effect": {
+        "skipTurns": 1
+      },
+      "knowledge": "模型需要定期維護與更新，停機不是壞事，而是避免小問題變大故障。"
+    },
+    {
+      "index": 5,
+      "type": "chance",
+      "name": "機會"
+    },
+    {
+      "index": 6,
+      "type": "quiz",
+      "name": "題目・基礎",
+      "level": 1
+    },
+    {
+      "index": 7,
+      "type": "event",
+      "name": "綠能機房",
+      "effect": {
+        "gpu": 2
+      },
+      "knowledge": "再生能源供電的資料中心，能降低 AI 運行的碳排放。"
+    },
+    {
+      "index": 8,
+      "type": "quiz",
+      "name": "題目・進階",
+      "level": 2
+    },
+    {
+      "index": 9,
+      "type": "quiz",
+      "name": "題目・挑戰",
+      "level": 3
+    },
+    {
+      "index": 10,
+      "type": "jail",
+      "name": "監獄"
+    },
+    {
+      "index": 11,
+      "type": "event",
+      "name": "資料外洩",
+      "effect": {
+        "gpu": -2
+      },
+      "knowledge": "訓練資料若未妥善保護，可能洩漏個資，須做最小化收集與存取控制。"
+    },
+    {
+      "index": 12,
+      "type": "quiz",
+      "name": "題目・進階",
+      "level": 2
+    },
+    {
+      "index": 13,
+      "type": "quiz",
+      "name": "題目・基礎",
+      "level": 1
+    },
+    {
+      "index": 14,
+      "type": "event",
+      "name": "違規訓練",
+      "effect": {
+        "goToJail": true,
+        "skipTurns": 1
+      },
+      "knowledge": "未經授權使用他人資料來訓練模型，可能面臨法律與信譽風險。"
+    },
+    {
+      "index": 15,
+      "type": "fate",
+      "name": "命運"
+    },
+    {
+      "index": 16,
+      "type": "quiz",
+      "name": "題目・挑戰",
+      "level": 3
+    },
+    {
+      "index": 17,
+      "type": "event",
+      "name": "模型上線",
+      "effect": {
+        "gpu": 3
+      },
+      "knowledge": "通過測試與倫理審查後上線的模型，能穩定地為更多人服務。"
+    },
+    {
+      "index": 18,
+      "type": "quiz",
+      "name": "題目・進階",
+      "level": 2
+    },
+    {
+      "index": 19,
+      "type": "quiz",
+      "name": "題目・挑戰",
+      "level": 3
+    }
   ]
 }

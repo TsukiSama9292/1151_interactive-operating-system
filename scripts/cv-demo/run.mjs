@@ -38,7 +38,7 @@ const DOCS_SHOTS = join(ROOT, "docs/development/cv-demo");
 const BOARD = JSON.parse(readFileSync(join(ROOT, "src/data/board.json"), "utf8"));
 const VISION = JSON.parse(readFileSync(join(ROOT, "src/data/vision.json"), "utf8"));
 
-const SAVE_KEY = "monopoly-ai-save-v1";
+const SAVE_KEY = "monopoly-ai-save-v2";
 const BASE_URL = process.env.CV_DEMO_BASE_URL ?? "http://127.0.0.1:3000";
 const FPS = 15;
 const DURATION = 4;
@@ -46,7 +46,7 @@ const FRAME_COUNT = FPS * DURATION;
 const MOVE_START = 2;
 const MOVE_END = 3;
 const ORIGIN_FRAMES = FPS * MOVE_START;
-const OTHER_PIECES = [13, 20]; // 玩家 2、3 的展示位置，避免與移動中的棋子重疊
+const OTHER_PIECES = [17, 2]; // 玩家 2、3 的展示位置（20 格版：右邊、上邊），避免與移動中的棋子重疊 // 玩家 2、3 的展示位置，避免與移動中的棋子重疊
 const PLAYER_PIECES = 1 + OTHER_PIECES.length;
 const EXPECTED = {
   markers: VISION.cornerIds.length + PLAYER_PIECES,
@@ -391,8 +391,8 @@ async function main() {
     if (from !== 0) {
       throw new Error(`新遊戲應從格位 0 開始，實際 ${from}；請先清除存檔後重試`);
     }
-    const boardSize = save.boardSize ?? BOARD.tiles.length; // 24 格，用於移動取模
-    const ringSize = BOARD.size; // 7×7 外圈，scene.js 的 ringCell 需要
+    const boardSize = save.boardSize ?? BOARD.tiles.length; // 20 格，用於移動取模
+    const ringSize = BOARD.size; // 6×6 外圈，scene.js 的 ringCell 需要
     const target = (from + dice) % boardSize;
     console.log(`[1/6] 擲骰：${dice} 點，棋子格位 ${from} → ${target}`);
 

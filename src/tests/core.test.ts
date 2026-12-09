@@ -1,9 +1,9 @@
-// Vitest：遊戲核心狀態機（由 prototype/tests/core 移植）
+// Vitest：遊戲核心狀態機（工單 02：20 格 GPU 版）
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
-  resolveQuiz, resolveStation, resolveCard, rankPlayers, attachBoard,
+  resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn,
 } from "../lib/core";
 import { config, board, questions, cards } from "../lib/data";
 
@@ -11,211 +11,372 @@ const newGame = (names = ["A", "B"], seed = 42) =>
   attachBoard(createGame({ players: names, config, board, cards, seed }), board);
 
 function rollTo(state: any, targetTile: any) {
-  // 直接把玩家放到目標格再觸發，繞過骰子（測試事件用）
   const s = structuredClone(state);
   s.players[s.turnIndex].position = targetTile;
   s.phase = PHASE.TRIGGER;
   return s;
 }
 
-test("建局：初始狀態與玩家", () => {
+
+test("建局：小額 GPU、人數邊界、無舊欄位", () => {
   const s = newGame(["甲", "乙", "丙"]);
   assert.equal(s.phase, PHASE.WAIT_ROLL);
   assert.equal(s.players.length, 3);
-  assert.equal(s.players[0].gpu, config.initialGPU);
+  assert.equal(s.players[0].gpu, 3);
   assert.equal(s.players[0].position, 0);
+  assert.equal(s.players[0].skipTurns, 0);
+  assert.equal(s.players[0].stations, undefined);
+  assert.equal(s.players[0].lastQuizCorrect, undefined);
+  assert.equal(s.hintUsed, undefined);
   assert.ok(canRoll(s));
+  assert.throws(() => createGame({ players: ["A"], config, board, cards }), /players/);
+  assert.throws(() => createGame({ players: ["A", "B", "C", "D", "E"], config, board, cards }), /players/);
 });
 
-test("非法轉移：非 WAIT_ROLL 不可擲骰", () => {
+test("非法轉移：非 WAIT_ROLL 不可擲骰；非 MOVING 不可移動", () => {
   const s = newGame();
   assert.throws(() => rollDice({ ...s, phase: PHASE.QUIZ }, config), /illegal transition/);
   assert.throws(() => movePlayer(s, config), /illegal transition/);
+  assert.throws(() => passSkippedTurn(s), /illegal transition/);
 });
 
-test("擲骰→移動：骰值 1..6，位置前進", () => {
+test("擲骰→移動：骰值 1..6，位置環繞取模", () => {
   const s = newGame();
   const rolled = rollDice(s, config);
   assert.ok(rolled.dice >= 1 && rolled.dice <= config.diceSides);
   assert.equal(rolled.phase, PHASE.MOVING);
   const moved = movePlayer(rolled, config);
-  assert.equal(moved.players[0].position, rolled.dice % 24);
+  assert.equal(moved.players[0].position, rolled.dice % board.tiles.length);
   assert.equal(moved.phase, PHASE.TRIGGER);
 });
 
-test("過起點加 GPU", () => {
+test("經過 GO 不給 GPU（環繞與停留皆無）", () => {
   const s = newGame();
   const start = structuredClone(s);
-  start.players[0].position = 22;
-  start.dice = 6; // 22+6=28 ≥ 24 → 過起點
+  start.players[0].position = 18;
+  start.dice = 4; // 18+4=22 ≥ 20 → 繞過 GO 到 2
   start.phase = PHASE.MOVING;
   const moved = movePlayer(start, config);
-  assert.equal(moved.players[0].position, 4);
-  assert.equal(moved.players[0].gpu, config.initialGPU + config.passStartGPU);
+  assert.equal(moved.players[0].position, 2);
+  assert.equal(moved.players[0].gpu, 3);
 });
 
-test("填空格→答對得獎、答錯扣款", () => {
-  let s = newGame();
-  s = rollTo(s, 1); // quiz 格
-  s = triggerTile(s, { board, questions, cards, config });
-  assert.equal(s.phase, PHASE.QUIZ);
-  const reward = config.questionReward[String(s.pending.question.level)];
-
-  const right = resolveQuiz(s, { correct: true, config });
-  assert.equal(right.players[0].gpu, config.initialGPU + reward);
-  assert.equal(right.players[0].stats.correct, 1);
-
-  const wrong = resolveQuiz(s, { correct: false, config });
-  assert.equal(wrong.players[0].gpu, config.initialGPU - config.wrongPenalty);
-  assert.equal(wrong.players[0].stats.wrong, 1);
+test("題目難度獎懲：基礎 +1、進階 +2、挑戰 +3、答錯 -1 並記錄 attempts", () => {
+  const expectations: [number, number][] = [[1, 1], [3, 2], [9, 3]]; // [tile index, level]
+  for (const [tileIndex, level] of expectations) {
+    let s = newGame();
+    s = rollTo(s, tileIndex);
+    s = triggerTile(s, { board, questions, cards, config });
+    assert.equal(s.phase, PHASE.QUIZ);
+    assert.equal(s.pending.question.level, level);
+    const right = resolveQuiz(s, { correct: true, config });
+    assert.equal(right.players[0].gpu, 3 + (config as any).questionReward[String(level)]);
+    assert.equal(right.players[0].stats.correct, 1);
+    assert.equal(right.players[0].stats.attempts.length, 1);
+    assert.equal(right.players[0].stats.attempts[0].correct, true);
+    const wrongInit = newGame();
+    let w = rollTo(wrongInit, tileIndex);
+    w = triggerTile(w, { board, questions, cards, config });
+    const wrong = resolveQuiz(w, { correct: false, config });
+    assert.equal(wrong.players[0].gpu, 3 - 1);
+    assert.equal(wrong.players[0].stats.wrong, 1);
+    assert.ok(wrong.players[0].stats.wrongIds.includes(w.pending.question.id));
+    assert.equal(wrong.players[0].stats.attempts[0].given, "");
+  }
 });
 
-test("同題不重複：連抽兩次題目 id 不同", () => {
+test("答錯致 GPU 歸零立即破產結束（下限 0）", () => {
   let s = newGame();
+  s = structuredClone(s);
+  s.players[0].gpu = 1;
   s = rollTo(s, 1);
   s = triggerTile(s, { board, questions, cards, config });
-  const first = s.pending.question.id;
-  s = resolveQuiz(s, { correct: true, config });
-  s = rollTo(s, 3);
-  s = triggerTile(s, { board, questions, cards, config });
   assert.equal(s.phase, PHASE.QUIZ);
-  assert.notEqual(s.pending.question.id, first);
-  assert.ok(s.usedQuestions.includes(first));
-});
-
-test("算力站：購買扣款、過路費轉移", () => {
-  let s = newGame();
-  s = rollTo(s, 2); // station 格，無主
-  s = triggerTile(s, { board, questions, cards, config });
-  assert.equal(s.phase, PHASE.STATION);
-  assert.equal(s.pending.canBuy, true);
-
-  const bought = resolveStation(s, { action: "buy", config });
-  assert.equal(bought.players[0].gpu, config.initialGPU - board.tiles[2]!.price!);
-  assert.ok(bought.players[0].stations.includes(2));
-
-  // 換 B 走到 A 的算力站
-  let s2 = bought;
-  s2 = structuredClone(s2);
-  s2.turnIndex = 1;
-  s2.phase = PHASE.TRIGGER;
-  s2.players[1].position = 2;
-  s2 = triggerTile(s2, { board, questions, cards, config });
-  assert.equal(s2.pending.canPay, true);
-  const paid = resolveStation(s2, { action: "pay", config });
-  assert.equal(paid.players[1].gpu, config.initialGPU - board.tiles[2]!.toll!);
-  assert.equal(paid.players[0].gpu, config.initialGPU - board.tiles[2]!.price! + board.tiles[2]!.toll!);
-});
-
-test("過路費不足不得放棄：pay 是唯一選項", () => {
-  let s = newGame();
-  s = rollTo(s, 2);
-  s = triggerTile(s, { board, questions, cards, config });
-  const bought = resolveStation(s, { action: "buy", config });
-
-  const s2 = structuredClone(bought);
-  s2.turnIndex = 1;
-  s2.phase = PHASE.TRIGGER;
-  s2.players[1].position = 2;
-  s2.players[1].gpu = 10; // 不足以付 50
-  const trig = triggerTile(s2, { board, questions, cards, config });
-  assert.equal(trig.pending.canPay, true);
-  assert.throws(() => resolveStation(trig, { action: "decline", config }), /cannot decline/);
-  // 不足時 pay 是唯一選項：餘額轉負，由 settle() 變賣／破產，不再卡死對話框。
-  const paid = resolveStation(trig, { action: "pay", config });
-  assert.equal(paid.phase, PHASE.OVER);
-  assert.ok(paid.winnerIds.includes("p1"));
-});
-
-test("破產→變賣→仍不足即結束並排名", () => {
-  let s = newGame(["A", "B"]);
-  s = structuredClone(s);
-  s.players[0].stations = [2, 7];
-  s.players[0].gpu = -1000; // 變賣兩站（200+250）仍不足
-  s.phase = PHASE.QUIZ;
-  const done = resolveQuiz({ ...s, pending: { question: questions.questions[0] } }, { correct: false, config });
+  const done = resolveQuiz(s, { correct: false, config });
   assert.equal(done.phase, PHASE.OVER);
+  assert.equal(done.players[0].gpu, 0);
   assert.ok(done.winnerIds.includes("p2"));
 });
 
-test("勝負排名：GPU → 算力站總值 → 答對數", () => {
+test("抽題：同 level 不重複、難度相符、抽完才重置該 level", () => {
+  let s = newGame();
+  s = rollTo(s, 1); // level 1
+  s = triggerTile(s, { board, questions, cards, config });
+  const first = s.pending.question.id;
+  assert.equal(s.pending.question.level, 1);
+  s = resolveQuiz(s, { correct: true, config });
+  // 換到 level 2 格：只抽 level 2
+  s = rollTo(s, 3);
+  s = triggerTile(s, { board, questions, cards, config });
+  assert.equal(s.phase, PHASE.QUIZ);
+  assert.equal(s.pending.question.level, 2);
+  assert.notEqual(s.pending.question.id, first);
+  s = resolveQuiz(s, { correct: true, config });
+  // 用盡 level 1：塞滿該 level 的 usedQuestions 後仍可抽（重置），且不會抽到 level 2/3
+  for (const q of (questions as any).questions.filter((x: any) => x.level === 1)) {
+    if (!s.usedQuestions.includes(q.id)) s.usedQuestions.push(q.id);
+  }
+  const level2Used = s.usedQuestions.filter((id: string) =>
+    (questions as any).questions.find((q: any) => q.id === id)?.level === 2);
+  const s2 = rollTo(structuredClone(s), 6); // level 1
+  const t = triggerTile(s2, { board, questions, cards, config });
+  assert.equal(t.phase, PHASE.QUIZ);
+  assert.equal(t.pending.question.level, 1);
+  // 重置後 level 2 的已用紀錄仍在
+  for (const id of level2Used) assert.ok(t.usedQuestions.includes(id));
+});
+
+test("事件格：+2/+2/+3 入帳，-2 扣款，暫停記 1 不疊加", () => {
+  const cases: [number, number][] = [[2, 2], [7, 2], [17, 3], [11, -2]];
+  for (const [tileIndex, delta] of cases) {
+    let s = newGame();
+    s = rollTo(s, tileIndex);
+    s = triggerTile(s, { board, questions, cards, config });
+    assert.equal(s.phase, PHASE.WAIT_ROLL, `事件格 ${tileIndex} 應直接結算`);
+    assert.equal(s.players[0].gpu, Math.max(0, 3 + delta));
+    assert.equal(s.turnIndex, 1);
+  }
+  let s = newGame();
+  s = rollTo(s, 4); // 停機維護
+  const after = triggerTile(s, { board, questions, cards, config });
+  assert.equal(after.players[0].skipTurns, 1);
+  assert.equal(after.turnIndex, 1); // B 的回合
+  // B 回合結合後輪回 A：passSkippedTurn 消化
+  const passed = passSkippedTurn({ ...structuredClone(after), turnIndex: 0, phase: PHASE.WAIT_ROLL });
+  assert.equal(passed.players[0].skipTurns, 0);
+  assert.equal(passed.turnIndex, 1);
+});
+
+test("事件格 -2 致歸零立即結束", () => {
+  let s = newGame();
+  s = structuredClone(s);
+  s.players[0].gpu = 2;
+  s = rollTo(s, 11);
+  const done = triggerTile(s, { board, questions, cards, config });
+  assert.equal(done.phase, PHASE.OVER);
+  assert.equal(done.players[0].gpu, 0);
+  assert.ok(done.winnerIds.includes("p2"));
+});
+
+test("監獄：違規訓練移到 10 號格並暫停；平常停留無事", () => {
+  let s = newGame();
+  s = rollTo(s, 14);
+  const jailed = triggerTile(s, { board, questions, cards, config });
+  assert.equal(jailed.players[0].position, 10);
+  assert.equal(jailed.players[0].skipTurns, 1);
+  assert.equal(jailed.turnIndex, 1);
+  // 平常落在監獄格只結算換手
+  let s2 = newGame();
+  s2 = rollTo(s2, 10);
+  const visited = triggerTile(s2, { board, questions, cards, config });
+  assert.equal(visited.players[0].position, 10);
+  assert.equal(visited.players[0].skipTurns, 0);
+  assert.equal(visited.players[0].gpu, 3);
+  assert.equal(visited.turnIndex, 1);
+});
+
+test("命運/機會角落抽卡：效果套用、移動不觸發、再擲一次上限", () => {
+  // 直接構造已知卡：把 pending.card 換成指定效果，再走 resolveCard
+  const resolveWith = (tileIndex: number, effect: Record<string, unknown>) => {
+    let s = newGame();
+    s = rollTo(s, tileIndex);
+    s = triggerTile(s, { board, questions, cards, config });
+    assert.equal(s.phase, PHASE.CARD);
+    const via = structuredClone(s);
+    via.pending = { ...via.pending, card: { ...via.pending.card, effect } };
+    return resolveCard(via, { config, board, questions, cards });
+  };
+
+  const gpuCard = resolveWith(5, { gpu: 2 });
+  assert.equal(gpuCard.players[0].gpu, 5);
+  assert.equal(gpuCard.turnIndex, 1);
+
+  // 移動卡：從 5 前進 7 → 12（進階題格），但不觸發（直接換手到 WAIT_ROLL）
+  const moveCard = resolveWith(5, { move: 7 });
+  assert.equal(moveCard.players[0].position, 12);
+  assert.equal(moveCard.phase, PHASE.WAIT_ROLL);
+  assert.equal(moveCard.turnIndex, 1);
+  assert.equal(moveCard.pending, null);
+
+  // 後退卡
+  const backCard = resolveWith(15, { move: -3 });
+  assert.equal(backCard.players[0].position, 12);
+  assert.equal(backCard.turnIndex, 1);
+
+  // 再擲一次：回到同一玩家 WAIT_ROLL，rerolledThisTurn 為 true
+  const reroll = resolveWith(5, { reroll: true });
+  assert.equal(reroll.phase, PHASE.WAIT_ROLL);
+  assert.equal(reroll.turnIndex, 0);
+  assert.equal(reroll.rerolledThisTurn, true);
+
+  // 第二次 reroll 無效（旗標已立）→ 換手
+  let s2 = reroll;
+  s2 = rollTo(s2, 5);
+  s2 = triggerTile(s2, { board, questions, cards, config });
+  assert.equal(s2.phase, PHASE.CARD);
+  s2.pending = { ...s2.pending, card: { ...s2.pending.card, effect: { reroll: true } } };
+  const second = resolveCard(s2, { config, board, questions, cards });
+  assert.equal(second.turnIndex, 1);
+  assert.equal(second.rerolledThisTurn, false);
+
+  // skip 卡
+  const skipCard = resolveWith(15, { skip: 1 });
+  assert.equal(skipCard.players[0].skipTurns, 1);
+  assert.equal(skipCard.turnIndex, 1);
+});
+
+test("卡牌 -3 致歸零立即結束", () => {
+  let s = newGame();
+  s = rollTo(s, 15);
+  s = triggerTile(s, { board, questions, cards, config });
+  s.pending = { ...s.pending, card: { ...s.pending.card, effect: { gpu: -3 } } };
+  const done = resolveCard(s, { config, board, questions, cards });
+  assert.equal(done.phase, PHASE.OVER);
+  assert.equal(done.players[0].gpu, 0);
+  assert.ok(done.winnerIds.includes("p2"));
+});
+
+test("勝負排名：GPU → 答對數 → 同分並列", () => {
   const s = newGame();
   const st = structuredClone(s);
-  st.players[0].gpu = 800;
-  st.players[0].stations = [22];       // 400
-  st.players[0].stats.correct = 5;
-  st.players[1].gpu = 800;
-  st.players[1].stations = [2];        // 200
+  st.players[0].gpu = 5; st.players[0].stats.correct = 9;
+  st.players[1].gpu = 5; st.players[1].stats.correct = 3;
   const rank = rankPlayers(st);
   assert.deepEqual(rank[0].ids, ["p1"]);
-  assert.equal(rank[0].gpu, 800);
-
-  // 完全同分 → 合併並列
   const tie = structuredClone(st);
-  tie.players[1].stations = [22];
-  tie.players[1].stats.correct = 5;
+  tie.players[1].stats.correct = 9;
   const rank2 = rankPlayers(tie);
   assert.equal(rank2.length, 1);
-  assert.deepEqual(rank2[0].ids.sort(), ["p1", "p2"]);
+  assert.deepEqual([...rank2[0].ids].sort(), ["p1", "p2"]);
+  // GPU 較高者優先於答對數
+  const gpuWins = structuredClone(st);
+  gpuWins.players[1].gpu = 6;
+  assert.deepEqual(rankPlayers(gpuWins)[0].ids, ["p2"]);
 });
 
-test("充電站：休息一回合＋獎勵", () => {
+test("同 seed 可重現：骰子、抽題、抽牌序列一致", () => {
+  const play = (seed: number) => {
+    let s = newGame(["A", "B"], seed);
+    for (let i = 0; i < 12 && s.phase !== PHASE.OVER; i++) {
+      if (s.players[s.turnIndex].skipTurns > 0) { s = passSkippedTurn(s); continue; }
+      s = triggerTile(movePlayer(rollDice(s, config), config), { board, questions, cards, config });
+      if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { correct: true, config });
+      else if (s.phase === PHASE.CARD) s = resolveCard(s, { config, board, questions, cards });
+      else if (s.phase === PHASE.WAIT_ROLL && s.rerolledThisTurn) s = { ...s, rerolledThisTurn: false };
+    }
+    return s;
+  };
+  const a = play(7), b = play(7);
+  assert.deepEqual(a.players.map((p: any) => [p.position, p.gpu, p.stats.correct]), b.players.map((p: any) => [p.position, p.gpu, p.stats.correct]));
+  assert.deepEqual(a.usedQuestions, b.usedQuestions);
+  assert.deepEqual(a.deckState, b.deckState);
+});
+
+test("牌堆抽完才洗回（兩副獨立）", () => {
   let s = newGame();
-  s = rollTo(s, 12);
-  s = triggerTile(s, { board, questions, cards, config });
-  assert.equal(s.phase, PHASE.WAIT_ROLL);
-  assert.equal(s.players[0].gpu, config.initialGPU + config.chargeBonusGPU);
-  assert.equal(s.players[0].skipTurns, config.chargeRestTurns);
+  const chanceCount = (cards as any).cards.filter((c: any) => c.deck === "chance").length;
+  for (let i = 0; i < chanceCount + 1; i++) {
+    const t = rollTo(structuredClone(s), 5);
+    s = triggerTile(t, { board, questions, cards, config });
+    assert.equal(s.phase, PHASE.CARD);
+    s = resolveCard(s, { config, board, questions, cards });
+    if (s.phase === PHASE.OVER) break;
+    s.turnIndex = 0; // 測試重置回合方便連抽（reroll 也可能回到 0）
+  }
+  assert.ok(s.deckState.chance.length <= chanceCount);
 });
 
-test("暫停效果：跳過該玩家回合", () => {
-  let s = newGame(["A", "B", "C"]);
+test("暫停不疊加：已有 skipTurns 時再觸發停機維護仍為 1", () => {
+  let s = newGame();
   s = structuredClone(s);
   s.players[0].skipTurns = 1;
-  // A 結算後應輪到 B
-  s.phase = PHASE.WAIT_ROLL;
-  const after = resolveQuiz({ ...s, phase: PHASE.QUIZ, pending: { question: questions.questions[0] } }, { correct: true, config });
-  assert.equal(after.turnIndex, 1);
+  s = rollTo(s, 4);
+  const after = triggerTile(s, { board, questions, cards, config });
+  assert.equal(after.players[0].skipTurns, 1);
 });
 
-test("抽卡：GPU 效果立即套用", () => {
+test("入監暫停值來自資料：事件 effect.skipTurns 為 1 時跳過一回合", () => {
   let s = newGame();
-  s = rollTo(s, 4); // chance 格
+  s = rollTo(s, 14);
+  const jailed = triggerTile(s, { board, questions, cards, config });
+  assert.equal(jailed.players[0].position, 10);
+  assert.equal(jailed.players[0].skipTurns, 1);
+});
+
+test("GPU overshoot 夾零：GPU 1 遇卡牌 -3 仍歸零結束", () => {
+  let s = newGame();
+  s = structuredClone(s);
+  s.players[0].gpu = 1;
+  s = rollTo(s, 15);
   s = triggerTile(s, { board, questions, cards, config });
   assert.equal(s.phase, PHASE.CARD);
-  const card = s.pending.card;
-  const after = resolveCard(s, { config, board, questions, cards });
-  if (card.effect.gpu) {
-    assert.equal(after.players[0].gpu, config.initialGPU + card.effect.gpu);
-  }
-  assert.ok(after.log.some((l: any) => l.includes(card.title)));
-  assert.ok([PHASE.WAIT_ROLL, PHASE.QUIZ, PHASE.TRIGGER].includes(after.phase));
+  s.pending = { ...s.pending, card: { ...s.pending.card, effect: { gpu: -3 } } };
+  const done = resolveCard(s, { config, board, questions, cards });
+  assert.equal(done.phase, PHASE.OVER);
+  assert.equal(done.players[0].gpu, 0);
 });
 
-test("同 seed 建局可重現（骰子序列一致）", () => {
-  const a = newGame(["A", "B"], 7);
-  const b = newGame(["A", "B"], 7);
-  let sa = a, sb = b;
-  for (let i = 0; i < 5; i++) {
-    sa = movePlayer(rollDice(sa, config), config);
-    sb = movePlayer(rollDice(sb, config), config);
-    assert.equal(sa.dice, sb.dice);
-    sa = triggerTile(sa, { board, questions, cards, config });
-    sb = triggerTile(sb, { board, questions, cards, config });
-    if (sa.phase === PHASE.QUIZ) { sa = resolveQuiz(sa, { correct: true, config }); sb = resolveQuiz(sb, { correct: true, config }); }
-    if (sa.phase === PHASE.CARD) { sa = resolveCard(sa, { config, board, questions, cards }); sb = resolveCard(sb, { config, board, questions, cards }); }
-    if (sa.phase === PHASE.STATION) { sa = resolveStation(sa, { action: "decline", config }); sb = resolveStation(sb, { action: "decline", config }); }
-    if (sa.phase === PHASE.OVER) break;
-  }
-  assert.equal(sa.players[0].position, sb.players[0].position);
-  assert.equal(sa.players[0].gpu, sb.players[0].gpu);
+test("reroll 卡若同時扣至歸零，破產優先於再擲", () => {
+  let s = newGame();
+  s = structuredClone(s);
+  s.players[0].gpu = 1;
+  s = rollTo(s, 5);
+  s = triggerTile(s, { board, questions, cards, config });
+  s.pending = { ...s.pending, card: { ...s.pending.card, effect: { gpu: -1, reroll: true } } };
+  const done = resolveCard(s, { config, board, questions, cards });
+  assert.equal(done.phase, PHASE.OVER);
+  assert.equal(done.players[0].gpu, 0);
 });
 
-test("題庫用盡：不再重複出題，改為直接結算", () => {
-  const exhausted = newGame();
-  exhausted.usedQuestions = questions.questions.map((q: any) => q.id);
-  const next = triggerTile(rollTo(exhausted, 1), { board, questions, cards, config });
-  assert.equal(next.phase, PHASE.WAIT_ROLL);
-  assert.ok(next.log.some((l: any) => l.includes("題庫已用盡")));
-  assert.equal(next.usedQuestions.length, questions.questions.length);
+test("答題寫入 attempts.correct 與 given、topics 同步", () => {
+  let s = newGame();
+  s = rollTo(s, 1);
+  s = triggerTile(s, { board, questions, cards, config });
+  const q = s.pending.question;
+  const wrong = resolveQuiz(s, { correct: false, given: "亂填", config });
+  assert.equal(wrong.players[0].stats.attempts[0].correct, false);
+  assert.equal(wrong.players[0].stats.attempts[0].given, "亂填");
+  assert.equal(wrong.players[0].stats.attempts[0].questionId, q.id);
+  let s2 = newGame();
+  s2 = rollTo(s2, 3);
+  s2 = triggerTile(s2, { board, questions, cards, config });
+  const right = resolveQuiz(s2, { correct: true, given: "權重", config });
+  assert.equal(right.players[0].stats.topics[s2.pending.question.topic] ?? 0, 1);
+  assert.equal(right.players[0].stats.attempts[0].correct, true);
+});
+
+test("4 人開局與起始玩家由 seed 決定", () => {
+  const s = newGame(["A", "B", "C", "D"], 42);
+  assert.equal(s.players.length, 4);
+  assert.equal(s.turnIndex, 42 % 4);
+  const s2 = newGame(["A", "B"], 5);
+  assert.equal(s2.turnIndex, 1);
+});
+
+test("恰落 GO 格（index 0）只結算不加 GPU", () => {
+  let s = newGame();
+  s = rollTo(s, 0);
+  const done = triggerTile(s, { board, questions, cards, config });
+  assert.equal(done.players[0].gpu, 3);
+  assert.equal(done.phase, PHASE.WAIT_ROLL);
+  assert.equal(done.turnIndex, 1);
+});
+
+test("settle 在 WAIT_ROLL 丟例外；未知 tile type 丟例外", async () => {
+  const { settle } = await import("../lib/core");
+  const s = newGame();
+  assert.throws(() => settle({ ...s, phase: PHASE.WAIT_ROLL }, config), /illegal transition/);
+  const bad = structuredClone(s);
+  bad.phase = PHASE.TRIGGER;
+  bad.players[bad.turnIndex].position = 0;
+  const badBoard = { ...board, tiles: (board as any).tiles.map((t: any) => t.index === 0 ? { ...t, type: "mystery" } : t) };
+  assert.throws(() => triggerTile(bad, { board: badBoard, questions, cards, config }), /unknown tile type/);
+});
+
+test("passSkippedTurn 在非 WAIT_ROLL 丟例外", () => {
+  let s = newGame();
+  s = structuredClone(s);
+  s.players[s.turnIndex].skipTurns = 1;
+  s.phase = PHASE.MOVING;
+  assert.throws(() => passSkippedTurn(s), /illegal transition/);
 });

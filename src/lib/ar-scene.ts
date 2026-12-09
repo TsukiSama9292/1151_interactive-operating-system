@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { createProjector, createMarkerSpecs } from "./ar-render";
-import { stationSpecs, tileIndicatorSpecs } from "./ar-content";
+import { simplifiedOverlaySpecs, tileIndicatorSpecs } from "./ar-content";
 
 let webglProbe: boolean | null = null;
 const tokenColors = ["--c-accent", "--c-gold", "--c-success", "--tile-chance"];
@@ -99,6 +99,42 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
     return mesh;
   }
 
+  // 文字標籤：以 canvas 繪字產生材質貼在平面上（GPU 數字／回合提示／格位型別），
+  // 不載入外部字型或模型；繪字失敗時靜默略過文字，幾何光環仍顯示。
+  const textMaterialCache = new Map<string, THREE.MeshBasicMaterial>();
+  function textMaterial(text: string) {
+    const cached = textMaterialCache.get(text);
+    if (cached) return cached;
+    try {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 96;
+      const ctx2d = c.getContext("2d");
+      if (!ctx2d) return null;
+      ctx2d.font = "600 44px sans-serif";
+      ctx2d.textAlign = "center";
+      ctx2d.textBaseline = "middle";
+      ctx2d.fillStyle = "rgba(0,0,0,0.55)";
+      const label = text.replace(/[^\x20-\x7E\u4e00-\u9fff]/g, "").slice(0, 24) || "·";
+      ctx2d.fillText(label, 256, 52);
+      ctx2d.fillStyle = "#ffffff";
+      ctx2d.fillText(label, 256, 48);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+      textMaterialCache.set(text, mat);
+      return mat;
+    } catch {
+      return null;
+    }
+  }
+  function addTextMesh(list: THREE.Mesh[], text: string, position: number[]) {
+    const mat = textMaterial(text);
+    if (!mat) return;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 21), mat);
+    mesh.position.set(position[0], position[1], 1);
+    group.add(mesh);
+    list.push(mesh);
+  }
+
   function update(cornerCenters: any, players: any, refs: any, viewport: any = null, content: any = null) {
     const project = createProjector(cornerCenters, refs);
     clearMeshes(markers);
@@ -114,26 +150,40 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
     }
 
     if (!content?.board || !project) return;
-    for (const spec of stationSpecs(content.board, content.players ?? players, project, refs, viewport)) {
-      const owned = spec.owner !== null;
-      const color = owned ? colors[spec.owner % colors.length] : cssColor("--c-muted");
-      const height = owned ? Math.max(20, spec.price / 10) : Math.max(10, spec.price / 25);
-      addMesh(contentMeshes, new THREE.CylinderGeometry(Math.max(4, spec.price / 40), Math.max(5, spec.price / 34), height, 8), color, spec.position, { emissive: owned ? color : 0x000000 });
-      if (owned) addMesh(contentMeshes, new THREE.BoxGeometry(Math.max(14, spec.price / 20), 4, Math.max(14, spec.price / 20)), color, [spec.position[0], spec.position[1] + height / 2]);
-    }
-    // 格位型別 → 不同幾何形狀（不只靠顏色區分）；單一對照表，不重複 switch。
-    const geometryByKind: Record<string, (size: number) => THREE.BufferGeometry> = {
-      start: (size) => new THREE.BoxGeometry(size, size, size),
-      quiz: (size) => new THREE.ConeGeometry(size, size * 1.6, 6),
-      station: (size) => new THREE.CylinderGeometry(size, size, size * 1.4, 6),
-      chance: (size) => new THREE.OctahedronGeometry(size),
-      fate: (size) => new THREE.TetrahedronGeometry(size),
+    // 簡化疊合（工單 05）：當前格光環 + GPU 數值牌 + 當前玩家提示。
+    // 文字（GPU 數字、玩家名）以 canvas 上的 2D 標籤由 Game 顯示；這裡只畫光環與提示錨點幾何。
+    const overlay = simplifiedOverlaySpecs(content.state ?? null, content.board, project, refs, viewport);
+    const tokenByKind: Record<string, string> = {
+      start: "--tile-start",
+      quiz: "--tile-quiz",
+      event: "--tile-event",
+      chance: "--tile-chance",
+      fate: "--tile-fate",
+      jail: "--tile-jail",
     };
-    for (const spec of tileIndicatorSpecs(content.board, project, refs, viewport)) {
-      const size = Math.max(3, (viewport ? Math.min(viewport.width / 1280, viewport.height / 1040) : 1) * 14);
-      const geometry = (geometryByKind[spec.kind] ?? ((s: number) => new THREE.SphereGeometry(s, 8, 6)))(size);
-      const color = cssColor(`--tile-${spec.kind}`);
-      addMesh(contentMeshes, geometry, color, [spec.position[0], spec.position[1] - 26]);
+    if (overlay.halo?.position) {
+      const color = cssColor(tokenByKind[overlay.halo.kind] ?? "--c-accent");
+      const radius = Math.max(8, (refs.cell ?? 130) * 0.42 * (viewport ? Math.min(viewport.width / (viewport.srcWidth || 1280), viewport.height / (viewport.srcHeight || 1040)) : 1));
+      const ring = addMesh(contentMeshes, new THREE.TorusGeometry(radius, Math.max(2, radius * 0.12), 8, 32), color, overlay.halo.position, { emissive: color });
+      ring.userData.animated = !reduced;
+    }
+    for (const card of overlay.gpuCards) {
+      if (!card.position) continue;
+      // card.playerId 為遊戲 id（p1..p4）；players 參數以 ArUco id（10..13）標示棋子，
+      // 兩者索引用同一玩家序號對齊（players[i] ↔ state.players[i]）。
+      const idx = Math.max(0, (content.state?.players ?? []).findIndex((p: any) => p.id === card.playerId));
+      const color = colors[idx % colors.length];
+      addMesh(contentMeshes, new THREE.BoxGeometry(10, 10, 10), color, [card.position[0], card.position[1] - 34], { emissive: color });
+      addTextMesh(contentMeshes, card.label, [card.position[0], card.position[1] - 34]);
+    }
+    if (overlay.turnHint?.position) {
+      addMesh(contentMeshes, new THREE.ConeGeometry(9, 18, 4), cssColor("--c-gold"), [overlay.turnHint.position[0], overlay.turnHint.position[1] - 46], { emissive: cssColor("--c-gold") });
+      addTextMesh(contentMeshes, overlay.turnHint.label, [overlay.turnHint.position[0], overlay.turnHint.position[1] - 46]);
+    }
+    // 格位型別文字標籤（光環顏色之外的文字資訊；只畫當前格，避免 20 標籤遮畫面）
+    if (overlay.halo?.position) {
+      const spec = tileIndicatorSpecs(content.board, project, refs, viewport).find((s: any) => s.tile === overlay.halo.tile);
+      if (spec) addTextMesh(contentMeshes, `${spec.icon} ${spec.label}`, [spec.position[0], spec.position[1] + 30]);
     }
   }
 
@@ -162,6 +212,10 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
         if (!mesh.userData.animated) return;
         mesh.rotation.z = frame * 0.01 + index;
         mesh.scale.setScalar(1 + Math.sin(frame * 0.05 + index) * 0.04);
+      });
+      contentMeshes.forEach((mesh) => {
+        if (!mesh.userData.animated) return;
+        mesh.scale.setScalar(1 + Math.sin(frame * 0.05) * 0.04);
       });
     }
     if (activeEffect) {

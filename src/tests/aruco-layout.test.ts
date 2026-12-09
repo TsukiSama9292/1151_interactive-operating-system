@@ -34,22 +34,31 @@ test("每個標記是 6×6，且最外圈全黑（ArUco 邊框）", () => {
   }
 });
 
-test("可列印棋盤 SVG 含 4 個角標與 24 格", () => {
+test("可列印棋盤 SVG 含 4 個角標與 20 格（6x6、500mm）", () => {
   const svg = read("assets/board-layout.svg");
   for (const id of markers.corners) {
     assert.match(svg, new RegExp(`data-marker-id="${id}"`), `缺少角標 ${id}`);
   }
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 20; i++) {
     assert.match(svg, new RegExp(`data-tile-index="${i}"`), `缺少格位 ${i}`);
   }
-  assert.match(svg, /viewBox=/);
+  assert.match(svg, /viewBox="0 0 990 990"/);
+  assert.match(svg, /width="500mm"/);
 });
 
-test("四張棋子貼紙各有唯一 ID", () => {
+test("四張棋子貼紙：唯一 ID、頂面落在摺線內、側面含角色名", () => {
   for (const id of markers.players) {
     const svg = read(`assets/piece-${id}.svg`);
     assert.match(svg, new RegExp(`data-marker-id="${id}"`));
-    assert.match(svg, /viewBox=/);
+    assert.match(svg, /viewBox="0 0 340 340"/);
+    // 頂面 ArUco 有效包圍盒應落在摺線框 (75,75)-(265,265) 內
+    const m = svg.match(/data-marker-id="\d+" transform="translate\((\d+),(\d+)\)"/);
+    assert.ok(m, `棋子 ${id} 缺頂面標記`);
+    const [x, y] = [Number(m[1]), Number(m[2])];
+    assert.ok(x >= 75 && y >= 75 && x + 160 <= 265 && y + 160 <= 265, `棋子 ${id} 頂面超出摺線`);
+    // 四側面角色名（上下 + 左右旋轉）至少出現 2 次
+    assert.ok((svg.match(/<text/g) ?? []).length >= 4, `棋子 ${id} 側面文字不足`);
+    assert.match(svg, /stroke-dasharray/);
   }
 });
 
@@ -59,6 +68,6 @@ test("合成測試夾具存在且附期望格位", () => {
   assert.ok(fixture.pieces.length >= 2);
   for (const p of fixture.pieces) {
     assert.ok(markers.players.includes(p.id), `未知玩家標記 ${p.id}`);
-    assert.ok(p.tile >= 0 && p.tile < 24, `格位越界 ${p.tile}`);
+    assert.ok(p.tile >= 0 && p.tile < 20, `格位越界 ${p.tile}`);
   }
 });

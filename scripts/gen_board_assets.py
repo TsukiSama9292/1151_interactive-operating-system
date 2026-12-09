@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""重產 6x6 可列印棋盤、摺紙棋子與合成夾具（工單 04）。
+
+幾何（viewBox 990x990 座標系，與 vision.json 一致）：
+- 格網 origin (110,110)、cell 130 → 6x6 外圈 20 格（index 由 board.json 決定，0 右下順時針）。
+- 四角 ArUco 0-3 置於外框外側（中心 (60,60)/(930,60)/(930,930)/(60,930)），不被格位裁切。
+- 棋子展開圖：中央頂面 ArUco 10-13（約 4.5cm）+ 四側面（角色名置中+角色色），摺線以虛線標示。
+輸出：src/assets/board-layout.svg、piece-10..13.svg、fixture-board.png/.gray、
+src/data/fixture.json、fixture-detection.json。不依賴外部套件（PIL 僅畫夾具灰階圖）。
+"""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SIZE = 6
+ORIGIN = 110
+CELL = 130
+BOARD = 990
+
+board = json.loads((ROOT / "src/data/board.json").read_text(encoding="utf-8"))
+tiles = {t["index"]: t for t in board["tiles"]}
+markers = json.loads((ROOT / "src/data/aruco-markers.json").read_text(encoding="utf-8"))
+patterns = markers["patterns"]
+
+TYPE_FILL = {
+    "start": ("#e6f4ea", "#2e7d54"),
+    "quiz": ("#eaf2f9", "#4f7fab"),
+    "event": ("#faf3e8", "#b8823c"),
+    "chance": ("#f0edf7", "#7561a3"),
+    "fate": ("#faecea", "#b4432f"),
+    "jail": ("#efe9f5", "#5c4a6b"),
+}
+TYPE_LABEL = {
+    "start": "GO",
+    "chance": "機會",
+    "fate": "命運",
+    "jail": "監獄",
+}
+
+
+def ring_cell(index: int):
+    """index → (row, col)：0 右下，順時針（與 ui.ts ringCell 一致）。"""
+    side = SIZE - 1
+    if index <= side:
+        return side, side - index
+    if index <= side * 2:
+        return side - (index - side), 0
+    if index <= side * 3:
+        return 0, index - side * 2
+    return index - side * 3, side
+
+
+def marker_group(mid: int, x: int, y: int, cell: int) -> str:
+    """把 6x6 ArUco 位元花樣畫成 rect 群；1=黑、0=白（最外圈保證全黑邊框）。
+    rect 一律用相對座標（0 起），位移只由 <g transform> 負責，避免雙倍位移。"""
+    pat = patterns[str(mid)]
+    u = cell / 6
+    rects = []
+    for r in range(6):
+        for c in range(6):
+            fill = "#000" if pat[r][c] == 1 else "#fff"
+            rects.append(
+                f'<rect x="{c * u:.1f}" y="{r * u:.1f}" width="{u:.1f}" height="{u:.1f}" fill="{fill}"/>'
+            )
+    return (
+        f'<g data-marker-id="{mid}" transform="translate({x},{y})">'
+        + "".join(rects)
+        + "</g>"
+    )
+
+
+def sub_label(tile) -> str:
+    if tile["type"] == "quiz":
+        return {1: "基礎 +1", 2: "進階 +2", 3: "挑戰 +3"}[tile.get("level", 1)]
+    if tile["type"] == "event":
+        e = tile.get("effect", {})
+        if e.get("goToJail"):
+            return "入監"
+        if e.get("skipTurns"):
+            return f"暫停 {e['skipTurns']} 回合"
+        g = e.get("gpu", 0)
+        return f"{'+' if g > 0 else ''}{g} GPU"
+    return ""
+
+
+def build_board_svg() -> str:
+    corner_xy = [(20, 20), (890, 20), (890, 890), (20, 890)]  # 80x80 角標，中心 (60,60)/(930,60)/(930,930)/(60,930)，落在格網(110..890)外側
+    parts = []
+    parts.append(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {BOARD} {BOARD}" '
+        f'width="500mm" height="500mm" role="img" '
+        f'aria-label="大富翁 AI 通識教育棋盤（6x6、20 格），含四角 ArUco 定位標記">'
+    )
+    parts.append("<title>大富翁 AI 通識教育 — 可列印棋盤（20 格，ArUco DICT_4X4_50；50x50cm）</title>")
+    parts.append("<style>")
+    parts.append(".tile rect { stroke-width: 3; }")
+    parts.append(".tile text { fill: #24313a; font-family: sans-serif; font-weight: 600; }")
+    for typ, (fill, stroke) in TYPE_FILL.items():
+        parts.append(f".tile-{typ} rect {{ fill: {fill}; stroke: {stroke}; }}")
+    parts.append("</style>")
+    parts.append(f'<rect width="{BOARD}" height="{BOARD}" fill="#fff"/>')
+    # 中央 AI 晶片島（簡化向量：晶片 + 六主題字）
+    cx, cy = ORIGIN + CELL, ORIGIN + CELL
+    cw = CELL * (SIZE - 2)
+    parts.append(
+        f'<g data-center="chip-island">'
+        f'<rect x="{cx}" y="{cy}" width="{cw}" height="{cw}" rx="18" fill="#dcebf5" stroke="#1f3a5f" stroke-width="4"/>'
+        f'<rect x="{cx + cw/2 - 90}" y="{cy + cw/2 - 90}" width="180" height="180" rx="24" fill="#1f3a5f"/>'
+        f'<rect x="{cx + cw/2 - 48}" y="{cy + cw/2 - 48}" width="96" height="96" rx="14" fill="#b8823c"/>'
+        f'<circle cx="{cx + cw/2}" cy="{cy + cw/2}" r="24" fill="#f4f6f8"/>'
+        f'<text x="{cx + cw/2}" y="{cy + 70}" text-anchor="middle" font-size="44" font-weight="700" fill="#1f3a5f" font-family="sans-serif">AI 晶片島</text>'
+        f'<text x="{cx + cw/2}" y="{cy + cw - 36}" text-anchor="middle" font-size="24" fill="#24313a" font-family="sans-serif">生成式・隱私・偏見・著作權・永續・基礎</text>'
+        f"</g>"
+    )
+    # 格位（依 index 順序輸出，data-tile-index 穩定可查）
+    for idx in range(20):
+        tile = tiles[idx]
+        row, col = ring_cell(idx)
+        x = ORIGIN + col * CELL + 3
+        y = ORIGIN + row * CELL + 3
+        w = CELL - 6
+        label = TYPE_LABEL.get(tile["type"], tile["name"])
+        sub = sub_label(tile)
+        parts.append(f'<g data-tile-index="{idx}" class="tile tile-{tile["type"]}">')
+        parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{w}" rx="10"/>')
+        parts.append(
+            f'<text x="{x + w/2:.0f}" y="{y + w/2 - 8:.0f}" text-anchor="middle" font-size="30">{label}</text>'
+        )
+        if sub:
+            parts.append(
+                f'<text x="{x + w/2:.0f}" y="{y + w/2 + 30:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
+            )
+        parts.append("</g>")
+    # 四角 ArUco（外框外側，中心 (60,60)/(930,60)/(930,930)/(60,930)）
+    for mid, (x, y) in zip([0, 1, 2, 3], corner_xy):
+        parts.append(marker_group(mid, x, y, 80))
+    # 裁切輔助線（格網外框）
+    parts.append(
+        f'<rect x="{ORIGIN - 9}" y="{ORIGIN - 9}" width="{CELL * SIZE + 18}" height="{CELL * SIZE + 18}" fill="none" stroke="#24313a" stroke-width="4"/>'
+    )
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+ROLES = {10: ("工程師", "#2f6f8f"), 11: ("設計師", "#b8823c"), 12: ("記者", "#7561a3"), 13: ("學生", "#2e7d54")}
+
+
+def build_piece_svg(pid: int) -> str:
+    name, color = ROLES[pid]
+    # 展開圖 340x340（80mm 寬）：中央頂面 190x190（≈44.7mm），四側面各含角色名（置中於側面內）
+    top, tsize = 75, 190
+    side_w, side_h = 65, 190
+    parts = []
+    parts.append(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" width="80mm" height="80mm" '
+        f'role="img" aria-label="摺紙棋子 {name}（ArUco {pid}）">'
+    )
+    parts.append(f"<title>摺紙棋子 — {name}（ArUco {pid}；沿虛線摺起，頂面朝上）</title>")
+    parts.append('<rect width="340" height="340" fill="#fff"/>')
+    # 四側面（含角色名置中）
+    sides = [
+        (top, top - side_w, tsize, side_w), (top, top + tsize, tsize, side_w),
+        (top - side_w, top, side_w, tsize), (top + tsize, top, side_w, tsize),
+    ]
+    for (x, y, w, h) in sides:
+        parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}" stroke="#24313a" stroke-width="2"/>')
+        if w > h:  # 上下側面：文字水平置中
+            parts.append(f'<text x="{x + w / 2:.0f}" y="{y + h / 2 + 7:.0f}" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="600">{name}</text>')
+        else:  # 左右側面：文字旋轉 90 度置中
+            cx, cy = x + w / 2, y + h / 2
+            parts.append(f'<text x="{cx:.0f}" y="{cy:.0f}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="20" font-weight="600" transform="rotate(-90 {cx:.0f} {cy:.0f})">{name}</text>')
+    # 頂面 ArUco（落在摺線圍出的頂面內，與摺線框對齊留白 15 單位 quiet zone）
+    parts.append(marker_group(pid, top + 15, top + 15, tsize - 30))
+    # 摺線（虛線，圍出頂面）
+    parts.append('<g stroke="#b4432f" stroke-width="2" stroke-dasharray="8 6" fill="none">')
+    parts.append(f'<line x1="{top}" y1="{top}" x2="{top + tsize}" y2="{top}"/>')
+    parts.append(f'<line x1="{top}" y1="{top + tsize}" x2="{top + tsize}" y2="{top + tsize}"/>')
+    parts.append(f'<line x1="{top}" y1="{top}" x2="{top}" y2="{top + tsize}"/>')
+    parts.append(f'<line x1="{top + tsize}" y1="{top}" x2="{top + tsize}" y2="{top + tsize}"/>')
+    parts.append("</g>")
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+def build_fixture():
+    """合成俯視夾具：1280x1040 灰階圖，四角標 + 三枚棋子於已知格位（與 vision 幾何一致）。"""
+    from PIL import Image, ImageDraw
+
+    W, H = 1280, 1040
+    # 棋盤座標 (990) → 影像座標：平移 +70/+25（版面置於畫布左上偏置，模擬鏡頭框）
+    OX, OY = 70, 25
+    img = Image.new("L", (W, H), 235)
+    d = ImageDraw.Draw(img)
+    # 棋盤格網底
+    d.rectangle([OX + ORIGIN, OY + ORIGIN, OX + ORIGIN + CELL * SIZE, OY + ORIGIN + CELL * SIZE], outline=0, width=4)
+    for idx in range(20):
+        row, col = ring_cell(idx)
+        x0, y0 = OX + ORIGIN + col * CELL, OY + ORIGIN + row * CELL
+        d.rectangle([x0, y0, x0 + CELL, y0 + CELL], outline=90, width=2)
+
+    def draw_marker(mid: int, cx: float, cy: float, cell_px: int):
+        pat = patterns[str(mid)]
+        u = cell_px / 6
+        x0, y0 = cx - cell_px / 2, cy - cell_px / 2
+        for r in range(6):
+            for c in range(6):
+                v = 0 if pat[r][c] == 1 else 255
+                d.rectangle([x0 + c * u, y0 + r * u, x0 + (c + 1) * u, y0 + (r + 1) * u], fill=v)
+
+    corner_centers = [(60, 60), (930, 60), (930, 930), (60, 930)]
+    for mid, (cx, cy) in enumerate(corner_centers):
+        draw_marker(mid, OX + cx, OY + cy, 80)
+
+    # 棋子：id 10 在格 17（右邊）、11 在格 9（左邊）、12 在格 2（下邊）
+    pieces_spec = [(10, 17), (11, 9), (12, 2)]
+    pieces = []
+    for pid, tile_idx in pieces_spec:
+        row, col = ring_cell(tile_idx)
+        cx = OX + ORIGIN + (col + 0.5) * CELL
+        cy = OY + ORIGIN + (row + 0.5) * CELL
+        draw_marker(pid, cx, cy, 84)
+        pieces.append({"id": pid, "tile": tile_idx, "center": [cx, cy]})
+
+    assets = ROOT / "src/assets"
+    img.save(assets / "fixture-board.png")
+    with open(assets / "fixture-board.gray", "wb") as f:
+        f.write(img.tobytes())
+    fixture = {
+        "image": "assets/fixture-board.png",
+        "width": W,
+        "height": H,
+        "boardCorners": [[OX + cx, OY + cy] for (cx, cy) in corner_centers],
+        "boardOrigin": [OX + ORIGIN, OY + ORIGIN],
+        "cell": CELL,
+        "cornerMarkerSize": 80,
+        "pieceMarkerSize": 84,
+        "gray": "assets/fixture-board.gray",
+        "pieces": pieces,
+    }
+    (ROOT / "src/data/fixture.json").write_text(
+        json.dumps(fixture, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    ids = [0, 1, 2, 3] + [p["id"] for p in pieces]
+    cents = [[OX + cx, OY + cy] for (cx, cy) in corner_centers] + [p["center"] for p in pieces]
+    (ROOT / "src/data/fixture-detection.json").write_text(
+        json.dumps({"ids": ids, "centers": cents}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return fixture
+
+
+def main():
+    assets = ROOT / "src/assets"
+    (assets / "board-layout.svg").write_text(build_board_svg(), encoding="utf-8")
+    # PDF 不由本腳本直接寫出：以 convert 產向量轉檔（見 README 指令），避免重跑清空現有 PDF。
+    for pid in (10, 11, 12, 13):
+        (assets / f"piece-{pid}.svg").write_text(build_piece_svg(pid), encoding="utf-8")
+    build_fixture()
+    # vision.json 定版幾何（與上方一致）
+    vision = {
+        "dictionary": "DICT_4X4_50",
+        "cornerIds": [0, 1, 2, 3],
+        "playerIds": [10, 11, 12, 13],
+        "cornerReference": [[60, 60], [930, 60], [930, 930], [60, 930]],
+        "boardOrigin": [ORIGIN, ORIGIN],
+        "cell": CELL,
+        "size": SIZE,
+        "minStableFrames": 3,
+    }
+    (ROOT / "src/data/vision.json").write_text(
+        json.dumps(vision, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print("board-layout.svg / piece-10..13.svg / fixture / vision.json 已重產")
+
+
+if __name__ == "__main__":
+    main()

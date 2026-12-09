@@ -15,12 +15,14 @@
 - [x] **遷移工單 02**：JSON 集中 `src/data/`、純函式集中 `src/lib/`、核心測試移植為 Vitest
 - [x] **遷移工單 03**：React 棋盤／回合／面板／存檔／滑鼠鍵盤 fallback
 - [x] **遷移工單 04**：pnpm OpenCV.js、鏡頭生命週期、CV 與骰子落點比對、移除 `vendor/`
-- [x] **遷移工單 05**：pnpm Three.js、AR 對位／光環／算力站／指示／特效與降級
+- [x] **遷移工單 05（舊版）**：pnpm Three.js、AR 對位／光環／算力站／指示／特效與降級（20 格版已移除算力站）
 - [x] **遷移工單 06**：Playwright 五情境、文件同步、spec／工單 completed 並歸檔
 - [x] **CV 虛擬攝影機**：修正瀏覽器 OpenCV 載入、多標記讀取與影片播放停格；
       新增 `pnpm run demo:cv`，用 3D 棋盤＋假攝影機驗證真辨識與自動移動
 
-目前驗證：`pnpm run test` 101 項、`pnpm run e2e` 7 情境（含工具鏈首頁）、typecheck、lint、
+> 註：以下為遷移階段歷史紀錄；20 格 GPU 版改版（工單 06）後棋盤為 6×6／20 格、初始 3 GPU，驗證數字見下。
+
+目前驗證：`pnpm run test` 118 項、`pnpm run e2e` 11 情境（含工具鏈首頁）、typecheck、lint、
 `pnpm run build`、`pre-commit run --all-files` 全綠。流程情境皆有明確的流程推進斷言與零 console 錯誤，
 失敗時非零退出。真辨識另以 `pnpm run demo:cv` 驗證（見下一節與
 [`cv-virtual-camera.md`](cv-virtual-camera.md)）。

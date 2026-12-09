@@ -1,10 +1,18 @@
 // AR 內容規格 — 純計算，不碰 WebGL／DOM／遊戲狀態。
-// 由 board.json 與玩家狀態產生 3D 模型／指示／特效的資料，渲染層只照規格畫。
+// 由 board.json 與玩家狀態產生簡化疊合資料（工單 05）：
+// 只做當前格光環、GPU 數值牌、當前玩家提示三種，不做整張 3D 棋盤或 20 格 3D 模型。
 
 import { tileScreenCenter, mapImageToDisplay } from "./ar-render";
 
-const ICONS = { start: "▶", quiz: "?", station: "▣", chance: "✦", fate: "☁", charging: "⚡" };
-const LABELS = { start: "起點", quiz: "填空", station: "算力站", chance: "機會", fate: "命運", charging: "充電" };
+const ICONS = { start: "▶", quiz: "?", event: "⚡", chance: "✦", fate: "☁", jail: "⛓" };
+const LABELS: Record<string, string> = {
+  start: "GO",
+  quiz: "題目",
+  event: "事件",
+  chance: "機會",
+  fate: "命運",
+  jail: "監獄",
+};
 const EFFECTS = {
   quizCorrect: { icon: "✓", label: "答對", duration: 700 },
   quizWrong: { icon: "!", label: "答錯", duration: 500 },
@@ -15,24 +23,6 @@ function positionOf(tile: any, project: any, refs: any, viewport: any) {
   return mapImageToDisplay(tileScreenCenter(tile, project, refs), viewport);
 }
 
-// 算力站 3D 模型：依 board 的 station 格產生，owner 為玩家索引或 null。
-export function stationSpecs(board: any, players: any, project: any, refs: any, viewport = null) {
-  if (!project) return [];
-  return board.tiles
-    .filter((t: any) => t.type === "station")
-    .map((t: any) => {
-      const owner = players.findIndex((p: any) => (p.stations ?? []).includes(t.index));
-      return {
-        tile: t.index,
-        position: positionOf(t.index, project, refs, viewport),
-        owner: owner < 0 ? null : owner,
-        owned: owner >= 0,
-        price: t.price,
-        toll: t.toll,
-      };
-    });
-}
-
 // 格位型別指示：每格一個圖示＋文字標籤，不依賴顏色單獨傳達資訊。
 export function tileIndicatorSpecs(board: any, project: any, refs: any, viewport = null) {
   if (!project) return [];
@@ -40,9 +30,39 @@ export function tileIndicatorSpecs(board: any, project: any, refs: any, viewport
     tile: t.index,
     kind: t.type,
     icon: (ICONS as any)[t.type] ?? "·",
-    label: (LABELS as any)[t.type] ?? t.name,
+    label: t.name ?? (LABELS as any)[t.type] ?? t.type,
     position: positionOf(t.index, project, refs, viewport),
   }));
+}
+
+// 簡化疊合規格：當前格光環 + GPU 數值牌 + 當前玩家提示（皆為資料，不含模型載入）。
+// 狀態不完整（玩家缺失／turnIndex 越界／格位缺值）時回空規格降級，絕不拋例外中斷遊戲。
+export function simplifiedOverlaySpecs(state: any, board: any, project: any, refs: any, viewport = null) {
+  const empty = { halo: null, gpuCards: [], turnHint: null } as const;
+  if (!project || !state || !Array.isArray(state.players) || state.players.length === 0) return { ...empty };
+  const current = state.players[state.turnIndex];
+  if (!current || typeof current.position !== "number" || !Array.isArray(board?.tiles)) return { ...empty };
+  const haloTile = current.position;
+  const halo = {
+    tile: haloTile,
+    kind: board.tiles.find((t: any) => t.index === haloTile)?.type ?? "?",
+    position: positionOf(haloTile, project, refs, viewport),
+  };
+  const gpuCards = state.players
+    .filter((p: any) => typeof p?.position === "number")
+    .map((p: any) => ({
+      playerId: p.id,
+      name: typeof p.name === "string" ? p.name : String(p.id ?? "?"),
+      gpu: typeof p.gpu === "number" ? p.gpu : 0,
+      label: `${typeof p.name === "string" ? p.name : String(p.id ?? "?")} ${typeof p.gpu === "number" ? p.gpu : 0} GPU`,
+      position: positionOf(p.position, project, refs, viewport),
+    }));
+  const turnHint = {
+    playerId: current.id,
+    label: `${typeof current.name === "string" ? current.name : String(current.id ?? "?")} 的回合`,
+    position: halo.position,
+  };
+  return { halo, gpuCards, turnHint };
 }
 
 // 答題／抽卡特效：有圖示與文字；reducedMotion 時只切換狀態不做位移縮放。

@@ -2,13 +2,14 @@
 import type { Question } from "./types";
 
 // 外圈 index → (row, col)；邊長由 board.json 的 size 推得，不硬編遊戲數值。
-// size=7 時 side=6，四段各 6 格，共 24 格。
+// 方向與茶葉大富翁一致：index 0 在右下 GO，沿下邊往左 → 左邊往上 → 上邊往右 → 右邊往下。
+// size=6 時四段各 5 格，共 20 格。
 export function ringCell(index: number, size: number) {
   const side = size - 1;
-  if (index <= side) return { row: side, col: index };
-  if (index <= side * 2) return { row: side - (index - side), col: side };
-  if (index <= side * 3) return { row: 0, col: side - (index - side * 2) };
-  return { row: index - side * 3, col: 0 };
+  if (index <= side) return { row: side, col: side - index };
+  if (index <= side * 2) return { row: side - (index - side), col: 0 };
+  if (index <= side * 3) return { row: 0, col: index - side * 2 };
+  return { row: index - side * 3, col: side };
 }
 
 // 答案比對：去除首尾空白、全形半形正規化、忽略大小寫與標點。

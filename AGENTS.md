@@ -97,7 +97,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## 遊戲操作
 
-- 主要流程（擲骰、答題、買地、抽卡）必須可純鍵盤操作；
+- 主要流程（擲骰、答題、事件、抽卡）必須可純鍵盤操作；
   棋盤格位以方向鍵巡覽、Enter 選擇（攝影機不可用時的主要替代路徑）。
 - 觸控目標至少 44px；icon-only 按鈕要有 `aria-label` 與可見 focus ring。
 - 不移除 focus ring；焦點順序＝回合流程順序。
@@ -105,7 +105,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## 答題與回饋
 
 - 題目區 `role="status"` `aria-live="polite"`，答案公布後螢幕閱讀器會朗讀。
-- 答對／答錯不只用顏色：加圖示＋文字（「答對 +200 GPU」）。
+- 答對／答錯不只用顏色：加圖示＋文字（「答對 +2 GPU」）。
 - 錯誤訊息綁在欄位旁（`aria-describedby`），失焦後才校驗，不逐字跳警告。
 
 ## Motion
@@ -136,8 +136,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 |---|---|
 | `src/data/questions.json` | 分級題庫：id、text、answer、level(1-3)、topic、explanation、sdg |
 | `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
-| `src/data/board.json` | 棋盤 24 格：index、type、price/toll/question |
-| `src/data/config.json` | 遊戲常數：initialGPU、passStartGPU、rewardRange … |
+| `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
+| `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
 | `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
 
@@ -262,7 +262,7 @@ bash scripts/check-tracked-secrets.sh
 | 位置 | 職責 |
 |---|---|
 | `src/app/` | 頁面、layout、全域樣式；需要攝影機／localStorage 的頁面標 `'use client'` |
-| `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、算力站面板、AR canvas） |
+| `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、AR canvas） |
 | `src/lib/` | 純函式：core 狀態機、flow 事件整合、vision、ar-render／ar-scene／ar-content、storage |
 | `src/data/` | JSON 資料唯一來源，用 import 讀取 |
 | `src/tests/` | Vitest 單元與 Testing Library 元件測試 |
@@ -306,14 +306,14 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 
 ## GPU 結算（數值來自 config.json，不硬編）
 
-- 初始 1,000；過起點 +200；填空題對 +100／+200／+300（level 1/2/3）、錯 -50。
-- 算力站購買 200～400；過路費 50～150；擁有者答對當題過路費加倍、答錯減半。
-- 現金不足 → 半價變賣算力站；仍不足 → 破產 → 立即結算。
-- 破產結算：最高 GPU 勝；同分比算力站總值 → 比答對題數 → 仍同分並列。
+- 初始 3 GPU（1 茶籌 = 1 GPU）；經過或停留 GO 都不給 GPU。
+- 題目答對 +1／+2／+3（基礎／進階／挑戰）、答錯 −1；事件格 +2／+2／+3／−2／暫停／入監。
+- 任一玩家 GPU 歸零 → 立即破產結束；勝負比 GPU → 答對題數 → 再同比並列。
+- 題目格固定 3 基礎／4 進階／3 挑戰，踩到才從同 level 未出過題庫抽題。
 
 ## CV 事件整合
 
-- CV 路徑要求棋子落點等於骰子結果，避免誤判被當成繞一圈多領過起點。
+- CV 路徑要求棋子落點等於骰子結果，避免誤判把棋子誤認成另一格而觸發錯誤事件。
 - 手動確認／手動選格可指定任意格，但仍必須走核心函式轉移。
 
 ## 題目判定
@@ -644,7 +644,7 @@ UI/UX work must improve task completion, readability, and trust. Do not treat
 - 現在誰的回合、下一步做什麼，必須一眼可見（當前玩家高亮＋提示列）。
 - 每個重要狀態都要有設計過的表面：載入中、空狀態、錯誤、離線、
   攝影機權限被拒、辨識失敗、存檔毀損、遊戲結束。
-- 微文案用自然繁體中文、簡短具體；術語（GPU、算力站）首次出現給一句白話。
+- 微文案用自然繁體中文、簡短具體；術語（GPU）首次出現給一句白話。
 
 ## 答題體驗
 

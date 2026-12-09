@@ -1,7 +1,7 @@
 # 1151 互動式系統設計 — 大富翁 AI 通識教育（AR＋教育桌遊）
 
 結合**實體桌遊、WebCam 辨識與 AR 疊合**的 AI 通識教材。玩家圍繞同一張紙張地圖
-擲骰前進，在填空格回答分級 AI 題目、抽機會／命運卡、購買算力站，以 GPU 結算勝負。
+擲骰前進，在題目格回答分級 AI 題目（+1／+2／+3）、踩事件格增減 GPU、抽機會／命運卡，以 GPU 結算勝負；每人初始 3 GPU，任一人破產立即結束。
 對象為高中、大學與非資工社會人士，呼應 SDG 4、10、12。
 
 ## 技術 stack
@@ -31,8 +31,8 @@
 pnpm install
 pnpm run dev                 # http://localhost:3000
 pnpm run build && pnpm start
-pnpm run test                # Vitest（101 項）
-pnpm run e2e                 # Playwright（7 情境；首次先 pnpm exec playwright install chromium）
+pnpm run test                # Vitest（118 項）
+pnpm run e2e                 # Playwright（11 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
@@ -66,10 +66,10 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（101 項 Vitest）、`pnpm run e2e`（7 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
-E2E 涵蓋假 CV 全流程、滑鼠／鍵盤手動選格、無 WebGL、減少動態效果、破產結算與離線操作；
+`pnpm run test`（118 項 Vitest）、`pnpm run e2e`（11 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+E2E 涵蓋假 CV 全流程與落點不一致手動覆蓋、滑鼠／鍵盤手動選格、無 WebGL、減少動態效果、暫停與入監、2 人與 4 人破產結算（含勝者與錯題四欄斷言）與離線操作；
 流程情境都有明確的流程斷言與零 console 錯誤，失敗時非零退出。
-「假 CV」是 `?fakeCv=1` 測試接縫，不是真實 ArUco 辨識。
+「假 CV」是 `?fakeCv=1` 測試接縫（`?fakeCvTile=<格位>` 可強制錯誤落點驗證手動確認），不是真實 ArUco 辨識。
 
 瀏覽器端的真實 ArUco 辨識已用 3D 虛擬攝影機驗證：`pnpm run demo:cv` 會擲骰、
 用 Three.js 渲染 3D 棋盤、以 Chromium 假攝影機餵入 Y4M，確認 App 同時辨識
@@ -77,6 +77,8 @@ E2E 涵蓋假 CV 全流程、滑鼠／鍵盤手動選格、無 WebGL、減少動
 （詳見 [docs/development/cv-virtual-camera.md](docs/development/cv-virtual-camera.md)）。
 **實體印刷棋盤與真實鏡頭尚未驗證**：紙張反光、照明、對焦、鏡頭畸變與遮擋
 仍需真人與器材實測；虛擬驗證只證明程式管線正確，不代表實體環境可用。
+1024×768 螢幕截圖已檢查（棋盤、字級、無橫向溢出）；投影 2 公尺可讀性、50cm 實際印製與摺紙、
+2 人／4 人真人實玩節奏尚未實測，屬待補手動驗收。
 
 ## 品質閘門（每個 clone 裝一次）
 
