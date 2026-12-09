@@ -152,7 +152,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## localStorage 玩家狀態
 
-- 唯一 key：`monopoly-ai-save-v1`（版本化；未來結構變更開 `v2` 並提供遷移）。
+- 唯一 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
 - 結構：`{ players[], turnIndex, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態。

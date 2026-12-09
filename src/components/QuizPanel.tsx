@@ -8,10 +8,11 @@ import { useDialogFocus } from "./useDialogFocus";
 interface QuizPanelProps {
   pending: NonNullable<QuizPending>;
   reward: number;
+  wrongPenalty: number;
   onAnswer: (correct: boolean, given: string, revealed: boolean) => void;
 }
 
-export default function QuizPanel({ pending, reward, onAnswer }: QuizPanelProps) {
+export default function QuizPanel({ pending, reward, wrongPenalty, onAnswer }: QuizPanelProps) {
   const { question } = pending;
   const input = useRef<HTMLInputElement>(null);
   const dialog = useDialogFocus(false);
@@ -22,7 +23,7 @@ export default function QuizPanel({ pending, reward, onAnswer }: QuizPanelProps)
 
   const meta = `${levelLabel(question.level)}・${topicLabel(question.topic)}`;
 
-  // 送出即結算：答對全額、答錯 −1（core 記錄 attempts），不提供看解析後改答。
+  // 送出即結算：答對全額、答錯扣 wrongPenalty（core 記錄 attempts），不提供看解析後改答。
   function submit(revealed = false) {
     const value = input.current?.value.trim() ?? "";
     if (!value) return;
@@ -33,7 +34,7 @@ export default function QuizPanel({ pending, reward, onAnswer }: QuizPanelProps)
   return (
     <div className="modal">
       <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="quiz-text" ref={dialog}>
-        <p className="quiz-meta" id="quiz-topic">{meta}・答對 +{reward} GPU・答錯 −1 GPU</p>
+        <p className="quiz-meta" id="quiz-topic">{meta}・答對 +{reward} GPU・答錯 −{wrongPenalty} GPU</p>
         <h2 id="quiz-text">{question.text}</h2>
         <label className="field">
           <span>你的答案</span>
@@ -48,7 +49,7 @@ export default function QuizPanel({ pending, reward, onAnswer }: QuizPanelProps)
           />
         </label>
         <p className="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite">
-          送出後立即結算：答對 +{reward} GPU，答錯 −1 GPU 並顯示解析。
+          送出後立即結算：答對 +{reward} GPU，答錯 −{wrongPenalty} GPU 並顯示解析。
         </p>
         <div className="modal-actions">
           <button className="btn primary" type="button" onClick={() => submit(false)}>送出答案</button>

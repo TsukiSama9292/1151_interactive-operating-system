@@ -41,3 +41,8 @@
 
 - 阻塞：01、02。
 - 被阻塞：05（AR 疊合位置）、06（E2E 與文件）。
+
+## 修補紀錄（feat 分支 review）
+
+- QuizPanel 答錯扣分改由 `wrongPenalty` prop 參數化（原寫死 −1）。
+- GameOverPanel 各主題改顯示「答對／總數」（attempts 彙總）；並列優勝者顯示全部姓名。

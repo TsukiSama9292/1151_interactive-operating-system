@@ -35,3 +35,8 @@
 
 - 阻塞：01。
 - 被阻塞：05（AR 整合）。
+
+## 修補紀錄（feat 分支 review）
+
+- `board-layout.pdf` 原為點陣轉檔（850pt/12MB），已以 LibreOffice 向量重產（1418pt≈500mm/35KB）。
+- `gen_board_assets.py` 的題目獎勵標籤改讀 `config.json` 的 `questionReward`；PDF 轉檔說明改述工具。

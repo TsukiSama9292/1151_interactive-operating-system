@@ -18,6 +18,7 @@ CELL = 130
 BOARD = 990
 
 board = json.loads((ROOT / "src/data/board.json").read_text(encoding="utf-8"))
+config = json.loads((ROOT / "src/data/config.json").read_text(encoding="utf-8"))
 tiles = {t["index"]: t for t in board["tiles"]}
 markers = json.loads((ROOT / "src/data/aruco-markers.json").read_text(encoding="utf-8"))
 patterns = markers["patterns"]
@@ -69,9 +70,16 @@ def marker_group(mid: int, x: int, y: int, cell: int) -> str:
     )
 
 
+LEVEL_NAMES = {1: "基礎", 2: "進階", 3: "挑戰"}
+
+
 def sub_label(tile) -> str:
     if tile["type"] == "quiz":
-        return {1: "基礎 +1", 2: "進階 +2", 3: "挑戰 +3"}[tile.get("level", 1)]
+        level = tile.get("level", 1)
+        reward = config.get("questionReward", {}).get(str(level))
+        if reward is None:
+            reward = config.get("questionReward", {}).get(level, "?")
+        return f"{LEVEL_NAMES.get(level, '?')} +{reward}"
     if tile["type"] == "event":
         e = tile.get("effect", {})
         if e.get("goToJail"):
@@ -252,7 +260,7 @@ def build_fixture():
 def main():
     assets = ROOT / "src/assets"
     (assets / "board-layout.svg").write_text(build_board_svg(), encoding="utf-8")
-    # PDF 不由本腳本直接寫出：以 convert 產向量轉檔（見 README 指令），避免重跑清空現有 PDF。
+    # PDF 不由本腳本直接寫出：以 LibreOffice 向量轉檔重產（見 README 指令），避免重跑清空現有 PDF。
     for pid in (10, 11, 12, 13):
         (assets / f"piece-{pid}.svg").write_text(build_piece_svg(pid), encoding="utf-8")
     build_fixture()
