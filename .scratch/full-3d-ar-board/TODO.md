@@ -66,5 +66,5 @@
 - [x] 11 文件同步（玩法、README、設計、授權清單）
 - [x] 11 截圖與 E2E 全量驗收
 - [x] 11 code-review＋修復（2 個 must-fix＋vision 健壯性、截圖時機）
-- [x] 11 commit＋auto-push
-- [x] 全部完成後合併回 main（本功能直接在 main 上完成）
+- [x] 11 commit＋auto-push（19c4b04，`feat/full-3d-ar-board`）
+- [ ] 全部完成後合併回 main（待開發者確認成果後執行）
