@@ -111,6 +111,7 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
     })),
     bank,
     turnIndex: startIndex,
+    turnSeq: 0,
     dice: 0,
     rngSeed: seed,
     rngIndex: 0,
@@ -347,6 +348,8 @@ function advanceTurn(state: any) {
   // 呼叫端（settle/passSkippedTurn）已 clone，檔頭「不修改輸入」由守衛函式保證。
   const next = state;
   next.turnIndex = (next.turnIndex + 1) % next.players.length;
+  // 單調遞增的回合序號：同一位玩家下一輪的 turnIndex 會重複，撤回封印需要唯一回合身分。
+  next.turnSeq += 1;
   next.phase = PHASE.WAIT_ROLL;
   next.pending = null;
   next.rerolledThisTurn = false;

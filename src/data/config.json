@@ -5,5 +5,6 @@
   "playersMin": 2,
   "playersMax": 4,
   "questionReward": { "1": 1, "2": 2, "3": 3 },
-  "wrongPenalty": 1
+  "wrongPenalty": 1,
+  "undoDepth": 12
 }

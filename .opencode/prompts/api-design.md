@@ -25,10 +25,12 @@
 
 ## localStorage 玩家狀態
 
-- 唯一 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
-- 結構：`{ players[], turnIndex, phase, deckState, rngSeed, savedAt }`。
+- 主存檔 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
+- 撤回快照 key：`monopoly-ai-undo-v2`；內容為最多 12 筆的狀態快照陣列。
+- 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
-- 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態。
+- 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
+  主存檔被丟棄時一併清除撤回快照，避免還原到另一場舊局。
 - 只能在客戶端讀寫（Next.js 中於 client component 的 effect／事件裡操作）。
 
 ## 模組邊界

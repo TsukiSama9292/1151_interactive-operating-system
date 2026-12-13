@@ -71,7 +71,7 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
         { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }] } },
         { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
       ],
-      turnIndex: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-basics-01"],
+      turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-basics-01"],
       deckState: { chance: [], fate: [] }, pending: null, banner: null, log: [],
       winnerIds: [], rerolledThisTurn: false, boardSize: 20, savedAt: Date.now(),
     };
@@ -310,6 +310,23 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   const mover = saved.players.find((p: { position: number }) => p.position === 2);
   expect(mover, "覆蓋後應落在格 2").toBeTruthy();
   expect(mover.gpu).toBe(5);
+  expect(errors).toEqual([]);
+});
+
+test("撤回：結算後可回到答題前，重新整理後快照仍在", async ({ page }) => {
+  const errors = watchErrors(page);
+  await freshGame(page);
+  await playQuizTile(page);
+  await resolveModal(page);
+  await page.getByRole("button", { name: "跳過特效" }).click();
+
+  // 重新整理：快照與主存檔分開存放，兩者都應存活。
+  await page.reload();
+  await expect(page.getByRole("button", { name: "撤回" })).toBeEnabled();
+  await page.getByRole("button", { name: "撤回" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const phase = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}").phase);
+  expect(phase).toBe("QUIZ");
   expect(errors).toEqual([]);
 });
 

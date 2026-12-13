@@ -4,14 +4,26 @@ import { beforeEach, expect, test } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
 import { board, cards, config, questions } from "../lib/data";
-import { PHASE, createGame } from "../lib/core";
+import { PHASE, attachBoard, createGame } from "../lib/core";
 import * as storage from "../lib/storage";
-import type { Player } from "../lib/types";
+import { snapshotOf } from "../lib/undo";
+import type { GameState, Player } from "../lib/types";
 
 beforeEach(() => {
   localStorage.clear();
   cleanup();
 });
+
+async function answerCurrentQuiz(value?: string) {
+  const dialog = await screen.findByRole("dialog");
+  const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
+  const question = questions.questions.find((q) => q.text === text);
+  fireEvent.change(within(dialog).getByLabelText("你的答案"), {
+    target: { value: value ?? question?.answers[0] ?? "" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  return question;
+}
 
 test("擲骰 → 手動選格 → 答對 → 換手且 GPU 增加", async () => {
   render(<Game />);
@@ -107,7 +119,7 @@ test("事件格：算力補給直接 +2 並換手", async () => {
 test("破產結算：結束排名面板出現", async () => {
   const base = createGame({ players: ["A", "B"], config, board, cards, seed: 42 });
   const bankruptPlayers = base.players.map((player: Player) => ({ ...player, gpu: 1 }));
-  const bankrupt = {
+  const bankrupt: GameState = {
     ...base,
     phase: PHASE.QUIZ,
     pending: { kind: "quiz", question: questions.questions[0] },
@@ -115,6 +127,7 @@ test("破產結算：結束排名面板出現", async () => {
     bank: config.gpuTotal - bankruptPlayers.reduce((sum: number, player: Player) => sum + player.gpu, 0),
   };
   storage.save(bankrupt);
+  storage.saveUndo([snapshotOf(bankrupt)]);
   render(<Game />);
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe(questions.questions[0].text);
@@ -123,6 +136,13 @@ test("破產結算：結束排名面板出現", async () => {
   const over = await screen.findByRole("dialog");
   expect(within(over).getByRole("heading", { level: 2 }).textContent).toBe("遊戲結束");
   expect(within(over).getByText(/錯題回顧/)).toBeTruthy();
+
+  // 破產後可撤回最後一步：回到答題前，結束面板關閉。
+  fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
+  fireEvent.click(screen.getByRole("button", { name: "撤回" }));
+  const back = await screen.findByRole("dialog");
+  expect(within(back).getByRole("heading", { level: 2 }).textContent).toBe(questions.questions[0].text);
+  expect(screen.queryByRole("heading", { name: "遊戲結束" })).toBeNull();
 });
 
 test("特效有圖示＋文字且可跳過，不阻塞結算", async () => {
@@ -165,4 +185,65 @@ test("玩家卡與銀行以晶片形狀呈現 GPU，數字仍可讀", async () =
   expect(chips.length).toBe(config.playersMin + 1);
   expect(screen.getAllByText(/^3 GPU$/).length).toBe(config.playersMin + 1);
   expect(screen.getByText(/銀行 21／30 GPU/)).toBeTruthy();
+});
+
+test("撤回：開局禁用並顯示原因，擲骰後可撤回且重新整理後仍在", async () => {
+  const first = render(<Game />);
+  const undo = await screen.findByRole("button", { name: "撤回" });
+  expect(undo).toHaveProperty("disabled", true);
+  expect(screen.getByText(/本回合沒有可撤回的步驟/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
+  expect(localStorage.getItem("monopoly-ai-undo-v2")).toBeTruthy();
+
+  first.unmount();
+  render(<Game />);
+  const restored = await screen.findByRole("button", { name: "撤回" });
+  expect(restored).toHaveProperty("disabled", false);
+  fireEvent.click(restored);
+  expect(screen.getByRole("button", { name: "擲骰" })).toHaveProperty("disabled", false);
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
+});
+
+test("結算後可撤回答題；下一位擲骰後封印上一回合", async () => {
+  render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
+  const question = await answerCurrentQuiz();
+
+  // 特效播放中不可撤回，跳過後才可撤回。
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
+  expect(screen.getByText(/特效播放中/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
+
+  fireEvent.click(screen.getByRole("button", { name: "撤回" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe(question!.text);
+
+  // 再次結算完成玩家 1 回合，換手到玩家 2。
+  await answerCurrentQuiz();
+  fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
+
+  // 玩家 2 擲骰：上一回合封存，撤回只能回到玩家 2 的回合起點。
+  fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
+  fireEvent.click(screen.getByRole("button", { name: "撤回" }));
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
+  expect(screen.getByText(/玩家 2，請擲骰/)).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("主存檔損壞時一併丟棄撤回記錄，不會還原到上一局", async () => {
+  const stale = attachBoard(createGame({ players: ["A", "B"], config, board, cards, seed: 7 }), board);
+  storage.saveUndo([snapshotOf(stale)]);
+  storage.save(stale);
+  // 主存檔 schema 不符（模擬舊版或半損存檔）：撤回堆疊不得單獨存活。
+  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify({ players: [] }));
+
+  render(<Game />);
+  await screen.findByText("玩家 1（目前回合）");
+  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
+  expect(localStorage.getItem("monopoly-ai-undo-v2")).toBeNull();
 });

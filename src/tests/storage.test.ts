@@ -2,9 +2,10 @@
 // Vitest：localStorage 存檔 schema 與版本邊界（移植自 prototype/tests/storage）
 import { beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
-import { save, load, clear } from "../lib/storage";
+import { save, load, clear, saveUndo, loadUndo } from "../lib/storage";
 import { createGame, attachBoard } from "../lib/core";
 import { config, board, cards } from "../lib/data";
+import { snapshotOf } from "../lib/undo";
 
 const state = () =>
   attachBoard(createGame({ players: ["A", "B"], config, board, cards, seed: 42 }), board);
@@ -95,4 +96,39 @@ test("缺 bank 的舊存檔丟棄；bank 與玩家總和不等於 30 也丟棄",
   negative.bank = -1;
   localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(negative));
   assert.equal(load(config, board.tiles.length), null);
+});
+
+test("缺 turnSeq 的存檔丟棄（回合身分供撤回封印使用）", () => {
+  const noSeq = structuredClone(state());
+  delete noSeq.turnSeq;
+  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(noSeq));
+  assert.equal(load(config, board.tiles.length), null);
+});
+
+test("撤回快照存檔往返、上限與損壞條目過濾", () => {
+  const base = state();
+  const stack = [snapshotOf({ ...base, rngIndex: 1 }), snapshotOf({ ...base, rngIndex: 2 })];
+  saveUndo(stack);
+  const loaded = loadUndo(config, board.tiles.length);
+  assert.equal(loaded.length, 2);
+  assert.deepEqual(loaded, stack);
+
+  const many = Array.from({ length: config.undoDepth + 3 }, (_, i) =>
+    snapshotOf({ ...base, rngIndex: i })
+  );
+  saveUndo(many);
+  const capped = loadUndo(config, board.tiles.length);
+  assert.equal(capped.length, config.undoDepth);
+  assert.equal(capped[capped.length - 1].rngIndex, config.undoDepth + 2);
+
+  saveUndo([{ bogus: true } as any, ...stack]);
+  const filtered = loadUndo(config, board.tiles.length);
+  assert.equal(filtered.length, 2);
+});
+
+test("clear() 同時移除撤回快照", () => {
+  saveUndo([snapshotOf(state())]);
+  clear();
+  assert.equal(loadUndo(config, board.tiles.length).length, 0);
+  assert.equal(localStorage.getItem("monopoly-ai-undo-v2"), null);
 });

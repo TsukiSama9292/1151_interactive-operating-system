@@ -388,6 +388,21 @@ test("passSkippedTurn 在非 WAIT_ROLL 丟例外", () => {
   assert.throws(() => passSkippedTurn(s), /illegal transition/);
 });
 
+test("turnSeq 單調遞增：換手與略過回合都加一，turnIndex 會重複", () => {
+  let s = newGame();
+  assert.equal(s.turnSeq, 0);
+  s = rollTo(s, 0); // GO 直接結算並換手
+  s = triggerTile(s, { board, questions, cards, config });
+  assert.equal(s.turnIndex, 1);
+  assert.equal(s.turnSeq, 1);
+
+  s = structuredClone(s);
+  s.players[1].skipTurns = 1;
+  s = passSkippedTurn(s);
+  assert.equal(s.turnIndex, 0);
+  assert.equal(s.turnSeq, 2);
+});
+
 // ---------- 工單 02：GPU 銀行制 ----------
 
 const gpuTotalOf = (s: any) => gpuCensus(s).total;

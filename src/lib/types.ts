@@ -70,6 +70,7 @@ export interface GameState {
   players: Player[];
   bank: number;
   turnIndex: number;
+  turnSeq: number;
   dice: number;
   pending: Pending;
   banner: string | null;
@@ -92,6 +93,7 @@ export interface GameConfig {
   playersMax: number;
   questionReward: Record<string, number>;
   wrongPenalty: number;
+  undoDepth: number;
 }
 
 export interface GameContext {

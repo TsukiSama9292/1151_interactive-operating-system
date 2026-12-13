@@ -152,10 +152,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## localStorage 玩家狀態
 
-- 唯一 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
-- 結構：`{ players[], turnIndex, phase, deckState, rngSeed, savedAt }`。
+- 主存檔 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
+- 撤回快照 key：`monopoly-ai-undo-v2`；內容為最多 12 筆的狀態快照陣列。
+- 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
-- 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態。
+- 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
+  主存檔被丟棄時一併清除撤回快照，避免還原到另一場舊局。
 - 只能在客戶端讀寫（Next.js 中於 client component 的 effect／事件裡操作）。
 
 ## 模組邊界
@@ -263,7 +265,7 @@ bash scripts/check-tracked-secrets.sh
 |---|---|
 | `src/app/` | 頁面、layout、全域樣式；需要攝影機／localStorage 的頁面標 `'use client'` |
 | `src/components/` | React 元件（棋盤、骰子、題目面板、卡片面板、AR canvas） |
-| `src/lib/` | 純函式：core 狀態機、flow 事件整合、vision、ar-render／ar-scene／ar-content、storage |
+| `src/lib/` | 純函式：core 狀態機、flow 事件整合、vision、ar-render／ar-scene／ar-content、undo 快照、storage |
 | `src/data/` | JSON 資料唯一來源，用 import 讀取 |
 | `src/tests/` | Vitest 單元與 Testing Library 元件測試 |
 | `e2e/` | Playwright 端到端測試 |

@@ -11,6 +11,7 @@ import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar
 import { effectSpec } from "../lib/ar-content";
 import { config, board, questions, cards, vision } from "../lib/data";
 import { formatDetectionSummary } from "../lib/ui";
+import { popSnapshot, pushSnapshot, sealSnapshots, undoStatus } from "../lib/undo";
 import * as storage from "../lib/storage";
 import type { DetectedTile, GameContext, GameState } from "../lib/types";
 import BoardView from "./Board";
@@ -42,6 +43,7 @@ export default function Game() {
   const [cameraOn, setCameraOn] = useState(false);
   const [cvSummary, setCvSummary] = useState("");
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
+  const [undoStack, setUndoStack] = useState<GameState[]>([]);
   const cornersRef = useRef<number[][]>([]);
   const [fx, setFx] = useState<{ icon: string; label: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -52,6 +54,7 @@ export default function Game() {
   const generation = useRef(0);
   const fakeCv = useRef(false);
   const stateRef = useRef<GameState | null>(null);
+  const undoRef = useRef<GameState[]>([]);
 
   useEffect(() => {
     stateRef.current = state;
@@ -147,6 +150,25 @@ export default function Game() {
     arSceneRef.current?.skipEffect();
   }
 
+  // 撤回＝還原上一筆快照；特效播放中由 undoStatus 擋下，先跳過特效即可撤回。
+  function undoLastStep() {
+    const currentState = stateRef.current;
+    if (!currentState) return;
+    if (!undoStatus(undoRef.current, currentState, fx !== null).canUndo) return;
+    const { state: restored, rest } = popSnapshot(undoRef.current);
+    undoRef.current = rest;
+    setUndoStack(rest);
+    storage.saveUndo(rest);
+
+    setOverOpen(false);
+    setCvStatus("");
+    setFx(null);
+    if (fxTimer.current) clearTimeout(fxTimer.current);
+    stopDetection();
+    // 還原走與一般轉移相同的套用路徑，但不推入快照（否則撤回會原地打轉）。
+    advance(restored, { snapshot: false });
+  }
+
   useEffect(() => {
     const onResize = () => {
       const box = canvasRef.current?.getBoundingClientRect();
@@ -173,12 +195,32 @@ export default function Game() {
   useEffect(() => {
     const saved = storage.load(config, board.tiles.length);
     const next: GameState = saved ? attachBoard(saved, board) : freshGame(config.playersMin + 1);
+    // 主存檔不存在或 schema 不符時，撤回堆疊也不能單獨存活，否則會還原到另一場舊局。
+    const savedUndo = saved ? storage.loadUndo(config, board.tiles.length) : [];
+    if (!saved) storage.clearUndo();
+    undoRef.current = savedUndo;
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUndoStack(savedUndo);
     setState(next);
     if (next.phase === PHASE.OVER) setOverOpen(true);
   }, []);
 
-  const advance = useCallback((next: GameState) => {
+  const advance = useCallback((next: GameState, options?: { snapshot?: boolean; reset?: boolean }) => {
+    const prev = stateRef.current;
+    let stack = undoRef.current;
+    if (options?.reset) {
+      stack = [];
+    } else if (prev && options?.snapshot !== false) {
+      // 本回合第一次擲骰：封存上一回合快照，只留本回合可撤回的步驟。
+      if (prev.phase === PHASE.WAIT_ROLL && next.phase === PHASE.MOVING) {
+        stack = sealSnapshots(stack, prev.turnSeq);
+      }
+      stack = pushSnapshot(stack, prev, config.undoDepth);
+    }
+    undoRef.current = stack;
+    setUndoStack(stack);
+    storage.saveUndo(stack);
+
     const attached = attachBoard(next, board);
     // 同步給非同步辨識迴圈，避免它讀到換手前的舊 phase。
     stateRef.current = attached;
@@ -339,7 +381,7 @@ export default function Game() {
     setOverOpen(false);
     setCvStatus("");
     storage.clear();
-    advance(freshGame(playerCount));
+    advance(freshGame(playerCount), { reset: true });
   }
 
   function clearSave() {
@@ -349,6 +391,7 @@ export default function Game() {
 
   const pending = state?.pending;
   const current = state ? state.players[state.turnIndex] : null;
+  const undoAvailability = state ? undoStatus(undoStack, state, fx !== null) : { canUndo: false, reason: "" };
   const skipped = state?.phase === PHASE.WAIT_ROLL && current ? current.skipTurns > 0 : false;
   const hintLine = !state || !current ? "" :
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
@@ -376,7 +419,7 @@ export default function Game() {
                 storage.clear();
                 setOverOpen(false);
                 setCvStatus("");
-                advance(freshGame(n));
+                advance(freshGame(n), { reset: true });
               }}
             >
               {Array.from({ length: config.playersMax - config.playersMin + 1 }, (_, i) => config.playersMin + i).map((n) => (
@@ -413,8 +456,11 @@ export default function Game() {
             dice={state.dice}
             hint={hintLine}
             cvStatus={cvStatus}
+            canUndo={undoAvailability.canUndo}
+            undoReason={undoAvailability.reason}
             onRoll={doRoll}
             onConfirm={manualConfirm}
+            onUndo={undoLastStep}
           />
           {skipped && (
             <div className="skip-row">

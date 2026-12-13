@@ -1,6 +1,7 @@
-// localStorage 存檔：唯一 key 版本化；schema 不符直接丟棄，不修半損狀態。
+// localStorage 存檔：主存檔與撤回快照各自版本化；schema 不符直接丟棄，不修半損狀態。
 // 人數邊界與格位邊界由 config/board 派生（呼叫端傳入），不在此硬編。
 const KEY = "monopoly-ai-save-v2";
+const UNDO_KEY = "monopoly-ai-undo-v2";
 
 const PHASES = new Set(["WAIT_ROLL", "MOVING", "TRIGGER_TILE", "QUIZ", "CARD", "GAME_OVER"]);
 
@@ -11,6 +12,33 @@ export function save(state: any) {
     localStorage.setItem(KEY, JSON.stringify({ ...rest, savedAt: Date.now() }));
   } catch (e) {
     console.warn("存檔失敗", e);
+  }
+}
+
+// 撤回快照與主存檔分開存放：主存檔 schema 不變，快照可獨立驗證／丟棄。
+export function saveUndo(stack: any[]) {
+  try {
+    localStorage.setItem(UNDO_KEY, JSON.stringify(stack));
+  } catch (e) {
+    console.warn("撤回快照存檔失敗", e);
+  }
+}
+
+export function clearUndo() {
+  localStorage.removeItem(UNDO_KEY);
+}
+
+export function loadUndo(config?: any, boardSize?: number) {
+  try {
+    const raw = localStorage.getItem(UNDO_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    const valid = data.filter((snapshot: any) => isValid(snapshot, config, boardSize));
+    const limit = config?.undoDepth;
+    return typeof limit === "number" ? valid.slice(-limit) : valid;
+  } catch {
+    return [];
   }
 }
 
@@ -71,6 +99,8 @@ function isValid(d: any, config?: any, boardSize?: number) {
     Number.isInteger(d.turnIndex) &&
     d.turnIndex >= 0 &&
     d.turnIndex < d.players.length &&
+    Number.isInteger(d.turnSeq) &&
+    d.turnSeq >= 0 &&
     typeof d.rngSeed === "number" &&
     typeof d.rngIndex === "number" &&
     Array.isArray(d.usedQuestions) &&
@@ -86,4 +116,5 @@ export function clear() {
   // 同時清掉 v1 舊 key，避免舊存檔殘留誤導（讀取只認 v2，v1 不遷移）。
   localStorage.removeItem(KEY);
   localStorage.removeItem("monopoly-ai-save-v1");
+  clearUndo();
 }

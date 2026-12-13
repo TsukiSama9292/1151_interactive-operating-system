@@ -131,6 +131,7 @@ test("config GPU 銀行：全場總量 30、每人初始 3、初始配置不超�
   expect(config.gpuTotal).toBe(30);
   expect(config.initialGPU).toBe(3);
   expect(config.initialGPU * config.playersMax).toBeLessThanOrEqual(config.gpuTotal);
+  expect(config.undoDepth).toBe(12);
 });
 
 test("資料檔與列印素材不含職業命名（玩家一律以編號稱呼）", () => {
