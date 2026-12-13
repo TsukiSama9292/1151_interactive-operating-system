@@ -14,7 +14,7 @@
 
 - 一鍵重產：`pnpm run acceptance:shots`（需先 `pnpm dev` 與 `pnpm run demo:cv`
   產生 `scripts/cv-demo/out/origin.y4m`）。腳本依序跑兩個 viewport，直接覆寫下表
-  八張圖；沒有注入測試專用的畫面狀態。
+  八張圖；全程走正式 UI 與存檔，沒有測試專用旗標。
 - 3D 主視角、列印：以 UI 開新局／直接開 `/print`。
 - 答題與相機 AR：先寫入與 `e2e/game-flow.spec.ts` 相同形狀的存檔
   （`rngSeed 42／rngIndex 14`，第一次擲骰固定 1 點），再走 UI 擲骰、開相機；
