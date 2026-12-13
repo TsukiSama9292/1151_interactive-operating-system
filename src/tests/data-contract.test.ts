@@ -127,6 +127,12 @@ test("cards 機會/命運各 8 張，效果鍵白名單與值域", () => {
   }
 });
 
+test("config GPU 銀行：全場總量 30、每人初始 3、初始配置不超過總量", () => {
+  expect(config.gpuTotal).toBe(30);
+  expect(config.initialGPU).toBe(3);
+  expect(config.initialGPU * config.playersMax).toBeLessThanOrEqual(config.gpuTotal);
+});
+
 test("資料檔與列印素材不含職業命名（玩家一律以編號稱呼）", () => {
   const forbidden = ["工程師", "設計師", "記者", "學生"];
   const root = process.cwd();

@@ -52,6 +52,12 @@ function isValid(d: any, config?: any, boardSize?: number) {
     }
   }
   if (typeof d.phase !== "string" || !PHASES.has(d.phase)) return false;
+  // 銀行制：bank 必存；有 config 時驗證「玩家總和 + 銀行 = 總量」的不變式。
+  if (!Number.isInteger(d.bank) || d.bank < 0) return false;
+  if (typeof config?.gpuTotal === "number") {
+    const held = d.players.reduce((sum: number, p: any) => sum + p.gpu, 0);
+    if (held + d.bank !== config.gpuTotal) return false;
+  }
   if (d.pending !== null && d.pending !== undefined) {
     if (typeof d.pending !== "object") return false;
     if (d.pending.kind === "quiz" && !d.pending.question) return false;

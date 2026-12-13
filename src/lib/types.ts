@@ -68,6 +68,7 @@ export type QuizPending = Extract<Pending, { kind: "quiz" }>;
 export interface GameState {
   phase: Phase;
   players: Player[];
+  bank: number;
   turnIndex: number;
   dice: number;
   pending: Pending;
@@ -84,6 +85,7 @@ export interface GameState {
 }
 
 export interface GameConfig {
+  gpuTotal: number;
   initialGPU: number;
   diceSides: number;
   playersMin: number;

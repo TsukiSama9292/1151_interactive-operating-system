@@ -430,7 +430,7 @@ export default function Game() {
         </section>
 
         <aside className="side">
-          <PlayerList players={state.players} turnIndex={state.turnIndex} active={state.phase !== PHASE.OVER} board={board} />
+          <PlayerList players={state.players} turnIndex={state.turnIndex} active={state.phase !== PHASE.OVER} board={board} bank={state.bank} gpuTotal={config.gpuTotal} />
           <section className="panel ar-panel" hidden={!cameraOn}>
             <h2>AR 辨識</h2>
             <div className="cam-wrap">

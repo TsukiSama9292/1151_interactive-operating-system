@@ -106,11 +106,13 @@ test("事件格：算力補給直接 +2 並換手", async () => {
 
 test("破產結算：結束排名面板出現", async () => {
   const base = createGame({ players: ["A", "B"], config, board, cards, seed: 42 });
+  const bankruptPlayers = base.players.map((player: Player) => ({ ...player, gpu: 1 }));
   const bankrupt = {
     ...base,
     phase: PHASE.QUIZ,
     pending: { kind: "quiz", question: questions.questions[0] },
-    players: base.players.map((player: Player) => ({ ...player, gpu: 1 })),
+    players: bankruptPlayers,
+    bank: config.gpuTotal - bankruptPlayers.reduce((sum: number, player: Player) => sum + player.gpu, 0),
   };
   storage.save(bankrupt);
   render(<Game />);
@@ -154,4 +156,13 @@ test("玩家代表物的標記不使用退場的 token 命名", async () => {
   expect(container.innerHTML).not.toMatch(/token-/);
   const board = container.querySelector(".board");
   expect(board?.querySelector(".pieces .piece-dot")).not.toBeNull();
+});
+
+test("玩家卡與銀行以晶片形狀呈現 GPU，數字仍可讀", async () => {
+  const { container } = render(<Game />);
+  await screen.findByText("玩家 1（目前回合）");
+  const chips = container.querySelectorAll(".pgpu .gpu-chip");
+  expect(chips.length).toBe(config.playersMin + 1);
+  expect(screen.getAllByText(/^3 GPU$/).length).toBe(config.playersMin + 1);
+  expect(screen.getByText(/銀行 21／30 GPU/)).toBeTruthy();
 });

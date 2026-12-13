@@ -1,14 +1,17 @@
 import type { Player, Tile } from "../lib/types";
 import { playerNumber } from "../lib/ui";
+import GpuChip from "./GpuChip";
 
 interface PlayerListProps {
   players: Player[];
   turnIndex: number;
   active: boolean;
   board?: { tiles: Tile[] };
+  bank: number;
+  gpuTotal: number;
 }
 
-export default function PlayerList({ players, turnIndex, active, board }: PlayerListProps) {
+export default function PlayerList({ players, turnIndex, active, board, bank, gpuTotal }: PlayerListProps) {
   return (
     <section className="panel">
       <h2>玩家</h2>
@@ -25,12 +28,13 @@ export default function PlayerList({ players, turnIndex, active, board }: Player
                 </span>
                 {player.name}{isActive ? "（目前回合）" : ""}
               </span>
-              <span className="pgpu">{player.gpu} GPU{skip}</span>
+              <span className="pgpu"><GpuChip />{player.gpu} GPU{skip}</span>
               <span className="pstat">答對 {player.stats.correct}・答錯 {player.stats.wrong}{here ? `・在 ${here}` : ""}</span>
             </li>
           );
         })}
       </ul>
+      <p className="bank-line">銀行 <GpuChip /> {bank}／{gpuTotal} GPU</p>
     </section>
   );
 }

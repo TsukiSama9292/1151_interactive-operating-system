@@ -169,6 +169,12 @@ html, body {
 .pname { font-weight: 600; }
 .pgpu { font-variant-numeric: tabular-nums; color: var(--c-gold); font-weight: 600; text-align: right; }
 .pstat { grid-column: 1 / -1; color: var(--c-muted); font-size: var(--fs-sm); }
+.bank-line {
+  margin: var(--sp-2) 0 0;
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
 
 .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-muted); max-height: 260px; overflow-y: auto; }
 .log li { padding-left: var(--sp-3); border-left: 2px solid var(--c-border); }
@@ -274,3 +280,15 @@ html, body {
 .piece-p2 { background: var(--piece-2); color: var(--piece-ink-2); }
 .piece-p3 { background: var(--piece-3); color: var(--piece-ink-3); }
 .piece-p4 { background: var(--piece-4); color: var(--piece-ink-4); }
+
+/* GPU 晶片圖示：金色在本專案只保留給 GPU／資產數字。 */
+.gpu-chip {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: -0.12em;
+  color: var(--c-gold);
+}
+.gpu-chip rect { fill: currentColor; }
+.gpu-chip path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }

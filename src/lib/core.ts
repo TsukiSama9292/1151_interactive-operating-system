@@ -23,9 +23,35 @@ export function expectedTile(state: any, size: number) {
   return (current(state).position + state.dice + size) % size;
 }
 
-// GPU 小額經濟下限：任何扣款都不低於 0（破產在 0 觸發）。
-function clampGpu(p: any) {
-  if (p.gpu < 0) p.gpu = 0;
+// GPU 銀行：全場總量固定（config.gpuTotal），玩家持有 + 銀行 = 總量。
+// 正向獎勵由銀行撥出（不足只撥剩餘），負向與破產繳回銀行；不憑空增生。
+function creditFromBank(state: any, p: any, amount: number) {
+  const actual = Math.max(0, Math.min(amount, state.bank));
+  state.bank -= actual;
+  p.gpu += actual;
+  return actual;
+}
+
+function debitToBank(state: any, p: any, amount: number) {
+  const actual = Math.max(0, Math.min(amount, p.gpu));
+  p.gpu -= actual;
+  state.bank += actual;
+  return actual;
+}
+
+// 單一 GPU 增減入口：正數由銀行撥出、負數繳回銀行；回傳實得/實繳與顯示文字。
+// 撥付被截斷時在此寫入統一紀錄，避免各事件路徑各自複製規則。
+function applyGpuDelta(state: any, p: any, amount: number) {
+  const actual = amount > 0 ? creditFromBank(state, p, amount) : debitToBank(state, p, -amount);
+  const truncated = amount > 0 && actual < amount;
+  if (truncated) state.log.push(`銀行 GPU 已發完（${p.name} 實得 ${actual}/${amount}）`);
+  return { actual, truncated, text: `${amount > 0 ? "+" : "−"}${actual} GPU` };
+}
+
+// 總量不變式：玩家持有 + 銀行餘額恆等於 config.gpuTotal。供測試與除錯驗證。
+export function gpuCensus(state: any) {
+  const held = state.players.reduce((sum: number, p: any) => sum + p.gpu, 0);
+  return { held, bank: state.bank, total: held + state.bank };
 }
 
 // 可重現 PRNG（seed + index）：骰子、抽題、洗牌都走這裡，測試可重現。
@@ -69,6 +95,10 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
     throw new Error(`players must be ${config.playersMin}..${config.playersMax}`);
   }
   const startIndex = Math.floor((seed >>> 0) % players.length);
+  const bank = config.gpuTotal - config.initialGPU * players.length;
+  if (!Number.isInteger(bank) || bank < 0) {
+    throw new Error(`gpuTotal (${config.gpuTotal}) is smaller than initial allocation`);
+  }
   const state: any = {
     phase: PHASE.WAIT_ROLL,
     players: players.map((name: any, i: any) => ({
@@ -79,6 +109,7 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
       skipTurns: 0,
       stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] },
     })),
+    bank,
     turnIndex: startIndex,
     dice: 0,
     rngSeed: seed,
@@ -151,7 +182,10 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
 
   if (tile.type === "event") {
     const e = tile.effect ?? {};
-    if (typeof e.gpu === "number") p.gpu += e.gpu;
+    let gpuText = "";
+    if (typeof e.gpu === "number" && e.gpu !== 0) {
+      gpuText = applyGpuDelta(next, p, e.gpu).text;
+    }
     if (e.skipTurns) p.skipTurns = Math.max(p.skipTurns, e.skipTurns);
     if (e.goToJail) {
       const jail = board.tiles.find((t: any) => t.type === "jail");
@@ -161,9 +195,9 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
       p.skipTurns = Math.max(p.skipTurns, e.skipTurns ?? 1);
       next.banner = `${p.name} 違規訓練，進入監獄並暫停 ${p.skipTurns} 回合`;
     } else {
-      next.banner = `${p.name} ${tile.name}：${e.gpu > 0 ? "+" : ""}${e.gpu ?? ""}${e.skipTurns ? `暫停 ${e.skipTurns} 回合` : ""}`;
+      next.banner = `${p.name} ${tile.name}：${gpuText}${e.skipTurns ? `暫停 ${e.skipTurns} 回合` : ""}`;
     }
-    clampGpu(p);
+    next.log.push(`${p.name} ${tile.name}${gpuText ? `：${gpuText}` : ""}`);
     return settle(next, config);
   }
 
@@ -212,19 +246,21 @@ export function resolveQuiz(state: any, { correct, given, config }: any) {
 
   if (correct) {
     const reward = quizReward(q, config);
-    p.gpu += reward;
+    const payout = applyGpuDelta(next, p, reward);
     p.stats.correct += 1;
     p.stats.topics[q.topic] = (p.stats.topics[q.topic] ?? 0) + 1;
-    next.banner = `✅ ${p.name} 答對 +${reward} GPU`;
+    next.banner = payout.truncated
+      ? `✅ ${p.name} 答對 +${payout.actual} GPU（銀行 GPU 已發完）`
+      : `✅ ${p.name} 答對 +${payout.actual} GPU`;
+    next.log.push(`${p.name} 答對「${q.text.slice(0, 16)}…」＋${payout.actual} GPU`);
   } else {
-    p.gpu -= config.wrongPenalty;
+    const paid = applyGpuDelta(next, p, -config.wrongPenalty);
     p.stats.wrong += 1;
     p.stats.wrongIds.push(q.id);
-    next.banner = `❌ ${p.name} 答錯 −${config.wrongPenalty} GPU：${q.explanation}`;
+    next.banner = `❌ ${p.name} 答錯 −${paid.actual} GPU：${q.explanation}`;
+    next.log.push(`${p.name} 答錯「${q.text.slice(0, 16)}…」−${paid.actual} GPU`);
   }
   p.stats.attempts.push({ questionId: q.id, given: given ?? "", correct: !!correct });
-  clampGpu(p);
-  next.log.push(`${p.name} ${correct ? "答對" : "答錯"}「${q.text.slice(0, 16)}…」`);
   return settle(next, config);
 }
 
@@ -236,14 +272,17 @@ export function resolveCard(state: any, ctx: any) {
   const { card } = next.pending;
   const e = card.effect ?? {};
 
-  if (typeof e.gpu === "number") p.gpu += e.gpu;
-  clampGpu(p);
+  let gpuText = "";
+  if (typeof e.gpu === "number" && e.gpu !== 0) {
+    gpuText = applyGpuDelta(next, p, e.gpu).text;
+  }
   if (typeof e.move === "number") {
     const size = next.boardSize; // 由 board.json 的格數推得，不硬編
     p.position = (p.position + e.move + size) % size;
   }
   if (e.skip) p.skipTurns = Math.max(p.skipTurns, e.skip);
-  next.log.push(`${p.name} 抽到「${card.title}」：${card.knowledge}`);
+  next.banner = `${p.name} 抽到「${card.title}」${gpuText ? `：${gpuText}` : ""}`;
+  next.log.push(`${p.name} 抽到「${card.title}」：${card.knowledge}${gpuText ? `（${gpuText}）` : ""}`);
 
   // 再擲一次：本回合尚未用過才生效；生效時同一玩家重新 WAIT_ROLL，新落點正常觸發。
   // 但若同卡也扣 GPU 至歸零，破產優先（每次 GPU 變動後立即檢查）。
@@ -268,7 +307,6 @@ export function settle(state: any, config: any) {
   }
   const next = clone(state);
   const p = current(next);
-  clampGpu(p);
 
   // 破產：GPU 歸零立即結束，GPU 最多者勝（同分比答對數，再同比並列）
   if (p.gpu <= 0) {

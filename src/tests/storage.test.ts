@@ -67,3 +67,32 @@ test("含職業名稱的舊存檔視為不相容而丟棄", () => {
   save(base);
   assert.equal(load(config, board.tiles.length), null);
 });
+
+test("銀行餘額進存檔並通過驗證", () => {
+  const s = state();
+  save(s);
+  const loaded = load(config, board.tiles.length);
+  assert.ok(loaded);
+  assert.equal(loaded.bank, s.bank);
+  assert.equal(
+    loaded.players.reduce((sum: number, p: any) => sum + p.gpu, 0) + loaded.bank,
+    config.gpuTotal
+  );
+});
+
+test("缺 bank 的舊存檔丟棄；bank 與玩家總和不等於 30 也丟棄", () => {
+  const noBank = structuredClone(state());
+  delete noBank.bank;
+  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(noBank));
+  assert.equal(load(config, board.tiles.length), null);
+
+  const wrongBank = structuredClone(state());
+  wrongBank.bank += 1;
+  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(wrongBank));
+  assert.equal(load(config, board.tiles.length), null);
+
+  const negative = structuredClone(state());
+  negative.bank = -1;
+  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(negative));
+  assert.equal(load(config, board.tiles.length), null);
+});

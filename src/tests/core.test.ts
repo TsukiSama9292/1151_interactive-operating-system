@@ -3,7 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
-  resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn,
+  resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn, gpuCensus,
 } from "../lib/core";
 import { config, board, questions, cards } from "../lib/data";
 
@@ -15,6 +15,13 @@ function rollTo(state: any, targetTile: any) {
   s.players[s.turnIndex].position = targetTile;
   s.phase = PHASE.TRIGGER;
   return s;
+}
+
+// 直接設定玩家 GPU 時同步調整銀行，讓測試夾具維持「玩家總和＋銀行＝總量」。
+function setGpu(state: any, index: number, gpu: number) {
+  state.bank -= gpu - state.players[index].gpu;
+  state.players[index].gpu = gpu;
+  return state;
 }
 
 
@@ -88,7 +95,7 @@ test("題目難度獎懲：基礎 +1、進階 +2、挑戰 +3、答錯 -1 並記�
 test("答錯致 GPU 歸零立即破產結束（下限 0）", () => {
   let s = newGame();
   s = structuredClone(s);
-  s.players[0].gpu = 1;
+  s = setGpu(s, 0, 1);
   s = rollTo(s, 1);
   s = triggerTile(s, { board, questions, cards, config });
   assert.equal(s.phase, PHASE.QUIZ);
@@ -150,7 +157,7 @@ test("事件格：+2/+2/+3 入帳，-2 扣款，暫停記 1 不疊加", () => {
 test("事件格 -2 致歸零立即結束", () => {
   let s = newGame();
   s = structuredClone(s);
-  s.players[0].gpu = 2;
+  s = setGpu(s, 0, 2);
   s = rollTo(s, 11);
   const done = triggerTile(s, { board, questions, cards, config });
   assert.equal(done.phase, PHASE.OVER);
@@ -239,8 +246,8 @@ test("卡牌 -3 致歸零立即結束", () => {
 test("勝負排名：GPU → 答對數 → 同分並列", () => {
   const s = newGame();
   const st = structuredClone(s);
-  st.players[0].gpu = 5; st.players[0].stats.correct = 9;
-  st.players[1].gpu = 5; st.players[1].stats.correct = 3;
+  setGpu(st, 0, 5); st.players[0].stats.correct = 9;
+  setGpu(st, 1, 5); st.players[1].stats.correct = 3;
   const rank = rankPlayers(st);
   assert.deepEqual(rank[0].ids, ["p1"]);
   const tie = structuredClone(st);
@@ -250,7 +257,7 @@ test("勝負排名：GPU → 答對數 → 同分並列", () => {
   assert.deepEqual([...rank2[0].ids].sort(), ["p1", "p2"]);
   // GPU 較高者優先於答對數
   const gpuWins = structuredClone(st);
-  gpuWins.players[1].gpu = 6;
+  setGpu(gpuWins, 1, 6);
   assert.deepEqual(rankPlayers(gpuWins)[0].ids, ["p2"]);
 });
 
@@ -306,7 +313,7 @@ test("入監暫停值來自資料：事件 effect.skipTurns 為 1 時跳過一�
 test("GPU overshoot 夾零：GPU 1 遇卡牌 -3 仍歸零結束", () => {
   let s = newGame();
   s = structuredClone(s);
-  s.players[0].gpu = 1;
+  s = setGpu(s, 0, 1);
   s = rollTo(s, 15);
   s = triggerTile(s, { board, questions, cards, config });
   assert.equal(s.phase, PHASE.CARD);
@@ -319,7 +326,7 @@ test("GPU overshoot 夾零：GPU 1 遇卡牌 -3 仍歸零結束", () => {
 test("reroll 卡若同時扣至歸零，破產優先於再擲", () => {
   let s = newGame();
   s = structuredClone(s);
-  s.players[0].gpu = 1;
+  s = setGpu(s, 0, 1);
   s = rollTo(s, 5);
   s = triggerTile(s, { board, questions, cards, config });
   s.pending = { ...s.pending, card: { ...s.pending.card, effect: { gpu: -1, reroll: true } } };
@@ -379,4 +386,155 @@ test("passSkippedTurn 在非 WAIT_ROLL 丟例外", () => {
   s.players[s.turnIndex].skipTurns = 1;
   s.phase = PHASE.MOVING;
   assert.throws(() => passSkippedTurn(s), /illegal transition/);
+});
+
+// ---------- 工單 02：GPU 銀行制 ----------
+
+const gpuTotalOf = (s: any) => gpuCensus(s).total;
+
+test("銀行制開局：全場總量 30、每人 3、銀行拿走剩下的", () => {
+  const two = newGame(["甲", "乙"]);
+  assert.equal(two.bank, config.gpuTotal - config.initialGPU * 2);
+  assert.equal(gpuTotalOf(two), config.gpuTotal);
+
+  const four = newGame(["甲", "乙", "丙", "丁"]);
+  assert.equal(four.bank, config.gpuTotal - config.initialGPU * 4);
+  assert.equal(gpuTotalOf(four), config.gpuTotal);
+});
+
+test("答對由銀行撥付：玩家實得獎勵、銀行同額減少、總和不變", () => {
+  let s = newGame();
+  s = rollTo(s, 1); // 基礎題 +1
+  s = triggerTile(s, { board, questions, cards, config });
+  assert.equal(s.phase, PHASE.QUIZ);
+  const bankBefore = s.bank;
+  const reward = config.questionReward["1"];
+  const done = resolveQuiz(s, { correct: true, config });
+  assert.equal(done.players[0].gpu, config.initialGPU + reward);
+  assert.equal(done.bank, bankBefore - reward);
+  assert.equal(gpuTotalOf(done), config.gpuTotal);
+  assert.match(done.banner ?? "", new RegExp(`\\+${reward} GPU`));
+  assert.ok(done.log.some((line: string) => line.includes(`＋${reward} GPU`)), "紀錄顯示實得獎勵");
+});
+
+test("銀行不足時只撥剩餘量，紀錄與橫幅顯示實得", () => {
+  for (const [pool, expected] of [[1, 1], [0, 0]] as const) {
+    let s = newGame();
+    s = rollTo(s, 9); // 挑戰題 +3
+    s = triggerTile(s, { board, questions, cards, config });
+    s = structuredClone(s);
+    s = setGpu(s, 0, config.gpuTotal - pool - s.players[1].gpu);
+    const before = s.players[0].gpu;
+    const done = resolveQuiz(s, { correct: true, config });
+    assert.equal(done.players[0].gpu, before + expected, `銀行 ${pool} 時實得`);
+    assert.equal(done.bank, 0);
+    assert.equal(gpuTotalOf(done), config.gpuTotal);
+    assert.ok(done.log.some((line: string) => line.includes("銀行 GPU 已發完")), "紀錄應標示銀行發完");
+    assert.match(done.banner ?? "", new RegExp(`\\+${expected} GPU`));
+    assert.doesNotMatch(done.banner ?? "", /\+3 GPU/);
+  }
+});
+
+test("答錯繳回銀行：玩家扣款、銀行同額增加", () => {
+  let s = newGame();
+  s = rollTo(s, 1);
+  s = triggerTile(s, { board, questions, cards, config });
+  const bankBefore = s.bank;
+  const done = resolveQuiz(s, { correct: false, config });
+  assert.equal(done.players[0].gpu, config.initialGPU - config.wrongPenalty);
+  assert.equal(done.bank, bankBefore + config.wrongPenalty);
+  assert.equal(gpuTotalOf(done), config.gpuTotal);
+});
+
+test("破產時剩餘 GPU 全數繳回銀行", () => {
+  let s = newGame();
+  s = rollTo(s, 1);
+  s = triggerTile(s, { board, questions, cards, config });
+  s = structuredClone(s);
+  s = setGpu(s, 0, 1);
+  const bankBefore = s.bank;
+  const done = resolveQuiz(s, { correct: false, config });
+  assert.equal(done.phase, PHASE.OVER);
+  assert.equal(done.players[0].gpu, 0);
+  assert.equal(done.bank, bankBefore + 1);
+  assert.equal(gpuTotalOf(done), config.gpuTotal);
+});
+
+test("事件格正向由銀行撥付、負向繳回；池空時截斷", () => {
+  let gain = newGame();
+  gain = rollTo(gain, 2); // 算力補給 +2
+  const bankBefore = gain.bank;
+  const gained = triggerTile(gain, { board, questions, cards, config });
+  assert.equal(gained.players[0].gpu, config.initialGPU + 2);
+  assert.equal(gained.bank, bankBefore - 2);
+  assert.equal(gpuTotalOf(gained), config.gpuTotal);
+
+  let loss = newGame();
+  loss = rollTo(loss, 11); // 資料外洩 -2
+  const lossBank = loss.bank;
+  const lost = triggerTile(loss, { board, questions, cards, config });
+  assert.equal(lost.players[0].gpu, config.initialGPU - 2);
+  assert.equal(lost.bank, lossBank + 2);
+  assert.equal(gpuTotalOf(lost), config.gpuTotal);
+
+  let trunc = newGame();
+  trunc = rollTo(trunc, 2);
+  trunc = structuredClone(trunc);
+  trunc = setGpu(trunc, 0, config.gpuTotal - 1 - trunc.players[1].gpu);
+  const before = trunc.players[0].gpu;
+  const truncated = triggerTile(trunc, { board, questions, cards, config });
+  assert.equal(truncated.players[0].gpu, before + 1);
+  assert.equal(truncated.bank, 0);
+  assert.ok(truncated.log.some((line: string) => line.includes("銀行 GPU 已發完")));
+  assert.match(truncated.banner ?? "", /\+1 GPU/);
+});
+
+test("卡牌正向截斷與負向繳回都走銀行", () => {
+  const resolveWith = (effect: Record<string, unknown>, mutate?: (s: any) => void) => {
+    let s = newGame();
+    s = rollTo(s, 5);
+    s = triggerTile(s, { board, questions, cards, config });
+    assert.equal(s.phase, PHASE.CARD);
+    s = structuredClone(s);
+    s.pending = { ...s.pending, card: { ...s.pending.card, effect } };
+    mutate?.(s);
+    return resolveCard(s, { config, board, questions, cards });
+  };
+
+  const initialBank = config.gpuTotal - config.initialGPU * 2;
+  const gain = resolveWith({ gpu: 2 });
+  assert.equal(gain.players[0].gpu, config.initialGPU + 2);
+  assert.equal(gain.bank, initialBank - 2);
+  assert.equal(gpuTotalOf(gain), config.gpuTotal);
+
+  const loss = resolveWith({ gpu: -2 });
+  assert.equal(loss.players[0].gpu, config.initialGPU - 2);
+  assert.equal(loss.bank, initialBank + 2);
+  assert.equal(gpuTotalOf(loss), config.gpuTotal);
+
+  const trunc = resolveWith({ gpu: 2 }, (s) => {
+    setGpu(s, 0, config.gpuTotal - 1 - s.players[1].gpu);
+  });
+  assert.equal(trunc.players[0].gpu, config.gpuTotal - 1 - trunc.players[1].gpu + 1);
+  assert.equal(trunc.bank, 0);
+  assert.ok(trunc.log.some((line: string) => line.includes("銀行 GPU 已發完")));
+  assert.match(trunc.banner ?? "", /\+1 GPU/);
+});
+
+test("總量不變式：連續操作後玩家總和＋銀行恆為 30、玩家不為負", () => {
+  let s = newGame(["A", "B"], 7);
+  for (let i = 0; i < 40 && s.phase !== PHASE.OVER; i++) {
+    assert.equal(gpuTotalOf(s), config.gpuTotal, `第 ${i} 步前總量`);
+    assert.ok(s.players.every((p: any) => p.gpu >= 0), `第 ${i} 步前玩家不為負`);
+    if (s.players[s.turnIndex].skipTurns > 0) {
+      s = passSkippedTurn(s);
+      continue;
+    }
+    s = movePlayer(rollDice(s, config), config);
+    s = triggerTile(s, { board, questions, cards, config });
+    if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { correct: i % 3 !== 0, config });
+    else if (s.phase === PHASE.CARD) s = resolveCard(s, { config, board, questions, cards });
+  }
+  assert.equal(gpuTotalOf(s), config.gpuTotal, "結束時總量");
+  assert.ok(s.players.every((p: any) => p.gpu >= 0), "結束時玩家不為負");
 });

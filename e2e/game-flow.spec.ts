@@ -1,5 +1,6 @@
 // Playwright E2E：20 格版情境，硬斷言（不吞錯）、失敗非零退出
 import { expect, test, type Page } from "@playwright/test";
+import configData from "../src/data/config.json" with { type: "json" };
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -75,6 +76,9 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
       winnerIds: [], rerolledThisTurn: false, boardSize: 20, savedAt: Date.now(),
     };
     mutate(base);
+    // 銀行制：存檔必須滿足「玩家持有 + 銀行 = 總量」，種子依 mutate 後的玩家 GPU 重算。
+    const held = (base.players as { gpu: number }[]).reduce((sum, p) => sum + p.gpu, 0);
+    base.bank = configData.gpuTotal - held;
     return base;
   })()));
   await page.reload();

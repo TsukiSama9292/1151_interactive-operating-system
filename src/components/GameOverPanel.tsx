@@ -2,6 +2,7 @@
 
 import { rankPlayers } from "../lib/core";
 import type { GameState, Question } from "../lib/types";
+import GpuChip from "./GpuChip";
 import { useDialogFocus } from "./useDialogFocus";
 
 interface GameOverPanelProps {
@@ -32,7 +33,7 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
             const isWinner = row.ids.some((id) => state.winnerIds.includes(id));
             return (
               <li key={row.ids.join(",")}>
-                {index + 1}. {names} — {row.gpu} GPU・答對 {row.correct} 題{isWinner ? " 🏆" : ""}
+                {index + 1}. {names} — <GpuChip />{row.gpu} GPU・答對 {row.correct} 題{isWinner ? " 🏆" : ""}
               </li>
             );
           })}
