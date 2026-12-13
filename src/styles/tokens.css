@@ -10,6 +10,9 @@
   --c-danger: #b4432f;
   --c-gold: #b8823c;
   --c-on-accent: #ffffff;
+  /* 列印素材專用：ArUco 必須純黑／純白，剪裁線用深墨色。 */
+  --c-print-ink: #000000;
+  --c-print-paper: #ffffff;
   --c-piece-border: rgba(0, 0, 0, 0.2);
   --c-overlay: rgba(31, 41, 51, 0.55);
   --c-video-bg: #000000;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PHASE, createGame, canRoll, passSkippedTurn, rollDice, resolveQuiz, resolveCard,
@@ -597,6 +598,7 @@ export default function Game() {
       <header className="topbar">
         <h1>大富翁 <span className="accent">AI 通識教育</span></h1>
         <div className="topbar-actions">
+          <Link className="btn ghost" href="/print">列印素材</Link>
           <label className="player-count">
             人數
             <select

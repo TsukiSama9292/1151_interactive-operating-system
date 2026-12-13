@@ -118,6 +118,12 @@ html, body {
   font-weight: 600;
 }
 .btn.ghost { background: transparent; }
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 
 /* ---------- 棋盤 ---------- */
 .board-pane {
@@ -644,3 +650,117 @@ html, body {
 }
 .gpu-chip rect { fill: currentColor; }
 .gpu-chip path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+/* ---------- 列印素材頁（工單 10） ---------- */
+.print-page {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.print-header h1 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
+.print-header p { margin: 0; max-width: 62ch; color: var(--c-muted); line-height: 1.7; }
+.print-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; }
+.print-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+.print-specs dt { color: var(--c-muted); font-size: var(--fs-sm); }
+.print-specs dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.print-section h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
+.print-section > p { margin: 0 0 var(--sp-3); max-width: 74ch; color: var(--c-muted); line-height: 1.7; }
+.print-sheet-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.print-sheet {
+  padding: var(--sp-3);
+  background: var(--c-print-paper);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  color: var(--c-text);
+}
+.print-sheet h3 { margin: 0 0 2px; font-size: var(--fs-md); }
+.print-sheet p { margin: 0 0 var(--sp-2); color: var(--c-muted); font-size: var(--fs-sm); }
+.print-sheet svg { display: block; height: auto; max-width: 100%; margin: 0 auto; }
+
+/* 展開圖：實線剪裁、虛線摺線；顏色只來自 tokens。 */
+.piece-net .net-tabs polygon { fill: var(--c-print-paper); stroke: var(--c-print-ink); stroke-width: 0.5; }
+.piece-net .net-face { stroke: var(--c-print-ink); stroke-width: 0.6; }
+.piece-net--1 .net-face { fill: var(--piece-1); }
+.piece-net--2 .net-face { fill: var(--piece-2); }
+.piece-net--3 .net-face { fill: var(--piece-3); }
+.piece-net--4 .net-face { fill: var(--piece-4); }
+.piece-net .net-faces .net-face--top { fill: var(--c-print-paper); }
+.piece-net--1 .net-labels { fill: var(--piece-ink-1); }
+.piece-net--2 .net-labels { fill: var(--piece-ink-2); }
+.piece-net--3 .net-labels { fill: var(--piece-ink-3); }
+.piece-net--4 .net-labels { fill: var(--piece-ink-4); }
+.piece-net .net-marker-bit { fill: var(--c-print-paper); }
+.piece-net .net-marker-bit--on { fill: var(--c-print-ink); }
+.piece-net .net-fold-base { stroke: var(--c-print-paper); stroke-width: 1.1; }
+.piece-net .net-fold-dash { stroke: var(--c-print-ink); stroke-width: 0.5; stroke-dasharray: 2 1.5; }
+
+/* GPU 紙片：虛線為剪裁線，金色只用在晶片本體。 */
+.gpu-sheet-paper { fill: var(--c-print-paper); }
+.gpu-sheet-title { fill: var(--c-text); }
+.gpu-sheet-note { fill: var(--c-muted); }
+.gpu-cut { fill: none; stroke: var(--c-print-ink); stroke-width: 0.4; stroke-dasharray: 1.6 1.2; }
+.gpu-body { fill: var(--c-print-paper); stroke: var(--c-gold); stroke-width: 1.1; }
+.gpu-tint { fill: var(--c-gold); opacity: 0.18; }
+.gpu-pins { stroke: var(--c-gold); stroke-width: 1.1; }
+.gpu-label { fill: var(--c-text); }
+.gpu-serial { fill: var(--c-muted); }
+
+@page { size: A4 portrait; margin: 8mm; }
+
+@media print {
+  html, body { background: var(--c-print-paper); }
+  .topbar, .no-print { display: none !important; }
+  .print-page { display: block; max-width: none; margin: 0; padding: 0; }
+  .print-header { display: block; margin: 0 0 4mm; }
+  .print-header h1 { margin: 0 0 1.5mm; font-size: 14pt; }
+  .print-header p { max-width: none; font-size: 9pt; line-height: 1.5; }
+  .print-specs {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2mm 4mm;
+    margin: 3mm 0 0;
+    padding: 2mm 3mm;
+    border: 0.3mm solid var(--c-border);
+    border-radius: 0;
+  }
+  .print-specs dt { font-size: 7.5pt; }
+  .print-specs dd { font-size: 8.5pt; }
+  .print-section { margin: 0; }
+  .print-section > h2, .print-section > p { display: none; }
+  .print-sheet-grid { display: block; margin: 0; }
+  .print-sheet {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-sheet-grid > .print-sheet {
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-sheet--gpu { break-after: auto; page-break-after: auto; }
+  .print-sheet h3 { margin: 0 0 1.5mm; font-size: 9pt; }
+  .print-sheet p { margin: 0 0 1.5mm; font-size: 8pt; }
+  .print-sheet svg { max-width: 100%; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

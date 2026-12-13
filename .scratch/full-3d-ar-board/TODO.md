@@ -55,10 +55,10 @@
 
 ## 工單 10 — 列印素材頁
 
-- [ ] 10 TDD：四張展開圖、ArUco 10–13、GPU 30 格
-- [ ] 10 實作：`/print` 頁、A4 SVG、列印樣式
-- [ ] 10 閘門綠燈
-- [ ] 10 code-review＋修復
+- [x] 10 TDD：四張展開圖、ArUco 10–13、GPU 30 格
+- [x] 10 實作：`/print` 頁、A4 SVG、列印樣式
+- [x] 10 閘門綠燈＋A4 PDF 五頁檢查（無截斷）＋1024×768 截圖
+- [x] 10 code-review（Standards＋Spec 雙代理）＋修復（GPU 右欄裁切、摺線語意、剪裁虛線、尺寸集中 `src/lib/printables.ts`、棋盤格距更正 65.7mm）
 - [ ] 10 commit＋auto-push
 
 ## 工單 11 — 文件同步與全量驗收
