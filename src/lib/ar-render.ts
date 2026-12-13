@@ -3,6 +3,7 @@
 
 import { homography } from "./vision";
 import { ringCell } from "./ui";
+import { boardPointForCell } from "./board-space";
 
 // 由「棋盤座標 → 影像座標」建立投影器；角標不足回 null。
 export function createProjector(cornerCenters: any, refs: any) {
@@ -20,9 +21,7 @@ export function createProjector(cornerCenters: any, refs: any) {
 export function tileScreenCenter(tileIndex: any, project: any, refs: any, size?: number) {
   const boardSize: number = size ?? refs.size ?? 6;
   const { row, col } = ringCell(tileIndex, boardSize);
-  const bx = refs.boardOrigin[0] + (col + 0.5) * refs.cell;
-  const by = refs.boardOrigin[1] + (row + 0.5) * refs.cell;
-  return project(bx, by);
+  return project(...boardPointForCell(row, col, refs));
 }
 
 // 影像像素 → canvas 顯示盒（object-fit: contain 的 letterbox 轉換）。

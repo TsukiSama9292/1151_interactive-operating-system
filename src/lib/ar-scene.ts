@@ -4,9 +4,11 @@
 import * as THREE from "three";
 import { createProjector, createMarkerSpecs } from "./ar-render";
 import { simplifiedOverlaySpecs, tileIndicatorSpecs } from "./ar-content";
+import { tileColorToken } from "./board-space";
+import { PIECE_SPECS } from "./player-piece";
 
 let webglProbe: boolean | null = null;
-const pieceColors = ["--piece-1", "--piece-2", "--piece-3", "--piece-4"];
+const pieceColors = PIECE_SPECS.map((piece) => piece.colorToken);
 // 唯一的色彩來源是 tokens.css；這裡只有「讀不到 CSS 變數時」的中性渲染色，
 // 不重複任何 token 值。
 const NEUTRAL_COLOR = 0x888888;
@@ -153,16 +155,8 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
     // 簡化疊合（工單 05）：當前格光環 + GPU 數值牌 + 當前玩家提示。
     // 文字（GPU 數字、玩家名）以 canvas 上的 2D 標籤由 Game 顯示；這裡只畫光環與提示錨點幾何。
     const overlay = simplifiedOverlaySpecs(content.state ?? null, content.board, project, refs, viewport);
-    const tokenByKind: Record<string, string> = {
-      start: "--tile-start",
-      quiz: "--tile-quiz",
-      event: "--tile-event",
-      chance: "--tile-chance",
-      fate: "--tile-fate",
-      jail: "--tile-jail",
-    };
     if (overlay.halo?.position) {
-      const color = cssColor(tokenByKind[overlay.halo.kind] ?? "--c-accent");
+      const color = cssColor(tileColorToken(overlay.halo.kind));
       const radius = Math.max(8, (refs.cell ?? 130) * 0.42 * (viewport ? Math.min(viewport.width / (viewport.srcWidth || 1280), viewport.height / (viewport.srcHeight || 1040)) : 1));
       const ring = addMesh(contentMeshes, new THREE.TorusGeometry(radius, Math.max(2, radius * 0.12), 8, 32), color, overlay.halo.position, { emissive: color });
       ring.userData.animated = !reduced;
