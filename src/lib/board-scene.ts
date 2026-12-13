@@ -3,10 +3,11 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { isWebGLAvailable } from "./ar-scene";
-import { readCssColor } from "./css-color";
+import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
+import { diceFaceEuler } from "./board-animation";
 import {
-  cameraBounds, clampCamera, createBoardSpace, homeCamera, tileColorToken,
+  cameraBounds, clampCamera, createBoardSpace, followCamera, homeCamera, tileColorToken,
   type BoardSpace, type CameraSpec, type TileSpace,
 } from "./board-space";
 import type { GameContext, GameState, TileType } from "./types";
@@ -56,6 +57,7 @@ export interface BoardSceneUpdate {
 export interface BoardScene {
   boardSpace: BoardSpace;
   update(update: BoardSceneUpdate): void;
+  setDice(value: number, rolling: boolean): void;
   resize(width: number, height: number): void;
   focusTile(index: number): void;
   restoreView(): void;
@@ -65,7 +67,10 @@ export interface BoardScene {
   dispose(): void;
 }
 
-function labelTexture(text: string, { ink = "#24313a", background = "rgba(255,255,255,0.86)" } = {}) {
+function labelTexture(text: string, {
+  ink = readCssColorString("--c-text"),
+  background = readCssColorString("--c-surface"),
+} = {}) {
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -80,6 +85,37 @@ function labelTexture(text: string, { ink = "#24313a", background = "rgba(255,25
     ctx.textBaseline = "middle";
     const lines = text.split("\n").slice(0, 2);
     lines.forEach((line, i) => ctx.fillText(line.slice(0, 9), 128, 64 + (i - (lines.length - 1) / 2) * 46));
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  } catch {
+    return null;
+  }
+}
+
+function pipTexture(value: number) {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = readCssColorString("--c-surface");
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = readCssColorString("--c-accent-strong");
+    const pips: Record<number, [number, number][]> = {
+      1: [[64, 64]],
+      2: [[32, 32], [96, 96]],
+      3: [[32, 32], [64, 64], [96, 96]],
+      4: [[32, 32], [96, 32], [32, 96], [96, 96]],
+      5: [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]],
+      6: [[32, 32], [96, 32], [32, 64], [96, 64], [32, 96], [96, 96]],
+    };
+    for (const [x, y] of pips[value] ?? pips[1]) {
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -280,10 +316,9 @@ export function createBoardScene(
     base.castShadow = true;
     group.add(base);
 
-    // Canvas 不支援 var(...)：先把 token 解析成實際色值，再畫編號底色。
-    const pieceHex = `#${readCssColor(spec.colorToken).toString(16).padStart(6, "0")}`;
+    const pieceHex = readCssColorString(spec.colorToken);
     const texture = labelTexture(String(spec.number), {
-      ink: spec.number === 4 ? "#ffffff" : "#12161a",
+      ink: readCssColorString(spec.inkToken),
       background: pieceHex,
     });
     if (texture) disposable.push(texture);
@@ -298,6 +333,39 @@ export function createBoardScene(
     scene.add(group);
     pieceMeshes.set(spec.index.toString(), { group, base });
   }
+
+  // 3D 骰子：點數貼圖順序對應 BoxGeometry 六面；翻滾只是旋轉，最終朝向由點數決定。
+  const diceFaceTextures: (THREE.Texture | null)[] = [2, 5, 3, 4, 1, 6].map((value) => {
+    const texture = pipTexture(value);
+    if (texture) disposable.push(texture);
+    return texture;
+  });
+  const diceMesh = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.66, 0.66, 0.66)),
+    diceFaceTextures.map((texture) => {
+      const material = new THREE.MeshStandardMaterial({ map: texture ?? undefined, color: readCssColor("--c-surface", 0xffffff), roughness: 0.35 });
+      disposable.push(material);
+      return material;
+    })
+  );
+  diceMesh.position.set(0, 1.35, 0.15);
+  diceMesh.castShadow = true;
+  scene.add(diceMesh);
+  let diceRolling = false;
+  let diceStarted = 0;
+  let diceValue = 1;
+
+  function setDice(value: number, rolling: boolean) {
+    if (Number.isInteger(value) && value >= 1 && value <= 6) diceValue = value;
+    if (rolling) {
+      if (!diceRolling) diceStarted = performance.now();
+      diceRolling = true;
+      return;
+    }
+    diceRolling = false;
+    diceMesh.rotation.set(...diceFaceEuler(diceValue));
+  }
+  setDice(1, false);
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -379,15 +447,17 @@ export function createBoardScene(
     if (!tile) return;
     const current = clampCamera(cameraSpec(), bounds);
     savedView ??= current;
+    // 沿用 04 的 followCamera 規格：只把目標移到格位，距離／俯仰／水平角保持玩家視角。
+    const target = followCamera(space, index, savedView);
     if (!reduced) {
       goal = {
         from: current,
-        to: { ...current, target: [tile.position[0], 0, tile.position[2]] },
+        to: target,
         started: performance.now(),
         duration: 480,
       };
     } else {
-      applyCamera({ ...current, target: [tile.position[0], 0, tile.position[2]] });
+      applyCamera(target);
     }
   }
 
@@ -403,6 +473,10 @@ export function createBoardScene(
   }
 
   function render() {
+    if (diceRolling) {
+      const t = performance.now() - diceStarted;
+      diceMesh.rotation.set(t * 0.011, t * 0.017, Math.sin(t * 0.002) * 0.5);
+    }
     controls.update();
     const clampedTarget = clampCamera({
       target: [controls.target.x, controls.target.y, controls.target.z],
@@ -444,6 +518,7 @@ export function createBoardScene(
   return {
     boardSpace: space,
     update,
+    setDice,
     resize(nextWidth, nextHeight) {
       const w = Math.max(1, nextWidth);
       const h = Math.max(1, nextHeight);

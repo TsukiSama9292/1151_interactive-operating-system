@@ -61,15 +61,20 @@ test("答錯即結算並顯示解析（不只靠顏色）", async () => {
   expect(document.body.textContent).toContain("答錯");
 });
 
-test("手動確認與啟動辨識在無攝影機時給予可理解指引", async () => {
+test("動畫播放期間其他行動禁用並顯示原因；無攝影機時辨識給出指引", async () => {
   render(<Game />);
-  fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" }));
-  expect(screen.getAllByText(/請直接點棋盤格位或用方向鍵選格/).length).toBeGreaterThan(0);
+  await screen.findByRole("button", { name: "擲骰" });
+
   fireEvent.click(screen.getByRole("button", { name: "啟動辨識" }));
   await waitFor(() => {
     expect(screen.getAllByText(/不支援攝影機|無法取得攝影機權限/).length).toBeGreaterThan(0);
   });
+
+  fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
+  expect(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "啟動辨識" })).toHaveProperty("disabled", true);
+  expect(screen.getByText(/動畫播放中：其他行動先暫停/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "跳過動畫" })).toBeTruthy();
 });
 
 test("清除存檔後回到新遊戲初始狀態", async () => {
@@ -194,6 +199,7 @@ test("撤回：開局禁用並顯示原因，擲骰後可撤回且重新整理�
   expect(screen.getByText(/本回合沒有可撤回的步驟/)).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
+  fireEvent.click(screen.getByRole("button", { name: "跳過動畫" }));
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
   expect(localStorage.getItem("monopoly-ai-undo-v2")).toBeTruthy();
 
@@ -202,6 +208,9 @@ test("撤回：開局禁用並顯示原因，擲骰後可撤回且重新整理�
   const restored = await screen.findByRole("button", { name: "撤回" });
   expect(restored).toHaveProperty("disabled", false);
   fireEvent.click(restored);
+  // 投骰與自動走格是兩步：先回到移動前，再回到擲骰前。
+  expect(screen.getByRole("button", { name: "擲骰" })).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByRole("button", { name: "撤回" }));
   expect(screen.getByRole("button", { name: "擲骰" })).toHaveProperty("disabled", false);
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
 });
@@ -214,7 +223,7 @@ test("結算後可撤回答題；下一位擲骰後封印上一回合", async ()
 
   // 特效播放中不可撤回，跳過後才可撤回。
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
-  expect(screen.getByText(/特效播放中/)).toBeTruthy();
+  expect(screen.getByText(/動畫或特效播放中/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
 
@@ -226,13 +235,12 @@ test("結算後可撤回答題；下一位擲骰後封印上一回合", async ()
   await answerCurrentQuiz();
   fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
 
-  // 玩家 2 擲骰：上一回合封存，撤回只能回到玩家 2 的回合起點。
+  // 玩家 2 擲骰後動畫播放中：撤回先暫停，避免動畫與回溯互相打架。
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
-  expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
-  fireEvent.click(screen.getByRole("button", { name: "撤回" }));
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
-  expect(screen.getByText(/玩家 2，請擲骰/)).toBeTruthy();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText(/動畫或特效播放中/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "跳過動畫" })).toBeTruthy();
+  expect(screen.getAllByText(/玩家 2/).length).toBeGreaterThan(0);
 });
 
 test("主存檔損壞時一併丟棄撤回記錄，不會還原到上一局", async () => {

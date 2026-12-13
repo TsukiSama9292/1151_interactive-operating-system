@@ -11,3 +11,8 @@ export function readCssColor(token: string, fallback = NEUTRAL_COLOR): number {
   }
   return fallback;
 }
+
+// Canvas 2D 需要 CSS 字串；仍以 tokens.css 為唯一色值來源。
+export function readCssColorString(token: string, fallback = "#888888"): string {
+  return `#${readCssColor(token, parseInt(fallback.slice(1), 16)).toString(16).padStart(6, "0")}`;
+}

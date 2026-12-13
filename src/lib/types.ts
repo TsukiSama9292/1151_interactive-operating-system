@@ -94,6 +94,8 @@ export interface GameConfig {
   questionReward: Record<string, number>;
   wrongPenalty: number;
   undoDepth: number;
+  diceRollMs: number;
+  walkStepMs: number;
 }
 
 export interface GameContext {

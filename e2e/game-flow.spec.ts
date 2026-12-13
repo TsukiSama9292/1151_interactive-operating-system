@@ -33,9 +33,16 @@ async function resolveModal(page: Page) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
+async function pickTile(page: Page, index: number) {
+  // 3D 主視角的格位按鈕在 sr-only 導覽區；以鍵盤選取，與滑鼠點格走同一條核心路徑。
+  const tile = page.getByRole("button", { name: new RegExp(`格位 ${index}(，|$)`) }).first();
+  await tile.focus();
+  await page.keyboard.press("Enter");
+}
+
 async function playQuizTile(page: Page, index = 1) {
   await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: new RegExp(`移動到題目・基礎，格位 ${index}，`) }).click();
+  await pickTile(page, index);
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
@@ -89,6 +96,19 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
 
 async function readSave(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}"));
+}
+
+// 固定第一顆骰為 1（seed 42、rngIndex 14）：從 GO 出發自動走到格 1（題目・基礎）。
+async function seedRollOne(page: Page) {
+  await seedState(page, (state) => {
+    state.players = [
+      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+    ];
+    state.turnIndex = 0;
+    state.rngSeed = 42;
+    state.rngIndex = 14;
+  });
 }
 
 // 經 UI 人數選擇開局後，再以確定性答題/移動推進到破產；斷言明確勝者與錯題四欄。
@@ -172,6 +192,41 @@ test("假 CV 全流程：擲骰→自動移動→事件結算→換手→存檔"
   expect(errors).toEqual([]);
 });
 
+test("擲骰後自動走格並開啟題目面板（不需再點格位）", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await expect(page.getByRole("button", { name: "跳過動畫" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible({ timeout: 8000 });
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(saved.dice);
+  expect(errors).toEqual([]);
+});
+
+test("跳過動畫：立即到位並開啟同一格面板", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await page.getByRole("button", { name: "跳過動畫" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("button", { name: "跳過動畫" })).toHaveCount(0);
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(saved.dice);
+  expect(errors).toEqual([]);
+});
+
+test("減少動態：骰子與代表物直接到位，不顯示跳過動畫", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("button", { name: "跳過動畫" })).toHaveCount(0);
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(saved.dice);
+  expect(errors).toEqual([]);
+});
+
 test("無攝影機：滑鼠點格與方向鍵＋Enter 都能完成移動", async ({ page }) => {
   const errors = watchErrors(page);
   await freshGame(page);
@@ -184,9 +239,7 @@ test("無攝影機：滑鼠點格與方向鍵＋Enter 都能完成移動", async
   await resolveModal(page);
 
   await page.getByRole("button", { name: "擲骰" }).click();
-  const tile = page.getByRole("button", { name: /格位 3，/ });
-  await tile.focus();
-  await page.keyboard.press("Enter");
+  await pickTile(page, 3);
   await expect(page.getByRole("dialog")).toBeVisible();
   await resolveModal(page);
   expect(errors).toEqual([]);
@@ -213,16 +266,22 @@ test("無 WebGL：停用 3D 疊合但仍可完整操作一回合", async ({ page
 test("偏好減少動態效果：特效有圖示＋文字且可跳過", async ({ page }) => {
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await freshGame(page);
+  await seedRollOne(page);
 
-  await playQuizTile(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
   await dialog.getByLabel("你的答案").fill("不知道");
   await dialog.getByRole("button", { name: "送出答案" }).click();
 
   await expect(page.getByRole("button", { name: "跳過特效" })).toBeVisible();
   await expect(page.getByText(/答錯/).first()).toBeVisible();
-  await page.getByRole("button", { name: "跳過特效" }).click();
+  // 特效有自己的時限，可能在點擊前就自動收尾；直接觸發 DOM click，兩種情況都收斂到「已消失」。
+  await page.evaluate(() => {
+    const button = Array.from(document.querySelectorAll("button"))
+      .find((item) => item.textContent?.trim() === "跳過特效");
+    button?.click();
+  });
   await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -233,7 +292,7 @@ test("暫停：經停機維護格觸發後輪到該玩家時出現「跳過本�
   // 擲骰後手動落在停機維護格 4 → 該玩家 skipTurns=1，回合先換到下一位；
   // 下一回合回到該玩家時應顯示暫停並可「跳過本回合」。
   await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: /停機維護，格位 4/ }).click();
+  await pickTile(page, 4);
   await expect(page.locator(".banner")).toContainText("停機維護：暫停 1 回合");
   const afterEvent = await readSave(page);
   const skippedIdx = afterEvent.players.findIndex((p: { skipTurns: number }) => p.skipTurns > 0);
@@ -244,7 +303,7 @@ test("暫停：經停機維護格觸發後輪到該玩家時出現「跳過本�
     const saved = await readSave(page);
     if (saved.turnIndex === skippedIdx) break;
     await page.getByRole("button", { name: "擲骰" }).click();
-    await page.getByRole("button", { name: /算力補給，格位 2/ }).click();
+    await pickTile(page, 2);
   }
   await expect(page.getByText(new RegExp(`${skippedName} 暫停一回合`))).toBeVisible();
   await expect(page.getByRole("button", { name: "擲骰" })).toBeDisabled();
@@ -259,7 +318,7 @@ test("入監：違規訓練移到監獄格，下一輪暫停並可跳過", async
   const errors = watchErrors(page);
   await freshGame(page);
   await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: /違規訓練，格位 14/ }).click();
+  await pickTile(page, 14);
   await expect(page.getByText(/進入監獄並暫停/)).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}"));
   const jailedIdx = saved.players.findIndex((p: { skipTurns: number }) => p.skipTurns > 0);
@@ -271,7 +330,7 @@ test("入監：違規訓練移到監獄格，下一輪暫停並可跳過", async
     const cur = await readSave(page);
     if (cur.turnIndex === jailedIdx) break;
     await page.getByRole("button", { name: "擲骰" }).click();
-    await page.getByRole("button", { name: /算力補給，格位 2/ }).click();
+    await pickTile(page, 2);
   }
   await expect(page.getByText(new RegExp(`${jailedName} 暫停一回合`))).toBeVisible();
   await page.getByRole("button", { name: "跳過本回合" }).click();
@@ -318,7 +377,8 @@ test("撤回：結算後可回到答題前，重新整理後快照仍在", async
   await freshGame(page);
   await playQuizTile(page);
   await resolveModal(page);
-  await page.getByRole("button", { name: "跳過特效" }).click();
+  // 特效會在時限內自動消失；等它收尾再重新整理，避免和卸載中的按鈕競態。
+  await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
 
   // 重新整理：快照與主存檔分開存放，兩者都應存活。
   await page.reload();

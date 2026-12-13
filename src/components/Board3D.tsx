@@ -6,6 +6,7 @@ import { prefersReducedMotion } from "../lib/ar-scene";
 import type { GameContext, GameState } from "../lib/types";
 
 const NO_LIT_TILES: number[] = [];
+const IDLE_DICE = { value: 1, rolling: false };
 
 interface Board3DProps {
   board: GameContext["board"];
@@ -13,6 +14,8 @@ interface Board3DProps {
   turnIndex: number;
   walkTile?: number | null;
   litTiles?: number[];
+  dice?: { value: number; rolling: boolean };
+  followIndex?: number | null;
   enabled: boolean;
   focusRequest?: { index: number; key: number } | null;
   onSelect: (index: number) => void;
@@ -20,7 +23,8 @@ interface Board3DProps {
 }
 
 export default function Board3D({
-  board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, enabled, focusRequest = null, onSelect, onReady,
+  board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, dice = IDLE_DICE,
+  followIndex = null, enabled, focusRequest = null, onSelect, onReady,
 }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -87,6 +91,15 @@ export default function Board3D({
     if (!focusRequest) return;
     sceneRef.current?.focusTile(focusRequest.index);
   }, [focusRequest]);
+
+  useEffect(() => {
+    sceneRef.current?.setDice(dice.value, dice.rolling);
+  }, [dice]);
+
+  useEffect(() => {
+    if (followIndex === null) sceneRef.current?.restoreView();
+    else sceneRef.current?.focusTile(followIndex);
+  }, [followIndex]);
 
   return (
     <div className="board-3d" ref={wrapRef} data-testid="board-3d">
