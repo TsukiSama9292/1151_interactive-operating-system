@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import type { GameContext, GameState, Tile, TileType } from "../lib/types";
-import { playerNumber, ringCell } from "../lib/ui";
+import type { GameContext, GameState, Tile } from "../lib/types";
+import { TILE_ICONS, playerNumber, ringCell } from "../lib/ui";
 import { chipIslandSrc } from "../lib/art";
 
 interface BoardProps {
@@ -30,15 +30,6 @@ function tileSub(tile: Tile, rewards?: Record<string, number>): string {
   if (tile.type === "jail") return "停留無事";
   return "";
 }
-
-const tileIcon: Record<TileType, string> = {
-  start: "🏁",
-  quiz: "❓",
-  event: "⚡",
-  chance: "🎲",
-  fate: "🔮",
-  jail: "🔒",
-};
 
 export default function Board({ board, players, enabled, questionReward, onSelect }: BoardProps) {
   const cells = useRef(new Map<number, HTMLDivElement>());
@@ -113,7 +104,7 @@ export default function Board({ board, players, enabled, questionReward, onSelec
                 }
               }}
             >
-              <span className="tile-icon" aria-hidden="true">{tileIcon[tile.type] ?? "·"}</span>
+              <span className="tile-icon" aria-hidden="true">{TILE_ICONS[tile.type] ?? "·"}</span>
               <span className="label">{tile.name}</span>
               {sub && <span className="sub">{sub}</span>}
               {here.length > 0 && (

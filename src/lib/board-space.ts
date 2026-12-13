@@ -241,6 +241,8 @@ export function lerpCamera(from: CameraSpec, to: CameraSpec, t: number): CameraS
 export interface MinimapCell {
   index: number;
   type: Tile["type"];
+  row: number;
+  col: number;
   /** 正規化中心點（0..1），x 向右、y 向下，與 2D 棋盤方向一致。 */
   x: number;
   y: number;
@@ -252,6 +254,8 @@ export function minimapLayout(space: BoardSpace): MinimapCell[] {
   return space.tiles.map((tile) => ({
     index: tile.index,
     type: tile.type,
+    row: tile.row,
+    col: tile.col,
     x: (tile.col + 0.5) / space.side,
     y: (tile.row + 0.5) / space.side,
     size: 1 / space.side,

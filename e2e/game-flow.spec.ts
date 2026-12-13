@@ -34,8 +34,10 @@ async function resolveModal(page: Page) {
 }
 
 async function pickTile(page: Page, index: number) {
-  // 3D 主視角的格位按鈕在 sr-only 導覽區；以鍵盤選取，與滑鼠點格走同一條核心路徑。
-  const tile = page.getByRole("button", { name: new RegExp(`格位 ${index}(，|$)`) }).first();
+  // 3D 主視角的格位按鈕在 sr-only 導覽區；2D 降級在棋盤格內。以小地圖以外的範圍選格。
+  const nav = page.getByRole("navigation", { name: "格位鍵盤選單" });
+  const scope = (await nav.count()) > 0 ? nav : page.locator(".board");
+  const tile = scope.getByRole("button", { name: new RegExp(`格位 ${index}(，|$)`) }).first();
   await tile.focus();
   await page.keyboard.press("Enter");
 }
@@ -245,7 +247,40 @@ test("無攝影機：滑鼠點格與方向鍵＋Enter 都能完成移動", async
   expect(errors).toEqual([]);
 });
 
-test("無 WebGL：停用 3D 疊合但仍可完整操作一回合", async ({ page }) => {
+test("小地圖：點格位只移動相機，不改遊戲狀態", async ({ page }) => {
+  const errors = watchErrors(page);
+  await freshGame(page);
+  const canvas = page.locator("canvas[aria-label^='3D 棋盤']");
+  await expect(canvas).toBeVisible();
+  const beforeView = await canvas.screenshot();
+  const before = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v2"));
+
+  await page.getByRole("button", { name: /檢視 題目・進階，格位 3/ }).click();
+  await page.waitForTimeout(700);
+  // 相機真的飛到該格：同一張畫布的前後畫面必須不同。
+  expect((await canvas.screenshot()).equals(beforeView)).toBe(false);
+
+  const after = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v2"));
+  expect(after).toBe(before);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/在 GO/).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("小地圖：移動階段點骰子落點才移動代表物", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  // dice=3，落點格 3；點小地圖落點即完成移動，其他格位只會移動相機。
+  await page.getByRole("button", { name: /檢視 題目・進階，格位 3/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(3);
+  expect(errors).toEqual([]);
+});
+
+test("無 WebGL：2D 降級可抽卡、撤回並完成一整局", async ({ page }) => {
   const errors = watchErrors(page);
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
@@ -256,10 +291,22 @@ test("無 WebGL：停用 3D 疊合但仍可完整操作一回合", async ({ page
   });
   await freshGame(page);
 
-  await playQuizTile(page);
-  await resolveModal(page);
+  await expect(page.getByText(/2D 模式/)).toBeVisible();
+  await expect(page.locator("[data-testid=board-3d]")).toHaveCount(0);
 
-  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  // 抽卡：手動選機會格，關閉後再撤回一次，確認降級模式仍有完整卡牌與撤回。
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await pickTile(page, 5);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "知道了" }).click();
+  await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
+  await page.getByRole("button", { name: "撤回" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "知道了" }).click();
+  await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
+
+  await playToBankruptcy(page, 2);
   expect(errors).toEqual([]);
 });
 

@@ -20,6 +20,7 @@ import BoardView from "./Board";
 import CardPanel from "./CardPanel";
 import DiceRow from "./DiceRow";
 import GameOverPanel from "./GameOverPanel";
+import Minimap from "./Minimap";
 import PlayerList from "./PlayerList";
 import QuizPanel from "./QuizPanel";
 import TileNav from "./TileNav";
@@ -51,6 +52,8 @@ export default function Game() {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [animation, setAnimation] = useState<"dice" | "walk" | null>(null);
   const [walkView, setWalkView] = useState<{ tile: number; lit: number[] } | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ index: number; key: number } | null>(null);
+  const focusSeq = useRef(0);
   const animationRef = useRef<{ expected: number; path: number[]; index: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
   const lastDetectionRef = useRef<DetectedTile[]>([]);
   const cornersRef = useRef<number[][]>([]);
@@ -565,18 +568,29 @@ export default function Game() {
           )}
           {webgl === true && (
             <>
-              <Board3D
-                board={board}
-                players={state.players}
-                turnIndex={state.turnIndex}
-                walkTile={walkView?.tile ?? null}
-                litTiles={walkView?.lit ?? undefined}
-                dice={{ value: state.dice, rolling: animation === "dice" }}
-                followIndex={walkView?.tile ?? null}
-                enabled={state.phase === PHASE.MOVING}
-                onSelect={manualMove}
-                onReady={handleBoardReady}
-              />
+              <div className="board-stage">
+                <Board3D
+                  board={board}
+                  players={state.players}
+                  turnIndex={state.turnIndex}
+                  walkTile={walkView?.tile ?? null}
+                  litTiles={walkView?.lit ?? undefined}
+                  dice={{ value: state.dice, rolling: animation === "dice" }}
+                  followIndex={walkView?.tile ?? null}
+                  focusRequest={focusRequest}
+                  enabled={state.phase === PHASE.MOVING}
+                  onSelect={manualMove}
+                  onReady={handleBoardReady}
+                />
+                <Minimap
+                  board={board}
+                  players={state.players}
+                  turnIndex={state.turnIndex}
+                  moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
+                  onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
+                  onMove={manualMove}
+                />
+              </div>
               <TileNav board={board} enabled={state.phase === PHASE.MOVING} onSelect={manualMove} />
             </>
           )}

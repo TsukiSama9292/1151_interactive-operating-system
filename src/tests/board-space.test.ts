@@ -173,6 +173,8 @@ test("小地圖座標：每格中心與尺寸由同一份格位資料派生", ()
   for (const cell of cells) {
     const tile = space.byIndex[cell.index];
     assert.equal(cell.type, tile.type);
+    assert.equal(cell.row, tile.row);
+    assert.equal(cell.col, tile.col);
     assert.ok(cell.x > 0 && cell.x < 1);
     assert.ok(cell.y > 0 && cell.y < 1);
     assert.equal(cell.size, 1 / space.side);
