@@ -5,13 +5,13 @@ import * as THREE from "three";
 import { createProjector, createMarkerSpecs } from "./ar-render";
 import { simplifiedOverlaySpecs, tileIndicatorSpecs } from "./ar-content";
 import { tileColorToken } from "./board-space";
+import { readCssColor as cssColor } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
 
 let webglProbe: boolean | null = null;
 const pieceColors = PIECE_SPECS.map((piece) => piece.colorToken);
 // 唯一的色彩來源是 tokens.css；這裡只有「讀不到 CSS 變數時」的中性渲染色，
-// 不重複任何 token 值。
-const NEUTRAL_COLOR = 0x888888;
+// 不重複任何 token 值（css-color.ts 提供同一個中性色）。
 
 export function isWebGLAvailable() {
   if (webglProbe !== null) return webglProbe;
@@ -38,11 +38,6 @@ motionQuery?.addEventListener?.("change", (event) => {
 
 export function prefersReducedMotion() {
   return motionReduced;
-}
-
-function cssColor(token: string) {
-  const hex = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  return /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : NEUTRAL_COLOR;
 }
 
 function playerColors() {

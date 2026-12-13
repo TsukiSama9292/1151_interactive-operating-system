@@ -14,12 +14,14 @@ import { formatDetectionSummary } from "../lib/ui";
 import { popSnapshot, pushSnapshot, sealSnapshots, undoStatus } from "../lib/undo";
 import * as storage from "../lib/storage";
 import type { DetectedTile, GameContext, GameState } from "../lib/types";
+import Board3D from "./Board3D";
 import BoardView from "./Board";
 import CardPanel from "./CardPanel";
 import DiceRow from "./DiceRow";
 import GameOverPanel from "./GameOverPanel";
 import PlayerList from "./PlayerList";
 import QuizPanel from "./QuizPanel";
+import TileNav from "./TileNav";
 
 const ctx: GameContext = { config, board, questions, cards, vision };
 
@@ -44,6 +46,8 @@ export default function Game() {
   const [cvSummary, setCvSummary] = useState("");
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
+  // null＝尚未偵測（SSR／首次載入），false＝2D 降級，true＝3D 主視角。
+  const [webgl, setWebgl] = useState<boolean | null>(null);
   const cornersRef = useRef<number[][]>([]);
   const [fx, setFx] = useState<{ icon: string; label: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -190,6 +194,12 @@ export default function Game() {
     };
   }, [cleanupDetection]);
 
+  // WebGL 偵測只在瀏覽器進行；SSR 先顯示載入畫面，避免 hydration 不一致。
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setWebgl(isWebGLAvailable());
+  }, []);
+
   // SSR 不碰 localStorage；載入與續玩只發生在使用者瀏覽器。
   // 此 setState 只在掛載時初始化一次，不是外部訂閱的連鎖更新。
   useEffect(() => {
@@ -227,6 +237,10 @@ export default function Game() {
     setState(attached);
     storage.save(attached);
     if (attached.phase === PHASE.OVER) setOverOpen(true);
+  }, []);
+
+  const handleBoardReady = useCallback((available: boolean) => {
+    if (!available) setWebgl(false);
   }, []);
 
   function stopDetection() {
@@ -443,13 +457,34 @@ export default function Game() {
       <main className="layout">
         <section className="board-pane" aria-label="棋盤">
           {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}
-          <BoardView
-            board={board}
-            questionReward={config.questionReward}
-            players={state.players}
-            enabled={state.phase === PHASE.MOVING}
-            onSelect={manualMove}
-          />
+          {webgl === null && (
+            <div className="board-loading-panel" role="status">載入棋盤中…</div>
+          )}
+          {webgl === true && (
+            <>
+              <Board3D
+                board={board}
+                players={state.players}
+                turnIndex={state.turnIndex}
+                enabled={state.phase === PHASE.MOVING}
+                onSelect={manualMove}
+                onReady={handleBoardReady}
+              />
+              <TileNav board={board} enabled={state.phase === PHASE.MOVING} onSelect={manualMove} />
+            </>
+          )}
+          {webgl === false && (
+            <>
+              <p className="fallback-note" role="status">2D 模式：此瀏覽器不支援 WebGL，所有規則與操作不受影響。</p>
+              <BoardView
+                board={board}
+                questionReward={config.questionReward}
+                players={state.players}
+                enabled={state.phase === PHASE.MOVING}
+                onSelect={manualMove}
+              />
+            </>
+          )}
           <DiceRow
             canRoll={canRoll(state)}
             moving={state.phase === PHASE.MOVING}
