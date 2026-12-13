@@ -19,16 +19,20 @@ function effectText(card: Card): string {
   return parts.join("・") || "無";
 }
 
+// 抽卡面板：卡面、效果與知識補充三段清楚分層，關閉後才交給核心結算。
 export default function CardPanel({ card, deck, onOk }: CardPanelProps) {
   const dialog = useDialogFocus();
   return (
     <div className="modal">
       <div className={`modal-card card-face${deck === "fate" ? " fate" : ""}`} role="dialog" aria-modal="true" aria-labelledby="card-title" ref={dialog}>
-        <p className="quiz-meta">{deck === "chance" ? "機會卡" : "命運卡"}</p>
+        <p className="card-deck">{deck === "chance" ? "機會卡" : "命運卡"}</p>
         <h2 id="card-title">{card.title}</h2>
-        <p className="card-meme">{card.meme}</p>
+        <p className="card-meme">「{card.meme}」</p>
         <p className="card-effect">效果：{effectText(card)}</p>
-        <p className="card-knowledge">{card.knowledge}</p>
+        <div className="card-knowledge">
+          <h3>知識補充</h3>
+          <p>{card.knowledge}</p>
+        </div>
         <div className="modal-actions">
           <button className="btn primary" type="button" onClick={onOk}>知道了</button>
         </div>

@@ -33,6 +33,8 @@ export interface QuizAttempt {
   questionId: string;
   given: string;
   correct: boolean;
+  // 直接看答案的共同判定：不計分，也不列入答對／答錯統計。
+  revealed?: boolean;
 }
 
 export interface PlayerStats {

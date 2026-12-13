@@ -18,7 +18,7 @@ async function freshGame(page: Page, url = "/") {
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
 }
 
-// 結算目前面板：答題送出（答錯即結算）、抽卡按知道了；遊戲結束面板直接返回。
+// 結算目前面板：答題先看結果再按「繼續」、抽卡按知道了；遊戲結束面板直接返回。
 async function resolveModal(page: Page) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -27,6 +27,7 @@ async function resolveModal(page: Page) {
   if (await dialog.getByLabel("你的答案").count()) {
     await dialog.getByLabel("你的答案").fill("不需要的答案");
     await dialog.getByRole("button", { name: "送出答案" }).click();
+    await dialog.getByRole("button", { name: "繼續" }).click();
   } else {
     await dialog.getByRole("button", { name: "知道了" }).click();
   }
@@ -156,6 +157,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   const expectedAnswer = level1Answer(qtext);
   await quiz.getByLabel("你的答案").fill("不知道");
   await quiz.getByRole("button", { name: "送出答案" }).click();
+  await expect(quiz.getByText(/答錯了/)).toBeVisible();
+  await quiz.getByRole("button", { name: "繼續" }).click();
 
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible();
   // 明確勝者：玩家 2（5 GPU）應居首且含獎盃；4 人局其餘同分者同列並列，首先顯示全部並列姓名
@@ -194,7 +197,7 @@ test("假 CV 全流程：擲骰→自動移動→事件結算→換手→存檔"
   await expect(page.getByRole("dialog")).toBeVisible();
   await resolveModal(page);
 
-  await expect(page.getByText(/（目前回合）/)).toBeVisible();
+  await expect(page.locator('.player[aria-current="true"]')).toContainText("玩家 2");
   expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v2"))).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -329,6 +332,8 @@ test("偏好減少動態效果：特效有圖示＋文字且可跳過", async ({
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("你的答案").fill("不知道");
   await dialog.getByRole("button", { name: "送出答案" }).click();
+  await expect(dialog.getByText(/答錯了/)).toBeVisible();
+  await dialog.getByRole("button", { name: "繼續" }).click();
 
   await expect(page.getByRole("button", { name: "跳過特效" })).toBeVisible();
   await expect(page.getByText(/答錯/).first()).toBeVisible();

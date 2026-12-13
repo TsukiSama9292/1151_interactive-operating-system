@@ -239,11 +239,19 @@ export function quizReward(question: any, config: any) {
   return reward;
 }
 
-export function resolveQuiz(state: any, { correct, given, config }: any) {
+export function resolveQuiz(state: any, { correct, given, config, revealed }: any) {
   if (state.phase !== PHASE.QUIZ) throw new Error(`illegal transition: cannot resolve quiz in ${state.phase}`);
   const next = clone(state);
   const p = current(next);
   const q = next.pending.question;
+
+  // 共同判定：直接看答案只公布正解與解析，不給分、不扣分、也不記為答錯。
+  if (revealed) {
+    p.stats.attempts.push({ questionId: q.id, given: given ?? "", correct: false, revealed: true });
+    next.banner = `📖 ${p.name} 直接看答案（不計分）：${q.answers.join("、")}。${q.explanation}`;
+    next.log.push(`${p.name} 直接看答案「${q.text.slice(0, 16)}…」不計分`);
+    return settle(next, config);
+  }
 
   if (correct) {
     const reward = quizReward(q, config);
