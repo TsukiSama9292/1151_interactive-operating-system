@@ -62,9 +62,10 @@ export interface DetectionSummary {
   players: number;
 }
 
-// AR 面板的辨識摘要。每 100ms 更新一次，刻意不放在 aria-live 區，
+// 相機面板的辨識摘要。每 100ms 更新一次，刻意不放在 aria-live 區，
 // 避免螢幕閱讀器被高頻率訊息淹沒。角標總數由 vision.json 傳入，不硬編。
+// 玩家介面用「棋盤四角」而不是影像技術名詞。
 export function formatDetectionSummary(result: DetectionSummary | null | undefined) {
-  if (!result || result.markers === 0) return "尚未辨識到標記";
-  return `已辨識 ${result.markers} 個標記 · 角標 ${result.corners}/${result.cornerTotal} · 代表物 ${result.players}`;
+  if (!result || result.markers === 0) return "尚未看到棋盤";
+  return `棋盤四角 ${result.corners}/${result.cornerTotal} · 代表物 ${result.players}`;
 }

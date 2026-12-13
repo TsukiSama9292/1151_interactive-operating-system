@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Vitest + Testing Library：完整回合操作流程（工單 03）
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
 import { board, cards, config, questions } from "../lib/data";
@@ -61,20 +61,73 @@ test("答錯即結算並顯示解析（不只靠顏色）", async () => {
   expect(document.body.textContent).toContain("答錯");
 });
 
-test("動畫播放期間其他行動禁用並顯示原因；無攝影機時辨識給出指引", async () => {
+test("動畫播放期間其他行動禁用並顯示原因；無相機時給出指引", async () => {
   render(<Game />);
   await screen.findByRole("button", { name: "擲骰" });
 
-  fireEvent.click(screen.getByRole("button", { name: "啟動辨識" }));
+  fireEvent.click(screen.getByRole("button", { name: "開啟相機" }));
   await waitFor(() => {
-    expect(screen.getAllByText(/不支援攝影機|無法取得攝影機權限/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/不支援相機|找不到可用的相機|相機權限被拒絕/).length).toBeGreaterThan(0);
   });
 
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
   expect(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" })).toHaveProperty("disabled", true);
-  expect(screen.getByRole("button", { name: "啟動辨識" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "開啟相機" })).toHaveProperty("disabled", true);
   expect(screen.getByText(/動畫播放中：其他行動先暫停/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "跳過動畫" })).toBeTruthy();
+});
+
+test("相機全幅視圖：點擊後才開啟、aria-pressed 同步、關閉後隱藏", async () => {
+  window.history.replaceState({}, "", "/?fakeCv=1");
+  try {
+    render(<Game />);
+    const open = await screen.findByRole("button", { name: "開啟相機" });
+    expect(open.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("region", { name: "相機畫面" })).toBeNull();
+
+    fireEvent.click(open);
+    const close = await screen.findByRole("button", { name: "關閉相機" });
+    expect(close.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("region", { name: "相機畫面" })).toBeTruthy();
+    expect(screen.getByText(/畫面只在這台裝置處理/)).toBeTruthy();
+    // 玩家介面不出現影像技術名詞。
+    expect(screen.queryByText(/ArUco|OpenCV/)).toBeNull();
+
+    fireEvent.click(close);
+    const reopened = await screen.findByRole("button", { name: "開啟相機" });
+    expect(reopened.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("region", { name: "相機畫面" })).toBeNull();
+  } finally {
+    window.history.replaceState({}, "", "/");
+  }
+});
+
+test("相機權限只在使用者點擊後索取；拒絕時給出中文指引且不中斷遊戲", async () => {
+  const getUserMedia = vi.fn().mockRejectedValue(
+    Object.assign(new Error("denied"), { name: "NotAllowedError" })
+  );
+  const original = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia },
+  });
+  try {
+    render(<Game />);
+    await screen.findByRole("button", { name: "開啟相機" });
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "開啟相機" }));
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(screen.getAllByText(/相機權限被拒絕/).length).toBeGreaterThan(0);
+    });
+    expect(screen.getByRole("button", { name: "開啟相機" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("region", { name: "相機畫面" })).toBeNull();
+    expect(screen.getByRole("button", { name: "擲骰" })).toHaveProperty("disabled", false);
+  } finally {
+    if (original) Object.defineProperty(navigator, "mediaDevices", original);
+    else delete (navigator as { mediaDevices?: unknown }).mediaDevices;
+  }
 });
 
 test("清除存檔後回到新遊戲初始狀態", async () => {

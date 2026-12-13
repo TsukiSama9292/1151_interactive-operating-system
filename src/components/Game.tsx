@@ -9,6 +9,7 @@ import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/f
 import { walkPlan } from "../lib/board-animation";
 import * as camera from "../lib/camera";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
+import { nowMs, trackingLost } from "../lib/ar-tracking";
 import { effectSpec } from "../lib/ar-content";
 import { config, board, questions, cards, vision } from "../lib/data";
 import { formatDetectionSummary } from "../lib/ui";
@@ -17,6 +18,7 @@ import * as storage from "../lib/storage";
 import type { DetectedTile, GameContext, GameState } from "../lib/types";
 import Board3D from "./Board3D";
 import BoardView from "./Board";
+import CameraStage from "./CameraStage";
 import CardPanel from "./CardPanel";
 import DiceRow from "./DiceRow";
 import GameOverPanel from "./GameOverPanel";
@@ -46,6 +48,7 @@ export default function Game() {
   const [overOpen, setOverOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cvSummary, setCvSummary] = useState("");
+  const [arWaiting, setArWaiting] = useState(false);
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
   // null＝尚未偵測（SSR／首次載入），false＝2D 降級，true＝3D 主視角。
@@ -64,6 +67,8 @@ export default function Game() {
   const rafRef = useRef(0);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generation = useRef(0);
+  const cameraOnRef = useRef(false);
+  const lastSeenRef = useRef(0);
   const stateRef = useRef<GameState | null>(null);
   const undoRef = useRef<GameState[]>([]);
 
@@ -77,6 +82,9 @@ export default function Game() {
 
   const cleanupDetection = useCallback(() => {
     generation.current += 1;
+    cameraOnRef.current = false;
+    lastSeenRef.current = 0;
+    setArWaiting(false);
     camera.stop(videoRef.current);
     camera.releaseDetection();
     cornersRef.current = [];
@@ -93,7 +101,7 @@ export default function Game() {
   const ensureArScene = useCallback(() => {
     if (arSceneRef.current) return arSceneRef.current;
     if (!isWebGLAvailable()) {
-      setCvStatus("WebGL 不可用：已停用 3D 疊合，棋盤操作不受影響。");
+      setCvStatus("此裝置無法顯示立體指示，仍可用滑鼠或方向鍵完成遊戲。");
       return null;
     }
     const box = canvasRef.current?.getBoundingClientRect();
@@ -249,18 +257,24 @@ export default function Game() {
     setCvStatus("");
     setFx(null);
     if (fxTimer.current) clearTimeout(fxTimer.current);
-    stopDetection();
     // 還原走與一般轉移相同的套用路徑，但不推入快照（否則撤回會原地打轉）。
     advance(restored, { snapshot: false });
   }
 
   useEffect(() => {
-    const onResize = () => {
-      const box = canvasRef.current?.getBoundingClientRect();
-      arSceneRef.current?.resize(box?.width || 320, box?.height || 180);
+    const canvas = canvasRef.current;
+    const resize = () => {
+      const box = canvas?.getBoundingClientRect();
+      if (!box || box.width <= 0 || box.height <= 0) return;
+      arSceneRef.current?.resize(box.width, box.height);
     };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const observer = typeof ResizeObserver === "function" && canvas ? new ResizeObserver(resize) : null;
+    if (canvas) observer?.observe(canvas);
+    window.addEventListener("resize", resize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+    };
   }, []);
 
   // 測試接縫：?fakeCv=1 用骰子落點代替真實辨識；?fakeCvTile=<n> 刻意回傳錯誤落點，
@@ -272,9 +286,14 @@ export default function Game() {
   }
 
   useEffect(() => {
-    window.addEventListener("pagehide", cleanupDetection);
+    // 離開頁面（含 bfcache）一定停掉鏡頭；返回時維持關閉，避免顯示凍結畫面。
+    const onPageHide = () => {
+      cleanupDetection();
+      setCameraOn(false);
+    };
+    window.addEventListener("pagehide", onPageHide);
     return () => {
-      window.removeEventListener("pagehide", cleanupDetection);
+      window.removeEventListener("pagehide", onPageHide);
       cleanupDetection();
     };
   }, [cleanupDetection]);
@@ -334,18 +353,18 @@ export default function Game() {
     setLastDetection(tiles);
   }, []);
 
-  function stopDetection() {
-    generation.current += 1;
-    setDetection([]);
-  }
-
   // 每 100ms 分析一幀；只回事件資料，真正的轉移仍走 flow/core。
+  // 相機開著就持續更新疊合（回合提示、GPU 牌），只有 MOVING 階段才承認移動。
   async function runDetection() {
     const gen = ++generation.current;
     try {
       const cv = fakeCvEnabled() ? null : await camera.loadOpenCV();
-      while (gen === generation.current && stateRef.current?.phase === PHASE.MOVING) {
-        const currentState = stateRef.current!;
+      while (gen === generation.current && cameraOnRef.current) {
+        const currentState = stateRef.current;
+        if (!currentState) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          continue;
+        }
         let tiles: DetectedTile[] | undefined;
         if (fakeCvEnabled()) {
           const forced = new URLSearchParams(window.location.search).get("fakeCvTile");
@@ -357,10 +376,14 @@ export default function Game() {
               ? forcedTile
               : expected,
           }];
-          // 假辨識每一幀都視為穩定，讓「手動確認」能覆蓋不一致的落點（E2E 用）。
+          // 示範模式每一幀都視為穩定，讓「手動確認」能覆蓋不一致的落點（E2E 用）。
           setDetection(tiles);
         } else {
-          if (!camera.isRunning()) break;
+          if (!camera.isRunning()) {
+            setCvStatus("相機已中斷，請重新開啟，或改用滑鼠、方向鍵完成遊戲。");
+            setArWaiting(true);
+            break;
+          }
           const result = camera.detectBoard(videoRef.current, cv, vision);
           setCvSummary(
             formatDetectionSummary(
@@ -375,30 +398,36 @@ export default function Game() {
             )
           );
           if (result?.stable) {
+            lastSeenRef.current = nowMs();
+            setArWaiting(false);
+          } else if (trackingLost(nowMs(), lastSeenRef.current)) {
+            setArWaiting(true);
+          }
+          // 四角定位成功就先更新疊合；代表物穩定後才承認移動。
+          if (result && result.corners.length >= 4) {
             cornersRef.current = result.corners;
-            setDetection(result.tiles);
             updateAr({ corners: result.corners, tiles: result.tiles });
           }
+          if (result?.stable) setDetection(result.tiles);
           tiles = result?.tiles;
         }
-        const move = (tiles ?? []).find((tile) =>
-          isMoveForCurrentPlayer(currentState, tile.id, tile.tile, vision)
-        );
+        const move = currentState.phase === PHASE.MOVING
+          ? (tiles ?? []).find((tile) => isMoveForCurrentPlayer(currentState, tile.id, tile.tile, vision))
+          : undefined;
         if (move) {
           if (!isDiceMatch(currentState, move.tile, ctx)) {
             setCvStatus(`辨識到格位 ${move.tile}，與骰子落點不符，已忽略；請手動選格。`);
           } else {
-            stopDetection();
+            setCvStatus("");
             cancelAnimation();
             advance(applyDetectedMove(currentState, move.tile, ctx, { requireDiceMatch: true }));
-            return;
           }
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
-    } catch (error) {
+    } catch {
       if (gen === generation.current) {
-        setCvStatus(`辨識不可用（${(error as Error).message}），請手動選格。`);
+        setCvStatus("無法使用相機辨識，請改用滑鼠或方向鍵完成遊戲。");
       }
     }
   }
@@ -414,19 +443,29 @@ export default function Game() {
     try {
       // 只在這一步（使用者點擊）索取攝影機權限。
       if (!fakeCvEnabled()) await camera.start(videoRef.current!);
+      cameraOnRef.current = true;
+      lastSeenRef.current = nowMs();
+      setArWaiting(false);
       setCameraOn(true);
       setCvStatus(fakeCvEnabled()
         ? (new URLSearchParams(window.location.search).has("fakeCvTile")
-            ? "假辨識模式：已指定覆蓋落點，請以「手動確認」套用。"
-            : "假辨識模式：以骰子落點自動移動。")
-        : "攝影機已開啟：ArUco 定位＋代表物格位辨識");
+            ? "示範模式：已指定覆蓋落點，請用「手動確認」套用。"
+            : "示範模式：以骰子落點自動移動。")
+        : "");
       void runDetection();
     } catch (error) {
       const code = (error as { code?: string }).code;
+      const name = (error as { name?: string }).name;
+      cameraOnRef.current = false;
+      setCameraOn(false);
       setCvStatus(
         code === "UNSUPPORTED"
-          ? "此瀏覽器不支援攝影機，請改用滑鼠點選格位。"
-          : "請允許攝影機，或改用滑鼠點選格位。"
+          ? "此瀏覽器不支援相機，請改用滑鼠或方向鍵完成遊戲。"
+          : name === "NotFoundError" || name === "DevicesNotFoundError"
+            ? "找不到可用的相機，請改用滑鼠或方向鍵完成遊戲。"
+            : name === "NotAllowedError" || name === "SecurityError"
+              ? "相機權限被拒絕，請允許權限或改用滑鼠、方向鍵完成遊戲。"
+              : "無法開啟相機，請改用滑鼠或方向鍵完成遊戲。"
       );
     }
   }
@@ -439,7 +478,6 @@ export default function Game() {
     const rolled = rollDice(state, config);
     advance(rolled);
     beginRollAnimation(rolled);
-    if (cameraOn || fakeCvEnabled()) void runDetection();
   }
 
   function manualMove(index: number) {
@@ -462,7 +500,6 @@ export default function Game() {
       isMoveForCurrentPlayer(currentState, tile.id, tile.tile, vision)
     );
     if (move) {
-      stopDetection();
       advance(applyDetectedMove(currentState, move.tile, ctx));
     } else {
       setCvStatus("目前玩家尚未移動，或代表物仍在原格。");
@@ -506,13 +543,27 @@ export default function Game() {
     ? undoStatus(undoStack, state, fx !== null || animation !== null)
     : { canUndo: false, reason: "" };
   const skipped = state?.phase === PHASE.WAIT_ROLL && current ? current.skipTurns > 0 : false;
+  const fakeDetection = fakeCvEnabled();
+  const forcedDetectionTile = fakeDetection && new URLSearchParams(window.location.search).has("fakeCvTile");
+  const cameraMessage = cvStatus
+    ? cvStatus
+    : fakeDetection
+      ? (forcedDetectionTile
+          ? "示範模式：已指定覆蓋落點，請用「手動確認」套用。"
+          : "示範模式：以骰子落點自動移動。")
+      : arWaiting
+        ? "等待棋子定位…"
+        : "把整個棋盤與四個角落拍進畫面。";
+  const cameraSummary = arWaiting ? "" : cvSummary;
   const hintLine = !state || !current ? "" :
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
-    state.phase === PHASE.WAIT_ROLL ? `${current.name}，請擲骰（或點棋盤格位手動移動）` :
+    state.phase === PHASE.WAIT_ROLL ? `${current.name}，請擲骰（或關閉相機後點棋盤格位手動移動）` :
     state.phase === PHASE.MOVING
       ? (animation
           ? `${current.name}：代表物自動前進中，可跳過動畫或直接點格位`
-          : `${current.name}：請點格位移動代表物，或按「手動確認」`)
+          : cameraOn
+            ? `${current.name}：請把代表物放到骰子落點，或按「手動確認」`
+            : `${current.name}：請點格位移動代表物，或按「手動確認」`)
       :
     state.phase === PHASE.OVER ? "遊戲結束" : "";
 
@@ -555,7 +606,7 @@ export default function Game() {
             aria-describedby={animation !== null ? "animation-reason" : undefined}
             onClick={() => void toggleCamera()}
           >
-            {cameraOn ? "關閉辨識" : "啟動辨識"}
+            {cameraOn ? "關閉相機" : "開啟相機"}
           </button>
         </div>
       </header>
@@ -563,10 +614,18 @@ export default function Game() {
       <main className="layout">
         <section className="board-pane" aria-label="棋盤">
           {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}
-          {webgl === null && (
+          <CameraStage
+            active={cameraOn}
+            videoRef={videoRef}
+            canvasRef={canvasRef}
+            message={cameraMessage}
+            summary={cameraSummary}
+            lost={arWaiting}
+          />
+          {!cameraOn && webgl === null && (
             <div className="board-loading-panel" role="status">載入棋盤中…</div>
           )}
-          {webgl === true && (
+          {!cameraOn && webgl === true && (
             <>
               <div className="board-stage">
                 <Board3D
@@ -594,7 +653,7 @@ export default function Game() {
               <TileNav board={board} enabled={state.phase === PHASE.MOVING} onSelect={manualMove} />
             </>
           )}
-          {webgl === false && (
+          {!cameraOn && webgl === false && (
             <>
               <p className="fallback-note" role="status">2D 模式：此瀏覽器不支援 WebGL，所有規則與操作不受影響。</p>
               <BoardView
@@ -613,7 +672,7 @@ export default function Game() {
             skipReason={animation !== null ? "動畫播放中：其他行動先暫停，可按「跳過動畫」立即完成。" : ""}
             dice={state.dice}
             hint={hintLine}
-            cvStatus={cvStatus}
+            cvStatus={cameraOn ? "" : cvStatus}
             canUndo={undoAvailability.canUndo}
             undoReason={undoAvailability.reason}
             onRoll={doRoll}
@@ -636,14 +695,6 @@ export default function Game() {
 
         <aside className="side">
           <PlayerList players={state.players} turnIndex={state.turnIndex} active={state.phase !== PHASE.OVER} board={board} bank={state.bank} gpuTotal={config.gpuTotal} />
-          <section className="panel ar-panel" hidden={!cameraOn}>
-            <h2>AR 辨識</h2>
-            <div className="cam-wrap">
-              <video ref={videoRef} playsInline muted autoPlay />
-              <canvas ref={canvasRef} className="ar-canvas" aria-hidden="true" />
-            </div>
-            <p className="detection-summary">{cvSummary || "攝影機已開啟，等待辨識…"}</p>
-          </section>
           <section className="panel">
             <h2>事件紀錄</h2>
             <ol className="log">

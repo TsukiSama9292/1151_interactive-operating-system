@@ -236,10 +236,16 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
       clearMeshes(contentMeshes);
       clearMeshes(effectMeshes);
       activeEffect = null;
+      for (const material of textMaterialCache.values()) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      textMaterialCache.clear();
       group.clear();
       scene.clear();
       renderer.dispose();
-      renderer.forceContextLoss?.();
+      // 保留 canvas 的 WebGL context：相機關閉後再開啟會沿用同一個 canvas；
+      // forceContextLoss 會讓第二次建立 renderer 失敗。
     },
   };
 }

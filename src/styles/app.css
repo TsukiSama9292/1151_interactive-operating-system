@@ -66,7 +66,23 @@ html, body {
 
 /* ---------- 棋盤 ---------- */
 .board-pane { position: relative; }
-.cam-wrap { position: relative; }
+.camera-stage { width: 100%; }
+.camera-stage[hidden] { display: none; }
+.camera-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--c-video-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+}
+.camera-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .ar-canvas {
   position: absolute;
   inset: 0;
@@ -74,6 +90,39 @@ html, body {
   height: 100%;
   pointer-events: none;
   z-index: 2;
+  transition: opacity 300ms ease;
+}
+.ar-canvas.lost { opacity: 0; }
+.camera-title {
+  position: absolute;
+  top: var(--sp-3);
+  left: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--c-surface);
+  background: color-mix(in srgb, var(--c-text) 65%, transparent);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.camera-status {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--sp-3);
+  color: var(--c-surface);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--c-text) 78%, transparent));
+}
+.camera-message { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.camera-summary {
+  margin: var(--sp-1) 0 0;
+  color: color-mix(in srgb, var(--c-surface) 90%, transparent);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.camera-privacy {
+  margin: var(--sp-1) 0 0;
+  color: color-mix(in srgb, var(--c-surface) 82%, transparent);
+  font-size: var(--fs-xs);
 }
 .board-3d {
   position: relative;
@@ -305,13 +354,6 @@ html, body {
 .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-muted); max-height: 260px; overflow-y: auto; }
 .log li { padding-left: var(--sp-3); border-left: 2px solid var(--c-border); }
 
-.ar-panel video { width: 100%; border-radius: var(--r-md); background: var(--c-video-bg); aspect-ratio: 16/9; object-fit: contain; }
-.detection-summary {
-  margin: var(--sp-2) 0 0;
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-  font-variant-numeric: tabular-nums;
-}
 .fx-label {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-lg);

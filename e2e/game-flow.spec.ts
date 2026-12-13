@@ -182,8 +182,13 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
 test("假 CV 全流程：擲骰→自動移動→事件結算→換手→存檔", async ({ page }) => {
   const errors = watchErrors(page);
   await freshGame(page, "/?fakeCv=1");
-  await page.getByRole("button", { name: "啟動辨識" }).click();
-  await expect(page.getByRole("button", { name: "關閉辨識" })).toBeVisible();
+  await page.getByRole("button", { name: "開啟相機" }).click();
+  await expect(page.getByRole("button", { name: "關閉相機" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "相機畫面" })).toBeVisible();
+  await expect(page.getByText(/畫面只在這台裝置處理/)).toBeVisible();
+  await expect(page.locator("video[aria-label='相機即時畫面']")).toBeVisible();
+  // 玩家介面不出現影像技術名詞。
+  await expect(page.locator("body")).not.toContainText(/ArUco|OpenCV/);
 
   await page.getByRole("button", { name: "擲骰" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -229,13 +234,17 @@ test("減少動態：骰子與代表物直接到位，不顯示跳過動畫", as
   expect(errors).toEqual([]);
 });
 
-test("無攝影機：滑鼠點格與方向鍵＋Enter 都能完成移動", async ({ page }) => {
+test("無相機：顯示中文指引，滑鼠點格與方向鍵＋Enter 都能完成移動", async ({ page }) => {
   const errors = watchErrors(page);
   await freshGame(page);
 
   await page.context().clearPermissions();
-  await page.getByRole("button", { name: "啟動辨識" }).click();
-  await expect(page.getByText(/不支援攝影機|請允許攝影機/).first()).toBeVisible();
+  await page.getByRole("button", { name: "開啟相機" }).click();
+  await expect(
+    page.locator(".hint-line").filter({ hasText: /不支援相機|找不到可用的相機|相機權限被拒絕/ }).first()
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "開啟相機" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("region", { name: "相機畫面" })).toHaveCount(0);
 
   await playQuizTile(page);
   await resolveModal(page);
@@ -403,7 +412,7 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   });
   await page.goto("/?fakeCvTile=2");
   await page.reload();
-  await page.getByRole("button", { name: "啟動辨識" }).click();
+  await page.getByRole("button", { name: "開啟相機" }).click();
   await page.getByRole("button", { name: "擲骰" }).click();
   // 硬斷言：不一致提示出現、仍在 MOVING（擲骰 disabled）
   await expect(page.getByText(/與骰子落點不符，已忽略/)).toBeVisible({ timeout: 5000 });
