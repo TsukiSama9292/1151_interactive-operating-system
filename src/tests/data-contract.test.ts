@@ -1,4 +1,6 @@
 // 資料契約（工單 01）：20 格棋盤、30 題矩陣、16 卡效果白名單、舊欄位移除。
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import { board, cards, config, questions, vision } from "../lib/data";
 
@@ -105,9 +107,8 @@ test("cards 機會/命運各 8 張，效果鍵白名單與值域", () => {
   expect(cs.filter((c) => c.deck === "fate")).toHaveLength(8);
 
   const allowedKeys = new Set(["gpu", "move", "skip", "reroll"]);
-  const arts = new Set(["engineer", "designer", "reporter", "student", "robot"]);
   for (const c of cs) {
-    expect(arts.has(c.art as string), `${c.id} art=${c.art}`).toBe(true);
+    expect(c, `${c.id} 不應再有職業插圖欄位 art`).not.toHaveProperty("art");
     expect(String(c.title).trim().length, `${c.id} title`).toBeGreaterThan(0);
     expect(String(c.meme).trim().length, `${c.id} meme`).toBeGreaterThan(0);
     expect(String(c.knowledge).trim().length, `${c.id} knowledge`).toBeGreaterThan(0);
@@ -122,6 +123,23 @@ test("cards 機會/命運各 8 張，效果鍵白名單與值域", () => {
       }
       if (k === "skip") expect(v, `${c.id} skip`).toBe(1);
       if (k === "reroll") expect(v, `${c.id} reroll`).toBe(true);
+    }
+  }
+});
+
+test("資料檔與列印素材不含職業命名（玩家一律以編號稱呼）", () => {
+  const forbidden = ["工程師", "設計師", "記者", "學生"];
+  const root = process.cwd();
+  const files = [
+    ...readdirSync(join(root, "src/data"))
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => join(root, "src/data", name)),
+    ...["piece-10", "piece-11", "piece-12", "piece-13"].map((name) => join(root, "src/assets", `${name}.svg`)),
+  ];
+  for (const file of files) {
+    const raw = readFileSync(file, "utf-8");
+    for (const word of forbidden) {
+      expect(raw.includes(word), `${file} 不應出現「${word}」`).toBe(false);
     }
   }
 });

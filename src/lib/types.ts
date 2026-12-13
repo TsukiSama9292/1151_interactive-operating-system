@@ -26,7 +26,6 @@ export interface Card {
   meme: string;
   knowledge: string;
   deck: "chance" | "fate";
-  art: "engineer" | "designer" | "reporter" | "student" | "robot";
   effect?: { gpu?: number; move?: number; skip?: number; reroll?: boolean };
 }
 
@@ -58,7 +57,7 @@ export type Pending =
   | { kind: "card"; card: Card; deck: string }
   | null;
 
-// 視覺辨識只回「哪個 ArUco ID 的棋子到了哪一格」，不含畫面或個資。
+// 視覺辨識只回「哪個 ArUco ID 的代表物到了哪一格」，不含畫面或個資。
 export interface DetectedTile {
   id: number;
   tile: number;

@@ -21,7 +21,7 @@ test("只在 MOVING 階段接受辨識到的移動", () => {
   assert.throws(() => applyDetectedMove({ ...s, phase: PHASE.QUIZ }, 5, ctx), /illegal transition/);
 });
 
-test("CV 棋子換格 → 更新位置並觸發格位事件", () => {
+test("CV 代表物換格 → 更新位置並觸發格位事件", () => {
   const s = toMoving(newGame(), 1); // 題目格
   const next = applyDetectedMove(s, 1, ctx);
   assert.equal(next.players[next.turnIndex].position, 1);
@@ -37,7 +37,7 @@ test("手動確認使用同一邏輯，可覆蓋 CV 判斷到指定事件格", (
   assert.equal(next.players[0].gpu, 3 + 2); // 算力補給 +2（換手後看原玩家）
 });
 
-test("棋子仍在原格：不觸發事件，保持在 MOVING", () => {
+test("代表物仍在原格：不觸發事件，保持在 MOVING", () => {
   const s = toMoving(newGame(), 0);
   const next = applyDetectedMove(s, 0, ctx);
   assert.equal(next.phase, PHASE.MOVING);

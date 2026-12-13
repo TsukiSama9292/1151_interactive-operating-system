@@ -6,7 +6,7 @@ import { createProjector, createMarkerSpecs } from "./ar-render";
 import { simplifiedOverlaySpecs, tileIndicatorSpecs } from "./ar-content";
 
 let webglProbe: boolean | null = null;
-const tokenColors = ["--c-accent", "--c-gold", "--c-success", "--tile-chance"];
+const pieceColors = ["--piece-1", "--piece-2", "--piece-3", "--piece-4"];
 // 唯一的色彩來源是 tokens.css；這裡只有「讀不到 CSS 變數時」的中性渲染色，
 // 不重複任何 token 值。
 const NEUTRAL_COLOR = 0x888888;
@@ -44,7 +44,7 @@ function cssColor(token: string) {
 }
 
 function playerColors() {
-  return tokenColors.map((token) => cssColor(token));
+  return pieceColors.map((token) => cssColor(token));
 }
 
 interface ArSceneOptions {
@@ -169,7 +169,7 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
     }
     for (const card of overlay.gpuCards) {
       if (!card.position) continue;
-      // card.playerId 為遊戲 id（p1..p4）；players 參數以 ArUco id（10..13）標示棋子，
+      // card.playerId 為遊戲 id（p1..p4）；players 參數以 ArUco id（10..13）標示代表物，
       // 兩者索引用同一玩家序號對齊（players[i] ↔ state.players[i]）。
       const idx = Math.max(0, (content.state?.players ?? []).findIndex((p: any) => p.id === card.playerId));
       const color = colors[idx % colors.length];

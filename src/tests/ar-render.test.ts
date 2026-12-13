@@ -12,7 +12,7 @@ test("投影器把棋盤座標角標映射回影像角標", () => {
   }
 });
 
-test("格位中心投影到影像座標，與棋子宣告中心一致", () => {
+test("格位中心投影到影像座標，與代表物宣告中心一致", () => {
   const project = createProjector(fixture.boardCorners, refs);
   const expected = new Map(fixture.pieces.map((p: any) => [p.tile, p.center]));
   for (const [tile, center] of expected) {
@@ -26,7 +26,7 @@ test("缺少角標時投影器回 null，不拋例外", () => {
   assert.equal(createProjector([[0, 0], [1, 0], [1, 1]], refs), null);
 });
 
-test("3D 標記規格：每個棋子只有一個標記，座標來自投影且不修改輸入", () => {
+test("3D 標記規格：每個代表物只有一個標記，座標來自投影且不修改輸入", () => {
   const project = createProjector(fixture.boardCorners, refs);
   const tiles = [{ id: 10, tile: 17 }, { id: 11, tile: 9 }];
   const before = JSON.stringify(tiles);

@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import type { GameContext, GameState, Tile, TileType } from "../lib/types";
-import { ringCell } from "../lib/ui";
-import { chipIslandSrc, playerArt } from "../lib/art";
+import { playerNumber, ringCell } from "../lib/ui";
+import { chipIslandSrc } from "../lib/art";
 
 interface BoardProps {
   board: GameContext["board"];
@@ -117,25 +117,12 @@ export default function Board({ board, players, enabled, questionReward, onSelec
               <span className="label">{tile.name}</span>
               {sub && <span className="sub">{sub}</span>}
               {here.length > 0 && (
-                <div className="tokens">
-                  {here.map((player) => {
-                    const idx = Number(player.id.replace("p", "")) - 1;
-                    const art = playerArt[idx];
-                    return art ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        className="token-img"
-                        key={player.id}
-                        src={art}
-                        alt={player.name}
-                        title={player.name}
-                      />
-                    ) : (
-                      <span className={`token token-${player.id}`} key={player.id} title={player.name}>
-                        {player.name.slice(0, 1)}
-                      </span>
-                    );
-                  })}
+                <div className="pieces">
+                  {here.map((player) => (
+                    <span className={`piece-dot piece-${player.id}`} key={player.id} title={player.name}>
+                      {playerNumber(player.id)}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>

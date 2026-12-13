@@ -11,7 +11,7 @@ import { fixture, fixtureDetection as golden, vision } from "../lib/data";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("參考偵測值含 4 個角標與 3 枚棋子", () => {
+test("參考偵測值含 4 個角標與 3 枚代表物", () => {
   assert.deepEqual(golden.ids.slice().sort((a: number, b: number) => a - b), [0, 1, 2, 3, 10, 11, 12]);
   assert.equal(golden.centers.length, golden.ids.length);
   assert.deepEqual(vision.cornerIds, [0, 1, 2, 3]);
@@ -24,11 +24,11 @@ test("參考值中心與夾具宣告交叉核對（非實測輸出）", () => {
     assert.deepEqual(centers.get(i), expected, `角標 ${i}`);
   }
   for (const p of fixture.pieces) {
-    assert.deepEqual(centers.get(p.id), p.center, `棋子 ${p.id}`);
+    assert.deepEqual(centers.get(p.id), p.center, `代表物 ${p.id}`);
   }
 });
 
-test("棋子中心與宣告格位對齊，標記尺寸欄位齊備", () => {
+test("代表物中心與宣告格位對齊，標記尺寸欄位齊備", () => {
   assert.equal(typeof fixture.cornerMarkerSize, "number");
   assert.equal(typeof fixture.pieceMarkerSize, "number");
   // 6x6 順時針：0 右下、沿下邊往左 → 左邊往上 → 上邊往右 → 右邊往下

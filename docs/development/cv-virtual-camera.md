@@ -26,13 +26,13 @@
 1. **擲骰**：開 App、按「新遊戲」、按「擲骰」，從 `localStorage` 取得點數 D 與
    目前格位；目標格為 `(目前格位 + D) % 棋盤格數`，格數讀 `src/data/board.json`。
 2. **3D 場景**：Three.js 用既有的 `src/assets/board-layout.svg` 與
-   `piece-*.svg` 疊出有厚度、有陰影的棋盤；棋子 10 先在起點停留 2 秒，
-   再滑到目標格；其餘棋子固定在格位 13、20。相機約 55° 俯角、±2° 緩慢擺動。
+   `piece-*.svg` 疊出有厚度、有陰影的棋盤；代表物 10 先在起點停留 2 秒，
+   再滑到目標格；其餘代表物固定在格位 13、20。相機約 55° 俯角、±2° 緩慢擺動。
 3. **逐格輸出**：以 15fps、4 秒（60 格）、1280×720 截圖，`ffmpeg` 轉成
-   `board.y4m`（完整移動版）與 `origin.y4m`（棋子停在起點版）。
+   `board.y4m`（完整移動版）與 `origin.y4m`（代表物停在起點版）。
 4. **AR 截圖**：起點版餵給 Chromium 假攝影機，等摘要出現
-   「已辨識 7 個標記 · 角標 4/4 · 棋子 3」後截圖；棋子未動，不會觸發事件面板。
-5. **自動移動**：移動版餵給假攝影機，App 的偵測迴圈辨識到棋子 10 落在骰子
+   「已辨識 7 個標記 · 角標 4/4 · 代表物 3」後截圖；代表物未動，不會觸發事件面板。
+5. **自動移動**：移動版餵給假攝影機，App 的偵測迴圈辨識到代表物 10 落在骰子
    預期格位後自行完成移動；輪詢存檔確認 `players[0].position` 等於目標格。
 6. **輸出**：截圖與完整結果寫入 `scripts/cv-demo/out/`；加 `--update-docs` 時
    才把三張代表性截圖複製到 `docs/development/cv-demo/`。
@@ -77,7 +77,7 @@ pnpm run demo:cv
 
 ## 產出
 
-![3D 虛擬棋盤與棋子](cv-demo/scene.png)
+![3D 虛擬棋盤與代表物](cv-demo/scene.png)
 
 ![App 的 AR 疊合與辨識摘要](cv-demo/ar-overlay.png)
 
@@ -85,8 +85,8 @@ pnpm run demo:cv
 
 | 路徑 | 內容 |
 | --- | --- |
-| `docs/development/cv-demo/scene.png` | 3D 棋盤與棋子（棋子已到目標格） |
-| `docs/development/cv-demo/ar-overlay.png` | App 的 AR 疊合與辨識摘要（棋子仍在起點） |
+| `docs/development/cv-demo/scene.png` | 3D 棋盤與代表物（代表物已到目標格） |
+| `docs/development/cv-demo/ar-overlay.png` | App 的 AR 疊合與辨識摘要（代表物仍在起點） |
 | `docs/development/cv-demo/after-move.png` | 自動移動後的遊戲畫面與事件面板 |
 | `scripts/cv-demo/out/result.json` | 點數、起訖格位、摘要、耗時、console 錯誤 |
 | `scripts/cv-demo/out/ar-overlay.png` | AR 疊合截圖（每次執行都產生） |
@@ -100,8 +100,8 @@ pnpm run demo:cv
 **已驗證（虛擬攝影機）**
 
 - 瀏覽器載入 `@techstark/opencv-js@5.0.0-release.1` 並執行 ArUco 偵測。
-- 一張 1280×720 的 3D 渲染影格可同時辨識 7 個標記（4 個角標＋3 個棋子）。
-- 四角標定位求得單應矩陣，棋子正確映射到格位（起點 0、目標格 D）。
+- 一張 1280×720 的 3D 渲染影格可同時辨識 7 個標記（4 個角標＋3 個代表物）。
+- 四角標定位求得單應矩陣，代表物正確映射到格位（起點 0、目標格 D）。
 - App 的偵測迴圈在連續穩定幀後自動完成移動，`players[0].position` 等於骰子點數。
 - 兩段影片餵入期間 console 零錯誤。
 
@@ -109,7 +109,7 @@ pnpm run demo:cv
 
 - 實體印刷棋盤的尺寸誤差、紙張反光與護貝材質。
 - 真實網路攝影機的對焦、曝光、白平衡與鏡頭畸變。
-- 桌面照明不均、棋子遮擋角標、玩家手部入鏡等真實情境。
+- 桌面照明不均、代表物遮擋角標、玩家手部入鏡等真實情境。
 - 列印顏色偏差對 ArUco 解碼率的影響。
 
 虛擬攝影機證明的是**程式管線正確**，不是**實體環境可用**。這兩件事在文件與
@@ -121,5 +121,5 @@ pnpm run demo:cv
 scripts/cv-demo/
 ├── run.mjs       # 唯一入口：擲骰、產生 Y4M、假攝影機驗證、輸出 JSON
 ├── scene.html    # 3D 場景頁（1280×720 canvas）
-└── scene.js      # Three.js 棋盤、棋子、燈光、相機擺動與移動動畫
+└── scene.js      # Three.js 棋盤、代表物、燈光、相機擺動與移動動畫
 ```

@@ -27,6 +27,11 @@ export function isCorrectAnswer(question: Question, value: string) {
   return given.length > 0 && question.answers.some((answer) => normalize(answer) === given);
 }
 
+// 玩家序號：id 形狀 p1..p4；顯示與代表物配色共用，避免各處自行切割字串。
+export function playerNumber(id: string) {
+  return Number(id.replace(/^p/, ""));
+}
+
 const LEVELS: Record<number, string> = { 1: "基礎題", 2: "進階題", 3: "挑戰題" };
 const TOPICS: Record<string, string> = {
   "ai-basics": "AI 基礎",
@@ -51,5 +56,5 @@ export interface DetectionSummary {
 // 避免螢幕閱讀器被高頻率訊息淹沒。角標總數由 vision.json 傳入，不硬編。
 export function formatDetectionSummary(result: DetectionSummary | null | undefined) {
   if (!result || result.markers === 0) return "尚未辨識到標記";
-  return `已辨識 ${result.markers} 個標記 · 角標 ${result.corners}/${result.cornerTotal} · 棋子 ${result.players}`;
+  return `已辨識 ${result.markers} 個標記 · 角標 ${result.corners}/${result.cornerTotal} · 代表物 ${result.players}`;
 }

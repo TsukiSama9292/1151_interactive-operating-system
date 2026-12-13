@@ -9,14 +9,14 @@ test("沒有結果或 0 個標記時顯示尚未辨識", () => {
   );
 });
 
-test("7 個標記、4 個角標、3 個棋子", () => {
+test("7 個標記、4 個角標、3 個代表物", () => {
   expect(formatDetectionSummary({ markers: 7, corners: 4, cornerTotal: 4, players: 3 })).toBe(
-    "已辨識 7 個標記 · 角標 4/4 · 棋子 3"
+    "已辨識 7 個標記 · 角標 4/4 · 代表物 3"
   );
 });
 
 test("角標總數不是硬編的 4", () => {
   expect(formatDetectionSummary({ markers: 5, corners: 2, cornerTotal: 6, players: 1 })).toBe(
-    "已辨識 5 個標記 · 角標 2/6 · 棋子 1"
+    "已辨識 5 個標記 · 角標 2/6 · 代表物 1"
   );
 });

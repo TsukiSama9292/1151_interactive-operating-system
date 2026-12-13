@@ -1,5 +1,5 @@
 // CV 事件 → 遊戲狀態的整合層（純函式，可測試）。
-// 只負責把「棋子到了哪一格」翻譯成核心狀態機的合法轉移；
+// 只負責把「代表物到了哪一格」翻譯成核心狀態機的合法轉移；
 // 真正的 phase 改變仍由 core.ts 的 movePlayer／triggerTile 決定。
 
 import { PHASE, expectedTile, movePlayer, triggerTile } from "./core";
@@ -12,14 +12,14 @@ export function isMoveForCurrentPlayer(state: any, arucoId: any, tile: any, refs
   return tile !== state.players[state.turnIndex].position;
 }
 
-// 棋子是否落在骰子點數的預期落點（CV 路徑用；手動覆蓋可指定任意格）。
+// 代表物是否落在骰子點數的預期落點（CV 路徑用；手動覆蓋可指定任意格）。
 export function isDiceMatch(state: any, tile: any, ctx: any) {
   const size = ctx.board.tiles.length;
   return tile === expectedTile(state, size);
 }
 
 // 把辨識／手動確認的目標格套進狀態機；同格視為無操作，其餘非法階段丟例外。
-// requireDiceMatch：CV 路徑要求與骰子一致，避免誤判把棋子誤認成另一格而觸發錯誤事件。
+// requireDiceMatch：CV 路徑要求與骰子一致，避免誤判把代表物誤認成另一格而觸發錯誤事件。
 export function applyDetectedMove(state: any, tile: any, ctx: any, { requireDiceMatch = false } = {}) {
   if (state.phase !== PHASE.MOVING) {
     throw new Error(`illegal transition: cannot apply move in ${state.phase}`);

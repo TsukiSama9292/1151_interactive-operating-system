@@ -12,7 +12,7 @@ import {
 import { fixtureDetection as golden, vision as refs } from "../lib/data";
 const markers = () => golden.ids.map((id: number, i: number) => ({ id, center: golden.centers[i] }));
 
-test("標記分類：角標與棋子依 ID 範圍分開", () => {
+test("標記分類：角標與代表物依 ID 範圍分開", () => {
   const result = classifyMarkers(markers(), refs);
   assert.deepEqual(result.corners.map((m: any) => m.id), refs.cornerIds);
   assert.deepEqual(result.players.map((m: any) => m.id), [10, 11, 12]);
@@ -84,7 +84,7 @@ test("單應矩陣求解：4 組對應可還原", () => {
   }
 });
 
-test("遮擋棋子／角標時映射結果正確降級", () => {
+test("遮擋代表物／角標時映射結果正確降級", () => {
   const withoutPiece = markers().filter((m: any) => m.id !== 10);
   assert.deepEqual(mapToTiles(classifyMarkers(withoutPiece, refs), refs), [
     { id: 11, tile: 9 },
@@ -95,14 +95,14 @@ test("遮擋棋子／角標時映射結果正確降級", () => {
 });
 
 test("夾具由單應映射涵蓋四邊各一格（上邊以角標參考點補驗）", () => {
-  // 夾具棋子在下邊(2)、左邊(9)、右邊(17)；上邊以棋盤座標 (origin + 3.5cell, origin + 0.5cell)
+  // 夾具代表物在下邊(2)、左邊(9)、右邊(17)；上邊以棋盤座標 (origin + 3.5cell, origin + 0.5cell)
   // 經同一單應映射驗證落到格 13（上邊）。
   const tiles = mapToTiles(classifyMarkers(markers(), refs), refs)!;
   const byId = new Map(tiles.map((t: any) => [t.id, t.tile]));
   assert.equal(byId.get(12), 2);   // 下邊
   assert.equal(byId.get(11), 9);   // 左邊
   assert.equal(byId.get(10), 17);  // 右邊
-  // 上邊：構造一枚假棋子在上邊格 13 中心（棋盤座標），以互逆單應投到影像座標
+  // 上邊：構造一枚假代表物在上邊格 13 中心（棋盤座標），以互逆單應投到影像座標
   const cornerCenters = refs.cornerIds.map((id: number) => markers().find((m: any) => m.id === id)!.center);
   const H = homography(refs.cornerReference, cornerCenters)!; // 棋盤 → 影像
   const topCenterBoard = [refs.boardOrigin[0] + 3.5 * refs.cell, refs.boardOrigin[1] + 0.5 * refs.cell];

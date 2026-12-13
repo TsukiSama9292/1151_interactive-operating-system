@@ -5,7 +5,6 @@
       "deck": "chance",
       "title": "靈感湧現",
       "meme": "小算：想通了！這題我會！",
-      "art": "robot",
       "effect": {
         "gpu": 2
       },
@@ -15,8 +14,7 @@
       "id": "c-ch-02",
       "deck": "chance",
       "title": "開源模型",
-      "meme": "工程師：下載完成，本機也能跑！",
-      "art": "engineer",
+      "meme": "全員：下載完成，本機也能跑！",
       "effect": {
         "gpu": 1
       },
@@ -27,7 +25,6 @@
       "deck": "chance",
       "title": "算力補助",
       "meme": "學校核准：這批 GPU 給你用！",
-      "art": "student",
       "effect": {
         "gpu": 3
       },
@@ -37,8 +34,7 @@
       "id": "c-ch-04",
       "deck": "chance",
       "title": "資料整理",
-      "meme": "設計師：亂檔終於排整齊了",
-      "art": "designer",
+      "meme": "全員：亂檔終於排整齊了",
       "effect": {
         "gpu": 1
       },
@@ -48,8 +44,7 @@
       "id": "c-ch-05",
       "deck": "chance",
       "title": "順風一程",
-      "meme": "記者：直覺告訴我往前走",
-      "art": "reporter",
+      "meme": "全員：直覺告訴我往前走",
       "effect": {
         "move": 2
       },
@@ -59,8 +54,7 @@
       "id": "c-ch-06",
       "deck": "chance",
       "title": "大步向前",
-      "meme": "學生：衝就對了！",
-      "art": "student",
+      "meme": "全員：衝就對了！",
       "effect": {
         "move": 3
       },
@@ -71,7 +65,6 @@
       "deck": "chance",
       "title": "再擲一次",
       "meme": "小算：手氣正熱，再來一擲！",
-      "art": "robot",
       "effect": {
         "reroll": true
       },
@@ -82,7 +75,6 @@
       "deck": "chance",
       "title": "協作共創",
       "meme": "四人合力：1+1>2！",
-      "art": "engineer",
       "effect": {
         "gpu": 2
       },
@@ -93,7 +85,6 @@
       "deck": "fate",
       "title": "模型幻覺",
       "meme": "它把法條編出來了……真的假的？",
-      "art": "reporter",
       "effect": {
         "gpu": -1
       },
@@ -104,7 +95,6 @@
       "deck": "fate",
       "title": "資料外洩",
       "meme": "個資怎麼跑到訓練集裡了！",
-      "art": "engineer",
       "effect": {
         "gpu": -2
       },
@@ -115,7 +105,6 @@
       "deck": "fate",
       "title": "偏見放大",
       "meme": "模型：學會了我們的偏見",
-      "art": "designer",
       "effect": {
         "gpu": -2
       },
@@ -126,7 +115,6 @@
       "deck": "fate",
       "title": "侵權爭議",
       "meme": "這首歌AI寫的？原作者表示……",
-      "art": "student",
       "effect": {
         "gpu": -1
       },
@@ -137,7 +125,6 @@
       "deck": "fate",
       "title": "原地踩煞車",
       "meme": "小算：前面塞車，退後一點",
-      "art": "robot",
       "effect": {
         "move": -2
       },
@@ -147,8 +134,7 @@
       "id": "c-fa-06",
       "deck": "fate",
       "title": "倒退三步",
-      "meme": "工程師：版本回滾中……",
-      "art": "engineer",
+      "meme": "全員：版本回滾中……",
       "effect": {
         "move": -3
       },
@@ -159,7 +145,6 @@
       "deck": "fate",
       "title": "停機維護",
       "meme": "系統更新中，請稍候……",
-      "art": "robot",
       "effect": {
         "skip": 1
       },
@@ -170,7 +155,6 @@
       "deck": "fate",
       "title": "算力超支",
       "meme": "雲端帳單：本月已爆表💸",
-      "art": "reporter",
       "effect": {
         "gpu": -3
       },

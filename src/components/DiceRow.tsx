@@ -21,7 +21,7 @@ export default function DiceRow({ canRoll, moving, dice, hint, cvStatus, onRoll,
           type="button"
           onClick={onConfirm}
           disabled={!moving}
-          aria-label="以目前辨識到的棋子位置確認移動"
+          aria-label="以目前辨識到的代表物位置確認移動"
         >
           手動確認
         </button>

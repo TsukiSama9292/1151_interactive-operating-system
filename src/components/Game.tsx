@@ -22,11 +22,14 @@ import QuizPanel from "./QuizPanel";
 
 const ctx: GameContext = { config, board, questions, cards, vision };
 
-const ROLE_NAMES = ["工程師", "設計師", "記者", "學生"];
+// 玩家一律以編號稱呼，不使用職業名稱。
+function playerName(index: number): string {
+  return `玩家 ${index + 1}`;
+}
 
 function freshGame(count: number): GameState {
   return attachBoard(
-    createGame({ players: ROLE_NAMES.slice(0, count).map((n, i) => `${n}${i + 1}`), config, board, cards }),
+    createGame({ players: Array.from({ length: count }, (_, i) => playerName(i)), config, board, cards }),
     board
   );
 }
@@ -268,7 +271,7 @@ export default function Game() {
         ? (new URLSearchParams(window.location.search).has("fakeCvTile")
             ? "假辨識模式：已指定覆蓋落點，請以「手動確認」套用。"
             : "假辨識模式：以骰子落點自動移動。")
-        : "攝影機已開啟：ArUco 定位＋棋子格位辨識");
+        : "攝影機已開啟：ArUco 定位＋代表物格位辨識");
       void runDetection();
     } catch (error) {
       const code = (error as { code?: string }).code;
@@ -300,7 +303,7 @@ export default function Game() {
   function manualConfirm() {
     const currentState = stateRef.current;
     if (!currentState || currentState.phase !== PHASE.MOVING || lastDetection.length === 0) {
-      setCvStatus("尚未辨識到棋子，請直接點棋盤格位或用方向鍵選格。");
+      setCvStatus("尚未辨識到代表物，請直接點棋盤格位或用方向鍵選格。");
       return;
     }
     const move = lastDetection.find((tile) =>
@@ -310,7 +313,7 @@ export default function Game() {
       stopDetection();
       advance(applyDetectedMove(currentState, move.tile, ctx));
     } else {
-      setCvStatus("目前玩家尚未移動，或棋子仍在原格。");
+      setCvStatus("目前玩家尚未移動，或代表物仍在原格。");
     }
   }
 
@@ -350,7 +353,7 @@ export default function Game() {
   const hintLine = !state || !current ? "" :
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
     state.phase === PHASE.WAIT_ROLL ? `${current.name}，請擲骰（或點棋盤格位手動移動）` :
-    state.phase === PHASE.MOVING ? `${current.name}：請移動棋子，可點格位或按「手動確認」` :
+    state.phase === PHASE.MOVING ? `${current.name}：請移動代表物，可點格位或按「手動確認」` :
     state.phase === PHASE.OVER ? "遊戲結束" : "";
 
   if (!state || !current) {

@@ -53,7 +53,7 @@ const EXPECTED = {
   cornerTotal: VISION.cornerIds.length,
   players: PLAYER_PIECES,
 };
-const EXPECTED_SUMMARY = `已辨識 ${EXPECTED.markers} 個標記 · 角標 ${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal} · 棋子 ${EXPECTED.players}`;
+const EXPECTED_SUMMARY = `已辨識 ${EXPECTED.markers} 個標記 · 角標 ${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal} · 代表物 ${EXPECTED.players}`;
 const SHOT_FRAME = Math.min(FRAME_COUNT - 1, Math.round(MOVE_END * FPS));
 const UPDATE_DOCS = process.argv.includes("--update-docs");
 // 靜態伺服器只開放場景需要的目錄，不把整個 repo（含 .env）曝露在 loopback。

@@ -61,3 +61,9 @@ test("缺新欄位（attempts/boardSize/rerolledThisTurn）→ 丟棄", () => {
     assert.equal(load(config, board.tiles.length), null);
   }
 });
+
+test("含職業名稱的舊存檔視為不相容而丟棄", () => {
+  const base = createGame({ players: ["工程師1", "設計師2"], config, board, cards, seed: 7 });
+  save(base);
+  assert.equal(load(config, board.tiles.length), null);
+});

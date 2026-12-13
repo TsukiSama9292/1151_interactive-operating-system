@@ -94,14 +94,14 @@ const BOARD_MARKERS: MarkerSpec[] = [
   { id: 1, center: refs.cornerReference[1] as [number, number] },
   { id: 2, center: refs.cornerReference[2] as [number, number] },
   { id: 3, center: refs.cornerReference[3] as [number, number] },
-  // 棋子中心對應新夾具格位：17（右邊）、9（左邊）、2（下邊），由 vision 幾何推得
+  // 代表物中心對應新夾具格位：17（右邊）、9（左邊）、2（下邊），由 vision 幾何推得
   { id: 10, center: [refs.boardOrigin[0] + 5.5 * refs.cell, refs.boardOrigin[1] + 2.5 * refs.cell] },
   { id: 11, center: [refs.boardOrigin[0] + 0.5 * refs.cell, refs.boardOrigin[1] + 1.5 * refs.cell] },
   { id: 12, center: [refs.boardOrigin[0] + 3.5 * refs.cell, refs.boardOrigin[1] + 5.5 * refs.cell] },
 ];
 
 describe.each(["row", "col"] as const)("analyze 在 %s 版面", (layout) => {
-  test("回傳棋子數量並映射到格位", () => {
+  test("回傳代表物數量並映射到格位", () => {
     const cv = fakeCv(BOARD_MARKERS, layout);
     const pipeline = createPipeline(cv as any, refs);
     let result: any = null;
@@ -120,7 +120,7 @@ describe.each(["row", "col"] as const)("analyze 在 %s 版面", (layout) => {
 });
 
 test("有標記但角標不足時仍回傳統計，讓摘要如實顯示", () => {
-  // 只有棋子、沒有四角：無法求單應矩陣，但「辨識到幾個標記」仍應看得到。
+  // 只有代表物、沒有四角：無法求單應矩陣，但「辨識到幾個標記」仍應看得到。
   const markers = BOARD_MARKERS.filter((marker) => marker.id >= 10);
   const cv = fakeCv(markers, "col");
   const pipeline = createPipeline(cv as any, refs);

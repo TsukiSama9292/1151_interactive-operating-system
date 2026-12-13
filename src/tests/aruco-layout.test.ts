@@ -46,18 +46,20 @@ test("可列印棋盤 SVG 含 4 個角標與 20 格（6x6、500mm）", () => {
   assert.match(svg, /width="500mm"/);
 });
 
-test("四張棋子貼紙：唯一 ID、頂面落在摺線內、側面含角色名", () => {
+test("四張代表物貼紙：唯一 ID、頂面落在摺線內、側面含玩家編號", () => {
   for (const id of markers.players) {
     const svg = read(`assets/piece-${id}.svg`);
     assert.match(svg, new RegExp(`data-marker-id="${id}"`));
     assert.match(svg, /viewBox="0 0 340 340"/);
     // 頂面 ArUco 有效包圍盒應落在摺線框 (75,75)-(265,265) 內
     const m = svg.match(/data-marker-id="\d+" transform="translate\((\d+),(\d+)\)"/);
-    assert.ok(m, `棋子 ${id} 缺頂面標記`);
+    assert.ok(m, `代表物 ${id} 缺頂面標記`);
     const [x, y] = [Number(m[1]), Number(m[2])];
-    assert.ok(x >= 75 && y >= 75 && x + 160 <= 265 && y + 160 <= 265, `棋子 ${id} 頂面超出摺線`);
-    // 四側面角色名（上下 + 左右旋轉）至少出現 2 次
-    assert.ok((svg.match(/<text/g) ?? []).length >= 4, `棋子 ${id} 側面文字不足`);
+    assert.ok(x >= 75 && y >= 75 && x + 160 <= 265 && y + 160 <= 265, `代表物 ${id} 頂面超出摺線`);
+    // 四側面玩家編號（上下 + 左右旋轉）至少出現 4 次
+    assert.ok((svg.match(/<text/g) ?? []).length >= 4, `代表物 ${id} 側面文字不足`);
+    const label = `玩家 ${id - 9}`;
+    assert.equal((svg.match(new RegExp(`>${label}<`, "g")) ?? []).length, 4, `代表物 ${id} 應有四個「${label}」側面標籤`);
     assert.match(svg, /stroke-dasharray/);
   }
 });

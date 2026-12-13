@@ -10,7 +10,7 @@
   --c-danger: #b4432f;
   --c-gold: #b8823c;
   --c-on-accent: #ffffff;
-  --c-token-border: rgba(0, 0, 0, 0.2);
+  --c-piece-border: rgba(0, 0, 0, 0.2);
   --c-overlay: rgba(31, 41, 51, 0.55);
   --c-video-bg: #000000;
 
@@ -22,12 +22,23 @@
   --tile-jail: #5c4a6b;
   --c-paper: #f7f2e7;
 
+  /* 玩家代表物四色：現實罕見色，數位與列印素材共用；編號用 ink 確保對比。 */
+  --piece-1: #ff2d95;
+  --piece-2: #00d5e0;
+  --piece-3: #b8f000;
+  --piece-4: #7c3aed;
+  --piece-ink: #12161a;
+  --piece-ink-1: #12161a;
+  --piece-ink-2: #12161a;
+  --piece-ink-3: #12161a;
+  --piece-ink-4: #ffffff;
+
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
 
   --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
 
-  --fs-sm: 14px; --fs-md: 16px; --fs-lg: 20px; --fs-xl: 28px;
+  --fs-xs: 12px; --fs-sm: 14px; --fs-md: 16px; --fs-lg: 20px; --fs-xl: 28px;
 
   --shadow-1: 0 1px 2px rgba(31, 41, 51, 0.08);
   --shadow-2: 0 6px 24px rgba(31, 41, 51, 0.16);

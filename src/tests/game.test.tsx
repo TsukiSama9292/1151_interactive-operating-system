@@ -52,7 +52,7 @@ test("答錯即結算並顯示解析（不只靠顏色）", async () => {
 test("手動確認與啟動辨識在無攝影機時給予可理解指引", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
-  fireEvent.click(screen.getByRole("button", { name: "以目前辨識到的棋子位置確認移動" }));
+  fireEvent.click(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" }));
   expect(screen.getAllByText(/請直接點棋盤格位或用方向鍵選格/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "啟動辨識" }));
   await waitFor(() => {
@@ -100,7 +100,7 @@ test("事件格：算力補給直接 +2 並換手", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: /移動到算力補給，格位 2/ }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText(/工程師1（目前回合）|設計師2（目前回合）|記者3（目前回合）/)).toBeTruthy();
+  expect(screen.getByText(/玩家 \d（目前回合）/)).toBeTruthy();
   expect(document.body.textContent).toContain("5 GPU");
 });
 
@@ -138,4 +138,20 @@ test("特效有圖示＋文字且可跳過，不阻塞結算", async () => {
   fireEvent.click(skip);
   expect(screen.queryByRole("button", { name: "跳過特效" })).toBeNull();
   expect(screen.getByText(/（目前回合）/)).toBeTruthy();
+});
+
+test("玩家一律以編號稱呼，畫面無職業名稱", async () => {
+  render(<Game />);
+  expect(await screen.findByText("玩家 1（目前回合）")).toBeTruthy();
+  expect(screen.getByText("玩家 2")).toBeTruthy();
+  expect(document.body.textContent).not.toMatch(/工程師|設計師|記者|學生/);
+});
+
+test("玩家代表物的標記不使用退場的 token 命名", async () => {
+  const { container } = render(<Game />);
+  await screen.findByText("玩家 1（目前回合）");
+  expect(container.querySelector(".tokens")).toBeNull();
+  expect(container.innerHTML).not.toMatch(/token-/);
+  const board = container.querySelector(".board");
+  expect(board?.querySelector(".pieces .piece-dot")).not.toBeNull();
 });

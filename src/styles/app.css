@@ -106,22 +106,7 @@ html, body {
 .tile-jail     { border-color: var(--tile-jail);     background: color-mix(in srgb, var(--tile-jail) 14%, var(--c-surface)); }
 
 
-.tokens { display: flex; gap: 2px; }
-.token {
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--c-on-accent);
-  border: 1px solid var(--c-token-border);
-}
-.token-p1 { background: var(--c-accent); }
-.token-p2 { background: var(--c-gold); }
-.token-p3 { background: var(--c-success); }
-.token-p4 { background: var(--tile-chance); }
+.pieces { display: flex; gap: 2px; }
 
 /* ---------- 擲骰列 ---------- */
 .dice-row {
@@ -264,11 +249,28 @@ html, body {
   border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface);
 }
 .skip-row { display: flex; justify-content: center; margin-top: var(--sp-3); }
-.card-art { width: 96px; height: 96px; object-fit: contain; display: block; margin: 0 auto var(--sp-3); }
 .card-effect { font-weight: 600; color: var(--c-accent-strong); }
 
-/* 工單 03 修復：格位焦點環、棋子角色圖、玩家列表圖示、卡牌命運色、移除舊 owned/center-mark */
+/* 工單 03 修復：格位焦點環、卡牌命運色、移除舊 owned/center-mark */
 .tile:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
-.token-img { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--c-token-border); background: var(--c-surface); }
-.player-avatar { width: 32px; height: 32px; border-radius: 50%; vertical-align: middle; margin-right: var(--sp-2); }
 .card-face.fate { border-top-color: var(--tile-fate); }
+
+/* 玩家代表物的 2D 佔位標記（3D 場景由後續工單接手）：顏色之外同時帶編號。 */
+.piece-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--piece-ink);
+  background: var(--c-muted);
+  border: 1px solid var(--c-piece-border);
+}
+.pname .piece-dot { margin-right: var(--sp-2); }
+.piece-p1 { background: var(--piece-1); color: var(--piece-ink-1); }
+.piece-p2 { background: var(--piece-2); color: var(--piece-ink-2); }
+.piece-p3 { background: var(--piece-3); color: var(--piece-ink-3); }
+.piece-p4 { background: var(--piece-4); color: var(--piece-ink-4); }

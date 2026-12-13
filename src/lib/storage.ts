@@ -31,6 +31,8 @@ export function load(config?: any, boardSize?: number) {
 
 function isValid(d: any, config?: any, boardSize?: number) {
   if (!d || !Array.isArray(d.players)) return false;
+  // 舊存檔含職業名稱（工程師／設計師／記者／學生）不再相容：玩家一律以編號稱呼。
+  if (d.players.some((p: any) => /工程師|設計師|記者|學生/.test(String(p?.name ?? "")))) return false;
   const minPlayers = config?.playersMin ?? 2;
   const maxPlayers = config?.playersMax ?? 4;
   if (d.players.length < minPlayers || d.players.length > maxPlayers) return false;

@@ -9,9 +9,9 @@ const project = createProjector(fixture.boardCorners, refs);
 const state = {
   turnIndex: 1,
   players: [
-    { id: "p1", name: "工程師1", gpu: 5, position: 17 },
-    { id: "p2", name: "設計師2", gpu: 2, position: 9 },
-    { id: "p3", name: "記者3", gpu: 4, position: 2 },
+    { id: "p1", name: "玩家 1", gpu: 5, position: 17 },
+    { id: "p2", name: "玩家 2", gpu: 2, position: 9 },
+    { id: "p3", name: "玩家 3", gpu: 4, position: 2 },
   ],
 };
 
@@ -20,7 +20,7 @@ test("簡化疊合：光環在當前玩家格、GPU 牌含數字、提示含玩�
   const overlay = simplifiedOverlaySpecs(state, board, project, refs);
   assert.equal(overlay.halo?.tile, 9);
   assert.equal(overlay.halo?.kind, "quiz");
-  assert.equal(overlay.turnHint?.label, "設計師2 的回合");
+  assert.equal(overlay.turnHint?.label, "玩家 2 的回合");
   assert.equal(overlay.gpuCards.length, 3);
   assert.deepEqual(overlay.gpuCards.map((c: any) => [c.playerId, c.gpu]), [["p1", 5], ["p2", 2], ["p3", 4]]);
   assert.ok(overlay.gpuCards.every((c: any) => c.label.includes("GPU") && c.position.length === 2));

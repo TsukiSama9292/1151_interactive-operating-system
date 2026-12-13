@@ -1,7 +1,6 @@
 "use client";
 
 import type { Card } from "../lib/types";
-import { characterArt } from "../lib/art";
 import { useDialogFocus } from "./useDialogFocus";
 
 interface CardPanelProps {
@@ -26,8 +25,6 @@ export default function CardPanel({ card, deck, onOk }: CardPanelProps) {
     <div className="modal">
       <div className={`modal-card card-face${deck === "fate" ? " fate" : ""}`} role="dialog" aria-modal="true" aria-labelledby="card-title" ref={dialog}>
         <p className="quiz-meta">{deck === "chance" ? "機會卡" : "命運卡"}</p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="card-art" src={characterArt[card.art]} alt={`${card.title} 插圖`} />
         <h2 id="card-title">{card.title}</h2>
         <p className="card-meme">{card.meme}</p>
         <p className="card-effect">效果：{effectText(card)}</p>

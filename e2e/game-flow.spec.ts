@@ -67,8 +67,8 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
     const base: Record<string, unknown> = {
       phase: "WAIT_ROLL",
       players: [
-        { id: "p1", name: "工程師1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }] } },
-        { id: "p2", name: "設計師2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }] } },
+        { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
       ],
       turnIndex: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-basics-01"],
       deckState: { chance: [], fate: [] }, pending: null, banner: null, log: [],
@@ -96,17 +96,17 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   await page.reload();
   // 經人數 UI 選人（驗證 select 生效）
   await page.getByLabel("玩家人數").selectOption(String(playerCount));
-  await expect(page.getByText(/工程師1/).first()).toBeVisible();
-  await expect(page.getByText(/設計師2/).first()).toBeVisible();
+  await expect(page.getByText(/玩家 1/).first()).toBeVisible();
+  await expect(page.getByText(/玩家 2/).first()).toBeVisible();
   if (playerCount === 4) {
-    await expect(page.getByText(/學生4/).first()).toBeVisible();
+    await expect(page.getByText(/玩家 4/).first()).toBeVisible();
   } else {
-    await expect(page.getByText(/記者3/)).toHaveCount(0);
+    await expect(page.getByText(/玩家 3/)).toHaveCount(0);
   }
 
   // 確定性種子：p1 GPU=1（近破產）、其餘 5 GPU；p2 的 attempts 預植一題答對以驗主題分母。
   await seedState(page, (state) => {
-    const names = ["工程師1", "設計師2", "記者3", "學生4"];
+    const names = ["玩家 1", "玩家 2", "玩家 3", "玩家 4"];
     state.players = Array.from({ length: playerCount }, (_, i) => ({
       id: `p${i + 1}`,
       name: names[i],
@@ -114,7 +114,7 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
       position: 0,
       skipTurns: 0,
       // 其餘玩家同分並列用：答對 1、答錯 1，以驗證 rankPlayers 並列合併與第一列顯示全部姓名；
-      // 2 人局時設計師2 即唯一勝者，不受並列斷言影響。
+      // 2 人局時玩家 2 即唯一勝者，不受並列斷言影響。
       stats: i === 0
         ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }] }
         : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-genai-01"], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }, { questionId: "q-genai-01", given: "不知道", correct: false }] },
@@ -132,14 +132,14 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   await quiz.getByRole("button", { name: "送出答案" }).click();
 
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible();
-  // 明確勝者：設計師2（5 GPU）應居首且含獎盃；4 人局其餘同分者同列並列，首先顯示全部並列姓名
+  // 明確勝者：玩家 2（5 GPU）應居首且含獎盃；4 人局其餘同分者同列並列，首先顯示全部並列姓名
   const rows = page.locator(".modal-card ol.log li");
-  await expect(rows.first()).toContainText("設計師2");
+  await expect(rows.first()).toContainText("玩家 2");
   await expect(rows.first()).toContainText("🏆");
   if (playerCount === 4) {
-    // 記者3、學生4 同為 5 GPU，應與設計師2 並列在第一列
-    await expect(rows.first()).toContainText("記者3");
-    await expect(rows.first()).toContainText("學生4");
+    // 玩家 3、玩家 4 同為 5 GPU，應與玩家 2 並列在第一列
+    await expect(rows.first()).toContainText("玩家 3");
+    await expect(rows.first()).toContainText("玩家 4");
   }
   // 錯題回顧四欄硬斷言：題目文字、你的答案、正解內容、解析標籤
   await expect(page.getByText(/錯題回顧/)).toBeVisible();
@@ -147,8 +147,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   await expect(page.getByText(/你的答案：不知道/).first()).toBeVisible();
   await expect(page.getByText(new RegExp(`正解：${expectedAnswer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))).toBeVisible();
   await expect(page.getByText(/解析：/).first()).toBeVisible();
-  // 主題分母：設計師2 預植 ai-basics 1/1、genai 0/1
-  await expect(page.getByText(/設計師2：ai-basics 1\/1・genai 0\/1/)).toBeVisible();
+  // 主題分母：玩家 2 預植 ai-basics 1/1、genai 0/1
+  await expect(page.getByText(/玩家 2：ai-basics 1\/1・genai 0\/1/)).toBeVisible();
   await page.getByRole("button", { name: "查看棋盤" }).click();
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toHaveCount(0);
 }
@@ -284,8 +284,8 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   // 但 freshGame 會重開局無 seed 控制；改用 seedState 並直接 goto 帶參數。
   await seedState(page, (state) => {
     state.players = [
-      { id: "p1", name: "工程師1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
-      { id: "p2", name: "設計師2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
     ];
     state.turnIndex = 0;
     state.rngSeed = 42;
@@ -299,7 +299,7 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   await expect(page.getByText(/與骰子落點不符，已忽略/)).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole("button", { name: "擲骰" })).toBeDisabled();
   // 手動確認以辨識格 2（算力補給 +2）覆蓋
-  await page.getByRole("button", { name: "以目前辨識到的棋子位置確認移動" }).click();
+  await page.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" }).click();
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled({ timeout: 5000 });
   const saved = await readSave(page);
   // 覆蓋者（原當前玩家）應在格 2 且 GPU 3+2=5

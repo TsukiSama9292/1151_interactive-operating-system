@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""重產 6x6 可列印棋盤、摺紙棋子與合成夾具（工單 04）。
+"""重產 6x6 可列印棋盤、玩家代表物與合成夾具（工單 04）。
 
 幾何（viewBox 990x990 座標系，與 vision.json 一致）：
 - 格網 origin (110,110)、cell 130 → 6x6 外圈 20 格（index 由 board.json 決定，0 右下順時針）。
 - 四角 ArUco 0-3 置於外框外側（中心 (60,60)/(930,60)/(930,930)/(60,930)），不被格位裁切。
-- 棋子展開圖：中央頂面 ArUco 10-13（約 4.5cm）+ 四側面（角色名置中+角色色），摺線以虛線標示。
+- 代表物展開圖：中央頂面 ArUco 10-13（約 4.5cm）+ 四側面（玩家編號置中+玩家色），摺線以虛線標示。
 輸出：src/assets/board-layout.svg、piece-10..13.svg、fixture-board.png/.gray、
 src/data/fixture.json、fixture-detection.json。不依賴外部套件（PIL 僅畫夾具灰階圖）。
 """
@@ -150,22 +150,22 @@ def build_board_svg() -> str:
     return "\n".join(parts) + "\n"
 
 
-ROLES = {10: ("工程師", "#2f6f8f"), 11: ("設計師", "#b8823c"), 12: ("記者", "#7561a3"), 13: ("學生", "#2e7d54")}
+PLAYERS = {10: ("玩家 1", "#ff2d95"), 11: ("玩家 2", "#00d5e0"), 12: ("玩家 3", "#b8f000"), 13: ("玩家 4", "#7c3aed")}
 
 
 def build_piece_svg(pid: int) -> str:
-    name, color = ROLES[pid]
-    # 展開圖 340x340（80mm 寬）：中央頂面 190x190（≈44.7mm），四側面各含角色名（置中於側面內）
+    name, color = PLAYERS[pid]
+    # 展開圖 340x340（80mm 寬）：中央頂面 190x190（≈44.7mm），四側面各含玩家編號（置中於側面內）
     top, tsize = 75, 190
     side_w, side_h = 65, 190
     parts = []
     parts.append(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" width="80mm" height="80mm" '
-        f'role="img" aria-label="摺紙棋子 {name}（ArUco {pid}）">'
+        f'role="img" aria-label="玩家代表物 {name}（ArUco {pid}）">'
     )
-    parts.append(f"<title>摺紙棋子 — {name}（ArUco {pid}；沿虛線摺起，頂面朝上）</title>")
+    parts.append(f"<title>玩家代表物 — {name}（ArUco {pid}；沿虛線摺起，頂面朝上）</title>")
     parts.append('<rect width="340" height="340" fill="#fff"/>')
-    # 四側面（含角色名置中）
+    # 四側面（含玩家編號置中）
     sides = [
         (top, top - side_w, tsize, side_w), (top, top + tsize, tsize, side_w),
         (top - side_w, top, side_w, tsize), (top + tsize, top, side_w, tsize),
@@ -191,7 +191,7 @@ def build_piece_svg(pid: int) -> str:
 
 
 def build_fixture():
-    """合成俯視夾具：1280x1040 灰階圖，四角標 + 三枚棋子於已知格位（與 vision 幾何一致）。"""
+    """合成俯視夾具：1280x1040 灰階圖，四角標 + 三枚代表物於已知格位（與 vision 幾何一致）。"""
     from PIL import Image, ImageDraw
 
     W, H = 1280, 1040
@@ -219,7 +219,7 @@ def build_fixture():
     for mid, (cx, cy) in enumerate(corner_centers):
         draw_marker(mid, OX + cx, OY + cy, 80)
 
-    # 棋子：id 10 在格 17（右邊）、11 在格 9（左邊）、12 在格 2（下邊）
+    # 代表物：id 10 在格 17（右邊）、11 在格 9（左邊）、12 在格 2（下邊）
     pieces_spec = [(10, 17), (11, 9), (12, 2)]
     pieces = []
     for pid, tile_idx in pieces_spec:

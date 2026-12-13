@@ -1,6 +1,6 @@
 // CV 定位管線 — 純模組，不碰 DOM／攝影機／遊戲狀態。
 // OpenCV.js 由外部注入（瀏覽器用 window.cv，Node 測試用 require）。
-// 所有棋盤／棋子辨識結果以事件資料回傳，上層再決定如何更新遊戲。
+// 所有棋盤／代表物辨識結果以事件資料回傳，上層再決定如何更新遊戲。
 
 export function createVision(cv: any, refs: any) {
   const dict = cv.getPredefinedDictionary(cv[refs.dictionary]);
@@ -52,7 +52,7 @@ export function createVision(cv: any, refs: any) {
   };
 }
 
-// 依 ID 範圍把標記分成棋盤角標與玩家棋子；角標以 ID 排序對齊參考順序。
+// 依 ID 範圍把標記分成棋盤角標與玩家代表物；角標以 ID 排序對齊參考順序。
 export function classifyMarkers(markers: any, refs: any) {
   const corners = new Set(refs.cornerIds);
   const players = new Set(refs.playerIds);
@@ -174,7 +174,7 @@ export function createPipeline(cv: any, refs: any) {
       };
       const tiles = mapToTiles(classified, refs);
       if (!tiles || tiles.length === 0) {
-        // 有標記但角標不足或棋子映射不到格位：回傳統計讓 UI 能如實顯示，
+        // 有標記但角標不足或代表物映射不到格位：回傳統計讓 UI 能如實顯示，
         // 但不當成穩定的空事件。
         stabilizer.reset();
         return { ...stats, tiles: [], confidence: 0, stable: false };
