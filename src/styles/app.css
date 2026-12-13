@@ -202,14 +202,18 @@ a.btn {
   font-size: var(--fs-xs);
 }
 .board-stage {
-  position: relative;
-  width: min(100%, max(360px, calc(100vh - 420px)));
-  max-width: 820px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--sp-3);
+  width: 100%;
   margin: 0 auto;
 }
 .board-3d {
   position: relative;
-  width: 100%;
+  flex: 0 1 auto;
+  width: min(100%, max(360px, calc(100vh - 420px)));
+  max-width: 820px;
   margin: 0 auto;
   aspect-ratio: 1 / 1;
   border-radius: var(--r-lg);
@@ -219,9 +223,7 @@ a.btn {
   box-shadow: var(--shadow-2);
 }
 .minimap {
-  position: absolute;
-  right: var(--sp-3);
-  bottom: var(--sp-3);
+  flex: 0 0 288px;
   width: 288px;
   max-width: 45%;
   padding: var(--sp-2);

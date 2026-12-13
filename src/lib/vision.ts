@@ -3,50 +3,142 @@
 // 所有棋盤／代表物辨識結果以事件資料回傳，上層再決定如何更新遊戲。
 
 export function createVision(cv: any, refs: any) {
+  const prefilter = refs.prefilter;
+  if (!prefilter) throw new Error("vision.json 缺少 prefilter 設定");
+  const refine = refs.refine;
+  if (!refine) throw new Error("vision.json 缺少 refine 設定");
   const dict = cv.getPredefinedDictionary(cv[refs.dictionary]);
-  const detector = new cv.aruco_ArucoDetector(
-    dict,
-    new cv.aruco_DetectorParameters(),
-    new cv.aruco_RefineParameters(10, 3, true)
-  );
+  const detectorParams = new cv.aruco_DetectorParameters();
+  const newRefine = () =>
+    new cv.aruco_RefineParameters(
+      refine.minRepDistance,
+      refine.errorCorrectionRate,
+      refine.checkAllOrders
+    );
+  const detectorRefine = newRefine();
+  const detector = new cv.aruco_ArucoDetector(dict, detectorParams, detectorRefine);
+  const cornerIds = new Set<number>(refs.cornerIds);
+
+  // 1280×720 下棋盤角標只有約 50–70px，且斜視時下緣標記被壓縮到 8px／格，
+  // 原始灰階在 60 幀虛擬攝影機測試中只有 0–2 幀四角齊全。依 vision.json 的
+  // prefilter 參數放大、雙邊濾波並縮小自適應閾值窗後，四角提升到 60/60；
+  // 成本約 136ms／幀，因此只在「角標不足四角」時才走這條重試路徑；
+  // 完全沒有標記代表相機沒對到棋盤，不重試。
+  const prefilterParams = new cv.aruco_DetectorParameters();
+  prefilterParams.adaptiveThreshWinSizeMin = prefilter.adaptiveThreshWinSizeMin;
+  prefilterParams.adaptiveThreshWinSizeMax = prefilter.adaptiveThreshWinSizeMax;
+  prefilterParams.adaptiveThreshWinSizeStep = prefilter.adaptiveThreshWinSizeStep;
+  const prefilterRefine = newRefine();
+  const prefilterDetector = new cv.aruco_ArucoDetector(dict, prefilterParams, prefilterRefine);
+
+  // 重試後仍湊不滿四角就冷卻數幀，避免相機對著模糊棋盤時每幀都付 136ms。
+  let cooldown = 0;
+
+  function detectMarkers(mat: any, detectorInstance: any, scale = 1) {
+    const corners = new cv.MatVector();
+    const ids = new cv.Mat();
+    try {
+      detectorInstance.detectMarkers(mat, corners, ids);
+      // 5.0 build 回傳 1×N，4.x 回傳 N×1；total() 在兩種版面都是標記數。
+      const count = ids.total();
+      if (!count) return [];
+      const markers = [];
+      for (let i = 0; i < count; i++) {
+        const markerMat = corners.get(i);
+        const raw = markerMat.data;
+        const pts = new Float32Array(raw.buffer, raw.byteOffset, 8);
+        let x = 0, y = 0;
+        for (let k = 0; k < 4; k++) {
+          x += pts[k * 2];
+          y += pts[k * 2 + 1];
+        }
+        markers.push({
+          id: ids.rows === 1 ? ids.intAt(0, i) : ids.intAt(i, 0),
+          // 重試是在放大後的影格上偵測，座標要縮回原始尺寸才能對位。
+          center: [x / 4 / scale, y / 4 / scale],
+        });
+        markerMat.delete();
+      }
+      return markers;
+    } finally {
+      corners.delete();
+      ids.delete();
+    }
+  }
+
+  const countCorners = (markers: any[]) => markers.filter((m) => cornerIds.has(m.id)).length;
 
   return {
     // 傳入灰階 cv.Mat，回傳標記陣列；無標記或辨識失敗回 null。
     detect(mat: any) {
       if (!mat || !mat.rows || !mat.cols) return null;
-      const corners = new cv.MatVector();
-      const ids = new cv.Mat();
       try {
-        detector.detectMarkers(mat, corners, ids);
-        // 5.0 build 回傳 1×N，4.x 回傳 N×1；total() 在兩種版面都是標記數。
-        const count = ids.total();
-        if (!count) return null;
-        const markers = [];
-        for (let i = 0; i < count; i++) {
-          const markerMat = corners.get(i);
-          const raw = markerMat.data;
-          const pts = new Float32Array(raw.buffer, raw.byteOffset, 8);
-          let x = 0, y = 0;
-          for (let k = 0; k < 4; k++) {
-            x += pts[k * 2];
-            y += pts[k * 2 + 1];
-          }
-          markers.push({
-            id: ids.rows === 1 ? ids.intAt(0, i) : ids.intAt(i, 0),
-            center: [x / 4, y / 4],
-          });
-          markerMat.delete();
+        let markers = detectMarkers(mat, detector);
+        const found = countCorners(markers);
+        // 完全沒有標記通常代表相機沒對到棋盤：重試只會白付成本。
+        // 但「有代表物、卻沒半個角標」正是小角標解不出的情況，仍要重試。
+        if (markers.length === 0 || found >= cornerIds.size) {
+          cooldown = 0;
+          return markers.length ? markers : null;
         }
-        return markers;
+        const canRetry =
+          cooldown === 0 &&
+          typeof cv.resize === "function" &&
+          typeof cv.bilateralFilter === "function";
+        if (canRetry) {
+          let up: any = null;
+          let filtered: any = null;
+          try {
+            up = new cv.Mat();
+            filtered = new cv.Mat();
+            const size = new cv.Size(
+              Math.round(mat.cols * prefilter.scale),
+              Math.round(mat.rows * prefilter.scale)
+            );
+            cv.resize(mat, up, size, 0, 0, cv.INTER_CUBIC);
+            cv.bilateralFilter(
+              up,
+              filtered,
+              prefilter.bilateralD,
+              prefilter.bilateralSigmaColor,
+              prefilter.bilateralSigmaSpace
+            );
+            const retried = detectMarkers(filtered, prefilterDetector, prefilter.scale);
+            if (countCorners(retried) > found) {
+              // 重試結果可能漏掉原始影格已抓到的代表物：依 ID 合併，
+              // 同名標記沿用原始座標（未濾波，通常更準）。
+              const rawById = new Map(markers.map((m: any) => [m.id, m]));
+              const retriedIds = new Set(retried.map((m: any) => m.id));
+              markers = [
+                ...retried.map((m: any) => rawById.get(m.id) ?? m),
+                ...markers.filter((m: any) => !retriedIds.has(m.id)),
+              ];
+            }
+            // 重試後仍湊不滿四角（含只補到部分角標）就冷卻，
+            // 否則相機半對著棋盤時每幀都要再付一次前處理成本。
+            cooldown = countCorners(markers) >= cornerIds.size ? 0 : prefilter.cooldownFrames;
+          } catch {
+            // 重試失敗時保留原始結果；不能讓整個偵測變成 null。
+            cooldown = prefilter.cooldownFrames;
+          } finally {
+            filtered?.delete();
+            up?.delete();
+          }
+        } else if (cooldown > 0) {
+          cooldown--;
+        }
+        return markers.length ? markers : null;
       } catch {
         return null;
-      } finally {
-        corners.delete();
-        ids.delete();
       }
     },
     dispose() {
+      prefilterDetector.delete();
+      prefilterParams.delete();
+      prefilterRefine.delete();
       detector.delete();
+      detectorParams.delete();
+      detectorRefine.delete();
       dict.delete();
     },
   };

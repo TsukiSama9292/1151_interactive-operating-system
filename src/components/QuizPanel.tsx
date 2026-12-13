@@ -96,7 +96,7 @@ export default function QuizPanel({ pending, reward, wrongPenalty, onAnswer }: Q
               />
             </label>
             <p className="quiz-feedback neutral" id="quiz-feedback" role="status" aria-live="polite">
-              {error || `送出後立即結算：答對 +${reward} GPU，答錯 −${wrongPenalty} GPU 並顯示解析。`}
+              {error || `送出後先顯示結果與解析，按「繼續」才結算：答對 +${reward} GPU，答錯 −${wrongPenalty} GPU。`}
             </p>
             <div className="modal-actions">
               <button className="btn primary" type="button" onClick={submitAnswer}>送出答案</button>

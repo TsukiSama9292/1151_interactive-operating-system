@@ -46,14 +46,14 @@ const FRAME_COUNT = FPS * DURATION;
 const MOVE_START = 2;
 const MOVE_END = 3;
 const ORIGIN_FRAMES = FPS * MOVE_START;
-const OTHER_PIECES = [17, 2]; // 玩家 2、3 的展示位置（20 格版：右邊、上邊），避免與移動中的棋子重疊 // 玩家 2、3 的展示位置，避免與移動中的棋子重疊
+const OTHER_PIECES = [17, 2]; // 玩家 2、3 的展示位置（20 格版：17 在右邊、2 在下邊），避免與移動中的棋子重疊
 const PLAYER_PIECES = 1 + OTHER_PIECES.length;
 const EXPECTED = {
   markers: VISION.cornerIds.length + PLAYER_PIECES,
   cornerTotal: VISION.cornerIds.length,
   players: PLAYER_PIECES,
 };
-const EXPECTED_SUMMARY = `已辨識 ${EXPECTED.markers} 個標記 · 角標 ${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal} · 代表物 ${EXPECTED.players}`;
+const EXPECTED_SUMMARY = `棋盤四角 ${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal} · 代表物 ${EXPECTED.players}`;
 const SHOT_FRAME = Math.min(FRAME_COUNT - 1, Math.round(MOVE_END * FPS));
 const UPDATE_DOCS = process.argv.includes("--update-docs");
 // 靜態伺服器只開放場景需要的目錄，不把整個 repo（含 .env）曝露在 loopback。
@@ -299,11 +299,11 @@ async function waitForSummary(page) {
   // 等到完整摘要（標記、角標、棋子數）都符合，而不是只看到標記數就放行。
   await page.waitForFunction(
     (expected) =>
-      (document.querySelector(".detection-summary")?.textContent ?? "").trim() === expected,
+      (document.querySelector(".camera-summary")?.textContent ?? "").trim() === expected,
     EXPECTED_SUMMARY,
     { timeout: 60000 }
   );
-  return (await page.locator(".detection-summary").textContent())?.trim() ?? "";
+  return (await page.locator(".camera-summary").textContent())?.trim() ?? "";
 }
 
 async function captureArOverlay(save) {
@@ -311,10 +311,31 @@ async function captureArOverlay(save) {
   try {
     const { context, page, consoleErrors } = await openSavedGame(browser, save);
     try {
-      await page.getByRole("button", { name: "啟動辨識" }).click();
-      const summary = await waitForSummary(page);
-      // 棋子仍在起點，不會觸發移動；留一張沒有事件面板遮擋的 AR 疊合畫面。
+      await page.getByRole("button", { name: "開啟相機" }).click();
+      // 等「手動確認」真的可按（代表 lastDetection 已更新），且完整摘要連續 400ms 不閃回，
+      // 避免截到單幀漏檢的畫面。棋子仍在起點，不會觸發移動。
+      await page.waitForFunction(
+        ({ expected, hold }) => {
+          const text = (document.querySelector(".camera-summary")?.textContent ?? "").trim();
+          const button = [...document.querySelectorAll("button")].find(
+            (item) => item.textContent?.trim() === "手動確認"
+          );
+          const ready =
+            text === expected && button instanceof HTMLButtonElement && !button.disabled;
+          const state = (window.__arShotState ??= { since: 0 });
+          if (!ready) {
+            state.since = 0;
+            return false;
+          }
+          if (!state.since) state.since = performance.now();
+          return performance.now() - state.since >= hold;
+        },
+        { expected: EXPECTED_SUMMARY, hold: 400 },
+        { timeout: 60000 }
+      );
       await page.screenshot({ path: join(OUT, "ar-overlay.png") });
+      const summary = (await page.locator(".camera-summary").textContent())?.trim() ?? "";
+      // 留一張沒有事件面板遮擋的 AR 疊合畫面。
       const current = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY));
       return { summary, position: current.players[0].position, consoleErrors };
     } catch (error) {
@@ -337,7 +358,7 @@ async function verifyAutoMove(save, target) {
   try {
     const { context, page, consoleErrors } = await openSavedGame(browser, save);
     try {
-      await page.getByRole("button", { name: "啟動辨識" }).click();
+      await page.getByRole("button", { name: "開啟相機" }).click();
       const summary = await waitForSummary(page);
       await page.waitForFunction(
         ({ key, to }) => {

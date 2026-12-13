@@ -138,7 +138,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
-| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻 |
+| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
 
 規則：
@@ -177,7 +177,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## 攝影機（getUserMedia）
 
-- 只在使用者**主動點擊「啟動辨識」**時才呼叫 `getUserMedia`，
+- 只在使用者**主動點擊「開啟相機」**時才呼叫 `getUserMedia`，
   不在頁面載入或 SSR 時自動索取權限。
 - 相關程式必須是 client component（Next.js `'use client'`），不得在 server 端執行。
 - 權限被拒／裝置不存在時：顯示可理解的中文錯誤與補救指引
@@ -308,7 +308,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 
 ## GPU 結算（數值來自 config.json，不硬編）
 
-- 初始 3 GPU（1 茶籌 = 1 GPU）；經過或停留 GO 都不給 GPU。
+- 全場固定 30 GPU 銀行制（1 張紙片 = 1 GPU），初始每人 3 GPU；經過或停留 GO 都不給 GPU。
 - 題目答對 +1／+2／+3（基礎／進階／挑戰）、答錯 −1；事件格 +2／+2／+3／−2／暫停／入監。
 - 任一玩家 GPU 歸零 → 立即破產結束；勝負比 GPU → 答對題數 → 再同比並列。
 - 題目格固定 3 基礎／4 進階／3 挑戰，踩到才從同 level 未出過題庫抽題。

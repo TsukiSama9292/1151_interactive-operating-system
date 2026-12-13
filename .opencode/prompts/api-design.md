@@ -11,7 +11,7 @@
 | `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
-| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻 |
+| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
 
 規則：

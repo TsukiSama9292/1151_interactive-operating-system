@@ -158,6 +158,24 @@ test("資料檔與列印素材不含職業命名（玩家一律以編號稱呼�
   }
 });
 
+test("vision 的 refine 與 prefilter 參數集中在 vision.json", () => {
+  expect(vision.refine).toEqual({
+    minRepDistance: 10,
+    errorCorrectionRate: 3,
+    checkAllOrders: true,
+  });
+  expect(vision.prefilter).toEqual({
+    scale: 1.3,
+    bilateralD: 8,
+    bilateralSigmaColor: 60,
+    bilateralSigmaSpace: 60,
+    adaptiveThreshWinSizeMin: 3,
+    adaptiveThreshWinSizeMax: 23,
+    adaptiveThreshWinSizeStep: 4,
+    cooldownFrames: 4,
+  });
+});
+
 test("ArUco 玩家 ID 與視覺定位同源，且不與角標重疊", () => {
   const markers = arucoMarkers as unknown as {
     corners: number[];

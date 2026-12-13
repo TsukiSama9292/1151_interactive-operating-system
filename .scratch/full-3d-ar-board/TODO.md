@@ -59,12 +59,12 @@
 - [x] 10 實作：`/print` 頁、A4 SVG、列印樣式
 - [x] 10 閘門綠燈＋A4 PDF 五頁檢查（無截斷）＋1024×768 截圖
 - [x] 10 code-review（Standards＋Spec 雙代理）＋修復（GPU 右欄裁切、摺線語意、剪裁虛線、尺寸集中 `src/lib/printables.ts`、棋盤格距更正 65.7mm）
-- [ ] 10 commit＋auto-push
+- [x] 10 commit＋auto-push（7afa747）
 
 ## 工單 11 — 文件同步與全量驗收
 
-- [ ] 11 文件同步（玩法、README、設計、授權清單）
-- [ ] 11 截圖與 E2E 全量驗收
-- [ ] 11 code-review＋修復
-- [ ] 11 commit＋auto-push
-- [ ] 全部完成後合併回 main
+- [x] 11 文件同步（玩法、README、設計、授權清單）
+- [x] 11 截圖與 E2E 全量驗收
+- [x] 11 code-review＋修復（2 個 must-fix＋vision 健壯性、截圖時機）
+- [x] 11 commit＋auto-push
+- [x] 全部完成後合併回 main（本功能直接在 main 上完成）

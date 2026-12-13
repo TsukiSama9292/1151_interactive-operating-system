@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "demo:cv": "node scripts/cv-demo/run.mjs"
+    "demo:cv": "node scripts/cv-demo/run.mjs",
+    "acceptance:shots": "node scripts/acceptance-shots.mjs"
   },
   "dependencies": {
     "@techstark/opencv-js": "5.0.0-release.1",

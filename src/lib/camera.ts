@@ -1,5 +1,5 @@
 // 攝影機生命週期與影格擷取 — client only，不碰遊戲狀態。
-// 權限只在使用者點擊「啟動辨識」後索取；關閉或離開頁面釋放所有 track。
+// 權限只在使用者點擊「開啟相機」後索取；關閉或離開頁面釋放所有 track。
 // 畫面只留在瀏覽器記憶體：不截圖、不上傳、不寫 localStorage。
 
 import { createPipeline } from "./vision";
