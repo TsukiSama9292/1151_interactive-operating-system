@@ -37,6 +37,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-1);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
   padding: var(--sp-3);
   background: var(--c-glass);
   border: 1px solid var(--c-glass-border);
@@ -44,6 +46,7 @@
   backdrop-filter: blur(var(--blur-glass));
 }
 .tile-nav button {
+  flex: 1 1 132px;
   font: inherit;
   font-size: var(--fs-sm);
   min-height: 44px;

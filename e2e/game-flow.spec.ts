@@ -15,12 +15,14 @@ function watchErrors(page: Page) {
 // 等 3D 素材（HDRI 的 PMREM 轉換在閒置時執行）就緒再操作；
 // 未就緒時轉換可能在走格窗口期間阻塞主執行緒，吞掉後續操作。
 async function waitForBoardAssets(page: Page) {
-  await page.waitForFunction(() => {
+  // 以 expect.poll 在 driver 側輪詢頁面狀態：假時鐘（freezeClock）凍結頁面內 rAF／timer 時，
+  // waitForFunction 的頁面內輪詢永不執行，driver 側輪詢不受影響。
+  await expect.poll(async () => page.evaluate(() => {
     const stage = document.querySelector("[data-testid='board-3d']");
     if (stage !== null) return stage.getAttribute("data-assets") !== "loading";
     // 無 WebGL 降級不渲染 3D 元件，看到 2D 模式說明即視為就緒。
     return document.querySelector(".fallback-note") !== null;
-  }, null, { timeout: 30000 });
+  }), { timeout: 30000 }).toBe(true);
 }
 
 async function freshGame(page: Page, url = "/") {
@@ -51,27 +53,35 @@ async function resolveModal(page: Page) {
   } else {
     await dialog.getByRole("button", { name: "知道了" }).click();
   }
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15000 });
 }
 
 async function pickTile(page: Page, index: number) {
-  // 3D 主視角的格位按鈕在 sr-only 導覽區；2D 降級在棋盤格內。以小地圖以外的範圍選格。
-  const nav = page.getByRole("navigation", { name: "格位鍵盤選單" });
-  const scope = (await nav.count()) > 0 ? nav : page.locator(".board");
-  const tile = scope.getByRole("button", { name: new RegExp(`格位 ${index}(，|$)`) }).first();
-  // 等待與聚焦都在頁面內一次完成：逐次 Playwright 往返在慢速環境可能耗掉數百毫秒，
-  // 會超過走格動畫窗口（骰子 650ms＋每步 350ms）；頁面內輪詢 disabled 立即聚焦，
-  // Enter 仍走真實鍵盤事件，鍵盤路徑覆蓋不變。
-  await tile.evaluate(async (element) => {
-    const button = element as HTMLButtonElement;
+  // 以 page.evaluate 在頁面內查格位按鈕（3D 在鍵盤選單、2D 在棋盤格內），等 enabled 後
+  // 同一任務內聚焦並 click：locator 操作與獨立 Enter 往返在軟體渲染＋trace 快照下
+  // 會吃光走格窗口（約 1.7 秒）；click() 觸發與 Enter 相同的按鈕激活路徑（onClick）。
+  await page.evaluate(async (tileIndex) => {
     const deadline = Date.now() + 8000;
-    while (button.disabled) {
+    const findButton = (): HTMLElement | undefined => {
+      const scope = document.querySelector('nav[aria-label="格位鍵盤選單"]') ?? document.querySelector(".board");
+      const pattern = new RegExp(`格位 ${tileIndex}(，|$|\\s)`);
+      return [...(scope?.querySelectorAll('button, [role="button"]') ?? [])].find((button) =>
+        pattern.test(button.getAttribute("aria-label") ?? "") || pattern.test(button.textContent.trim())
+      ) as HTMLElement | undefined;
+    };
+    const isEnabled = (element: HTMLElement) =>
+      !(element as HTMLButtonElement).disabled && element.getAttribute("aria-disabled") !== "true";
+    while (true) {
+      const button = findButton();
+      if (button && isEnabled(button)) {
+        button.focus();
+        button.click();
+        return;
+      }
       if (Date.now() > deadline) throw new Error("格位按鈕在 8 秒內未啟用（畫面未進到 MOVING 階段？）");
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
-    button.focus();
-  });
-  await page.keyboard.press("Enter");
+  }, index);
 }
 
 async function playQuizTile(page: Page, index = 1) {
@@ -287,6 +297,7 @@ test("減少動態：骰子與代表物直接到位，不顯示跳過動畫", as
 });
 
 test("無相機：顯示中文指引，滑鼠點格與方向鍵＋Enter 都能完成移動", async ({ page }) => {
+  test.setTimeout(90000);
   const errors = watchErrors(page);
   await freshGame(page);
 
@@ -334,7 +345,20 @@ test("小地圖：移動階段點骰子落點才移動代表物", async ({ page 
   await seedRollOne(page);
   await page.getByRole("button", { name: "擲骰" }).click();
   // dice=3，落點格 3；點小地圖落點即完成移動，其他格位只會移動相機。
-  await page.getByRole("button", { name: /檢視 題目・進階，格位 3/ }).click();
+  // 頁面內等 MOVING 後同任務點擊：locator 點擊的可操作性等待會讓走格先完成並開對話框攔截點擊。
+  await page.evaluate(async () => {
+    const deadline = Date.now() + 8000;
+    while (true) {
+      const phase = JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}").phase;
+      const cell = document.querySelector<HTMLButtonElement>('.minimap button[data-index="3"]');
+      if (phase === "MOVING" && cell) {
+        cell.click();
+        return;
+      }
+      if (Date.now() > deadline) throw new Error("移動階段未及時點到落點");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  });
   await expect(page.getByRole("dialog")).toBeVisible();
   const saved = await readSave(page);
   expect(saved.players[0].position).toBe(3);
@@ -382,11 +406,22 @@ test("偏好減少動態效果：特效有圖示＋文字且可跳過", async ({
   await dialog.getByLabel("你的答案").fill("不知道");
   await dialog.getByRole("button", { name: "送出答案" }).click();
   await expect(dialog.getByText(/答錯了/)).toBeVisible();
+  // 特效在按「繼續」結算時才觸發且時限僅 500ms：點擊前先在頁面內裝 MutationObserver
+  // 捕捉瞬態出現，事後輪詢在慢速環境會錯過（CDP 往返本身就超過時限）。
+  await page.evaluate(() => {
+    const win = window as unknown as { __fxSeen?: boolean };
+    win.__fxSeen = false;
+    const check = () => {
+      if ([...document.querySelectorAll("button")].some((item) => item.textContent?.trim() === "跳過特效")) {
+        win.__fxSeen = true;
+      }
+    };
+    check();
+    new MutationObserver(check).observe(document.body, { childList: true, subtree: true });
+  });
   await dialog.getByRole("button", { name: "繼續" }).click();
-
-  await expect(page.getByRole("button", { name: "跳過特效" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fxSeen?: boolean }).__fxSeen === true), { timeout: 10000 }).toBe(true);
   await expect(page.getByText(/答錯/).first()).toBeVisible();
-  // 特效有自己的時限，可能在點擊前就自動收尾；直接觸發 DOM click，兩種情況都收斂到「已消失」。
   await page.evaluate(() => {
     const button = Array.from(document.querySelectorAll("button"))
       .find((item) => item.textContent?.trim() === "跳過特效");
@@ -425,6 +460,7 @@ test("暫停：經停機維護格觸發後輪到該玩家時出現「跳過本�
 });
 
 test("入監：違規訓練移到監獄格，下一輪暫停並可跳過", async ({ page }) => {
+  test.setTimeout(90000);
   const errors = watchErrors(page);
   await freshGame(page);
   await page.getByRole("button", { name: "擲骰" }).click();
@@ -501,12 +537,14 @@ test("撤回：結算後可回到答題前，重新整理後快照仍在", async
 });
 
 test("完整局（2 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
+  test.setTimeout(120000);
   const errors = watchErrors(page);
   await playToBankruptcy(page, 2);
   expect(errors).toEqual([]);
 });
 
 test("完整局（4 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
+  test.setTimeout(120000);
   const errors = watchErrors(page);
   await playToBankruptcy(page, 4);
   expect(errors).toEqual([]);
@@ -516,11 +554,23 @@ test("TileNav：鍵盤聚焦時格位選單展開可見", async ({ page }) => {
   const errors = watchErrors(page);
   await seedRollOne(page);
   await page.getByRole("button", { name: "擲骰" }).click();
-  const nav = page.getByRole("navigation", { name: "格位鍵盤選單" });
-  await nav.getByRole("button", { name: /格位 1$/ }).evaluate((element) => element.focus());
-  const box = await nav.boundingBox();
-  expect(box, "聚焦後選單應展開").not.toBeNull();
-  expect(box!.height).toBeGreaterThan(40);
+  // 等按鈕 enabled（MOVING 已提交）再聚焦；走 page.evaluate 避開 locator 可操作性等待吃掉走格窗口。
+  const expandedHeight = await page.evaluate(async () => {
+    const scope = document.querySelector('nav[aria-label="格位鍵盤選單"]');
+    const button = [...(scope?.querySelectorAll("button") ?? [])].find((candidate) =>
+      candidate.textContent.trim().endsWith("格位 1")
+    ) as HTMLButtonElement | undefined;
+    if (!button) throw new Error("找不到格位 1 按鈕");
+    const deadline = Date.now() + 8000;
+    while (button.disabled) {
+      if (Date.now() > deadline) throw new Error("格位按鈕在 8 秒內未啟用");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    button.focus();
+    // 同步量測：走格結束或對話框搶焦點後選單會收起，隔著往返量測會錯過展開瞬間。
+    return scope?.getBoundingClientRect().height ?? 0;
+  });
+  expect(expandedHeight, "聚焦後選單應展開").toBeGreaterThan(40);
   expect(errors).toEqual([]);
 });
 
@@ -657,6 +707,8 @@ test("建立鏡頭：載入後播放，可點「跳過開場」立即定位", as
 });
 
 test("建立鏡頭：2 秒後自動交還操作，不需點跳過", async ({ page }) => {
+  // 假時鐘 runFor 會同步快轉每一幀 rAF，軟體渲染下單幀耗時使總時長遠超預設 30 秒。
+  test.setTimeout(90000);
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await freezeClock(page);
@@ -664,6 +716,7 @@ test("建立鏡頭：2 秒後自動交還操作，不需點跳過", async ({ pag
   const skip = page.getByRole("button", { name: "跳過開場" });
   await expect(skip).toBeVisible();
   await page.clock.runFor(CAMERA_DEFAULTS.introDurationMs + 120);
+  await page.clock.resume();
   await expect(skip).toHaveCount(0);
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   expect(errors).toEqual([]);

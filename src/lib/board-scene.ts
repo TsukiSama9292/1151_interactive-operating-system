@@ -967,15 +967,33 @@ export function createBoardScene(
     return geometry;
   }
 
+  // 棋盤磚依型別合併：同型別格位共用一顆 mesh（省 14 calls；pickTile 以 faceIndex 反推格位）。
+  interface TileRange {
+    tileIndex: number;
+    startFace: number;
+    faceCount: number;
+  }
+  const tileGroupsByType = new Map<TileType, { geometries: THREE.BufferGeometry[]; ranges: TileRange[]; faceCursor: number }>();
+
   function addTile(tile: TileSpace) {
-    const mesh = new THREE.Mesh(tileGeometryFor(tile), tileMaterialFor(tile.type));
-    mesh.position.set(tile.position[0], tile.position[1], tile.position[2]);
-    mesh.rotation.y = tile.rotationY;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.userData.tileIndex = tile.index;
-    scene.add(mesh);
-    tileMeshes.push(mesh);
+    const geometry = tileGeometryFor(tile).clone();
+    const matrix = new THREE.Matrix4().compose(
+      new THREE.Vector3(tile.position[0], tile.position[1], tile.position[2]),
+      new THREE.Quaternion().setFromAxisAngle(UP, tile.rotationY),
+      new THREE.Vector3(1, 1, 1)
+    );
+    geometry.applyMatrix4(matrix);
+    const faceCount = geometry.index
+      ? geometry.index.count / 3
+      : geometry.getAttribute("position").count / 3;
+    let group = tileGroupsByType.get(tile.type);
+    if (!group) {
+      group = { geometries: [], ranges: [], faceCursor: 0 };
+      tileGroupsByType.set(tile.type, group);
+    }
+    group.ranges.push({ tileIndex: tile.index, startFace: group.faceCursor, faceCount });
+    group.faceCursor += faceCount;
+    group.geometries.push(geometry);
 
     const top = tile.position[1] + TILE_HEIGHT / 2;
     // 格位標籤在建磚迴圈外一次合併（見下方 merged labels），此處不逐格建 mesh。
@@ -995,6 +1013,19 @@ export function createBoardScene(
     rings.set(tile.index, ring);
   }
   space.tiles.forEach(addTile);
+
+  // 依型別合併磚體：每種型別一顆 mesh，pickTile 以 faceIndex 對照 ranges 反推格位。
+  for (const [type, group] of tileGroupsByType) {
+    const mesh = new THREE.Mesh(
+      track(mergeGeometries(group.geometries) ?? group.geometries[0]),
+      tileMaterialFor(type)
+    );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.tileRanges = group.ranges;
+    scene.add(mesh);
+    tileMeshes.push(mesh);
+  }
 
   // 20 格標籤合併為單一 mesh（共用 atlas 材質；省 19 次 draw call）：逐格幾何套用世界矩陣後合併。
   if (tileLabelMaterial) {
@@ -2034,7 +2065,12 @@ export function createBoardScene(
     pointer.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects(tileMeshes, false)[0];
-    return typeof hit?.object.userData.tileIndex === "number" ? hit.object.userData.tileIndex : null;
+    if (!hit || hit.faceIndex === null || hit.faceIndex === undefined) return null;
+    const ranges = hit.object.userData.tileRanges as TileRange[] | undefined;
+    const range = ranges?.find(
+      (entry) => hit.faceIndex! >= entry.startFace && hit.faceIndex! < entry.startFace + entry.faceCount
+    );
+    return range?.tileIndex ?? null;
   }
 
   return {
