@@ -2,12 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createBoardScene, type AssetLoadState, type BoardScene } from "../lib/board-scene";
+import { parseQualityTier, type QualityTier } from "../lib/board-quality";
 import { CAMERA_DEFAULTS } from "../lib/board-space";
 import { prefersReducedMotion } from "../lib/ar-scene";
 import type { GameContext, GameState } from "../lib/types";
 
 const NO_LIT_TILES: number[] = [];
 const IDLE_DICE = { value: 1, rolling: false };
+
+// 驗收截圖可用 ?quality=low|medium|high 對照畫質；正式品質級解析歸工單 17。
+function qualityFromUrl(): QualityTier | null {
+  if (typeof window === "undefined") return null;
+  return parseQualityTier(new URLSearchParams(window.location.search).get("quality"));
+}
 
 interface Board3DProps {
   board: GameContext["board"];
@@ -20,6 +27,8 @@ interface Board3DProps {
   enabled: boolean;
   /** 建立鏡頭只在整頁第一次掛載時播放；相機 AR 來回切換不重播。 */
   playIntro?: boolean;
+  /** 畫質級（後製、陰影、環境反射）；未給時依網址參數，仍無則依渲染器偵測（軟體渲染退 low，其餘 high）。 */
+  quality?: QualityTier;
   onIntroEnd?: () => void;
   focusRequest?: { index: number; key: number } | null;
   onSelect: (index: number) => void;
@@ -28,7 +37,7 @@ interface Board3DProps {
 
 export default function Board3D({
   board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, dice = IDLE_DICE,
-  followIndex = null, enabled, playIntro = true, onIntroEnd, focusRequest = null,
+  followIndex = null, enabled, playIntro = true, quality, onIntroEnd, focusRequest = null,
   onSelect, onReady,
 }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -37,6 +46,7 @@ export default function Board3D({
   const rafRef = useRef(0);
   const introTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSelectRef = useRef(onSelect);
+  const qualityRef = useRef(quality);
   const playIntroRef = useRef(playIntro);
   const onIntroEndRef = useRef(onIntroEnd);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
@@ -45,8 +55,9 @@ export default function Board3D({
 
   useEffect(() => {
     playIntroRef.current = playIntro;
+    qualityRef.current = quality;
     onIntroEndRef.current = onIntroEnd;
-  }, [playIntro, onIntroEnd]);
+  }, [playIntro, quality, onIntroEnd]);
 
   const endIntro = () => {
     if (introTimer.current) clearTimeout(introTimer.current);
@@ -83,6 +94,7 @@ export default function Board3D({
         height: box.height || 720,
         reducedMotion: prefersReducedMotion(),
         intro: playIntroRef.current,
+        quality: qualityRef.current ?? qualityFromUrl() ?? undefined,
         onAssets: setAssets,
       });
       if (!scene) {
@@ -154,6 +166,10 @@ export default function Board3D({
     if (followIndex === null) sceneRef.current?.restoreView();
     else sceneRef.current?.followTile(followIndex);
   }, [followIndex]);
+
+  useEffect(() => {
+    if (quality) sceneRef.current?.setQuality(quality);
+  }, [quality]);
 
   return (
     <div className="board-3d" ref={wrapRef} data-testid="board-3d" data-assets={assets.status}>

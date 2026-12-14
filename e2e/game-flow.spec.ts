@@ -12,10 +12,22 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+// 等 3D 素材（HDRI 的 PMREM 轉換在閒置時執行）就緒再操作；
+// 未就緒時轉換可能在走格窗口期間阻塞主執行緒，吞掉後續操作。
+async function waitForBoardAssets(page: Page) {
+  await page.waitForFunction(() => {
+    const stage = document.querySelector("[data-testid='board-3d']");
+    if (stage !== null) return stage.getAttribute("data-assets") !== "loading";
+    // 無 WebGL 降級不渲染 3D 元件，看到 2D 模式說明即視為就緒。
+    return document.querySelector(".fallback-note") !== null;
+  }, null, { timeout: 30000 });
+}
+
 async function freshGame(page: Page, url = "/") {
   await page.goto(url);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await waitForBoardAssets(page);
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
 }
 
@@ -47,7 +59,18 @@ async function pickTile(page: Page, index: number) {
   const nav = page.getByRole("navigation", { name: "格位鍵盤選單" });
   const scope = (await nav.count()) > 0 ? nav : page.locator(".board");
   const tile = scope.getByRole("button", { name: new RegExp(`格位 ${index}(，|$)`) }).first();
-  await tile.focus();
+  // 等待與聚焦都在頁面內一次完成：逐次 Playwright 往返在慢速環境可能耗掉數百毫秒，
+  // 會超過走格動畫窗口（骰子 650ms＋每步 350ms）；頁面內輪詢 disabled 立即聚焦，
+  // Enter 仍走真實鍵盤事件，鍵盤路徑覆蓋不變。
+  await tile.evaluate(async (element) => {
+    const button = element as HTMLButtonElement;
+    const deadline = Date.now() + 5000;
+    while (button.disabled) {
+      if (Date.now() > deadline) throw new Error("格位按鈕在 5 秒內未啟用（畫面未進到 MOVING 階段？）");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    button.focus();
+  });
   await page.keyboard.press("Enter");
 }
 
@@ -101,6 +124,7 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
   })()));
   await page.reload();
   if (expectRollEnabled) {
+    await waitForBoardAssets(page);
     await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   }
 }

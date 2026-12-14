@@ -5,9 +5,18 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
 import { isWebGLAvailable } from "./ar-scene";
-import { envIntensityForQuality, type QualityTier } from "./board-quality";
+import {
+  defaultQualityForRenderer, envIntensityForQuality, isSoftwareRenderer, postFxForQuality,
+  type PostFxPlan, type QualityTier,
+} from "./board-quality";
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
 import { atlasCell, atlasLayout } from "./tile-atlas";
@@ -192,7 +201,7 @@ interface BoardSceneOptions {
   reducedMotion?: boolean;
   /** 只有第一次載入舞台時播放建立鏡頭；切到相機 AR 再回來不重播。 */
   intro?: boolean;
-  /** 材質環境反射強度依品質級調整；預設 high。 */
+  /** 材質環境反射強度依品質級調整；未給時依渲染器偵測（軟體渲染退 low，其餘 high）。 */
   quality?: QualityTier;
   /** 素材載入進度與結果；場景其餘功能不等素材，先以替代物完整可玩。 */
   onAssets?: (state: AssetLoadState) => void;
@@ -219,6 +228,8 @@ export interface BoardScene {
   setReducedMotion(value: boolean): void;
   /** 依品質級調整所有 PBR 材質的環境反射強度；不影響格位文字與 HUD 對比。 */
   setEnvIntensity(value: number): void;
+  /** 切換品質級：重建後製鏈與陰影設定並釋放舊資源；同級呼叫直接略過。 */
+  setQuality(quality: QualityTier): void;
   pickTile(clientX: number, clientY: number): number | null;
   render(): void;
   dispose(): void;
@@ -532,7 +543,7 @@ export function createBoardScene(
   board: GameContext["board"],
   {
     width = 800, height = 600, reducedMotion = false, intro: playIntro = true,
-    quality = "high", onAssets,
+    quality, onAssets,
   }: BoardSceneOptions = {}
 ): BoardScene | null {
   if (!canvas || !isWebGLAvailable()) return null;
@@ -544,14 +555,35 @@ export function createBoardScene(
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height, false);
-  renderer.shadowMap.enabled = true;
+  // 色調映射與輸出色彩空間統一由工單 15 的後製鏈（OutputPass）負責；low 直出時 renderer 本身套用同一設定。
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // 未指定品質級且偵測到軟體渲染器（無 GPU）時退到 low；明確指定仍強制該級。
+  const rendererInfo = (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const resolvedTier: QualityTier = quality ?? defaultQualityForRenderer(rendererInfo);
+  // 軟體渲染且未明確指定品質時跳過 HDRI：IBL 的逐像素環境採樣在軟體光柵下
+  // 會把幀時間拉到秒級（實測約 1fps），改由燈光配置支撐畫面；明確指定品質不受影響。
+  const skipEnvironment = quality === undefined && isSoftwareRenderer(rendererInfo);
+  let plan: PostFxPlan = postFxForQuality(resolvedTier);
+  renderer.shadowMap.enabled = plan.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(readCssColor("--c-sky", 0xeaf3f7));
-  scene.fog = new THREE.Fog(readCssColor("--c-sky", 0xeaf3f7), 34, 78);
-  // 環境反射強度由品質級決定；工單 15 設定 scene.environment 後立即生效。
-  let envIntensity = envIntensityForQuality(quality);
+  // 霧色對齊天空漸層的地平線色；密度低，遠景拉出景深但不霧掉棋盤。
+  scene.fog = new THREE.FogExp2(readCssColor("--c-water", 0xd9edf4), 0.012);
+  // 環境反射強度由品質級決定；HDRI 載入後寫入 scene.environment 立即生效。
+  let envIntensity = envIntensityForQuality(resolvedTier);
+  let viewWidth = width;
+  let viewHeight = height;
 
   const camera = new THREE.PerspectiveCamera(CAMERA_LIMITS.fovDeg, width / Math.max(1, height), 0.1, 160);
   const controls = new OrbitControls(camera, canvas);
@@ -567,16 +599,86 @@ export function createBoardScene(
   controls.minPolarAngle = Math.PI / 2 - bounds.maxPitch;
   controls.maxPolarAngle = Math.PI / 2 - bounds.minPitch;
 
-  scene.add(new THREE.HemisphereLight(readCssColor("--c-sky", 0xeaf3f7), readCssColor("--c-paper", 0xf7f2e7), 1.7));
-  const sun = new THREE.DirectionalLight(0xfff4e2, 2.3);
+  scene.add(new THREE.HemisphereLight(readCssColor("--c-sky", 0xeaf3f7), readCssColor("--c-paper", 0xf7f2e7), 0.55));
+  // 暖色主光投陰影；解析度依品質級（high 2048／medium 1024／low 關閉）。
+  const sun = new THREE.DirectionalLight(0xffe0b3, 2.2);
   sun.position.set(7, 13, 9);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = plan.shadows;
+  if (plan.shadowMapSize > 0) sun.shadow.mapSize.set(plan.shadowMapSize, plan.shadowMapSize);
   sun.shadow.camera.left = -7;
   sun.shadow.camera.right = 7;
   sun.shadow.camera.top = 7;
   sun.shadow.camera.bottom = -7;
+  sun.shadow.bias = -0.0002;
+  sun.shadow.normalBias = 0.02;
   scene.add(sun);
+  // 冷色輪廓光從背後拉邊緣，讓代表物與 GPU 在暗面仍有形體。
+  const rim = new THREE.DirectionalLight(0xa8c8ff, 0.7);
+  rim.position.set(-8, 5, -9);
+  scene.add(rim);
+
+  // ---------- 後製鏈（工單 15）----------
+  // RenderPass → SSAO（high 半解析度）→ Bloom → OutputPass；low 直接 renderer.render。
+  // EffectComposer.dispose 只釋放 render target，不釋放 passes，故逐個 dispose。
+  let composer: EffectComposer | null = null;
+  let bloomPass: UnrealBloomPass | null = null;
+  let ssaoPass: SSAOPass | null = null;
+  let outputPass: OutputPass | null = null;
+
+  function disposeComposer() {
+    bloomPass?.dispose();
+    ssaoPass?.dispose();
+    outputPass?.dispose();
+    composer?.dispose();
+    composer = null;
+    bloomPass = null;
+    ssaoPass = null;
+    outputPass = null;
+  }
+
+  function buildComposer(next: PostFxPlan) {
+    disposeComposer();
+    if (!next.postFx) return;
+    const created = new EffectComposer(renderer);
+    // 直出畫布的 MSAA 在 composer 的 render target 上無效；改在 RT 上開 samples。
+    created.renderTarget1.samples = 2;
+    created.renderTarget2.samples = 2;
+    created.addPass(new RenderPass(scene, camera));
+    if (next.ssao) {
+      // 半解析度＋16 樣本核心：軟體渲染（無 GPU）下也保留可用的互動回應，實機視覺差異有限。
+      const ssao = new SSAOPass(
+        scene, camera,
+        Math.max(1, Math.floor(viewWidth / 2)), Math.max(1, Math.floor(viewHeight / 2)), 16
+      );
+      ssao.kernelRadius = 6;
+      // composer.addPass 與 setSize 都會以全尺寸呼叫 setSize；包一層固定除二才是半解析度。
+      const fullSize = ssao.setSize.bind(ssao);
+      ssao.setSize = (nextWidth: number, nextHeight: number) =>
+        fullSize(Math.max(1, Math.floor(nextWidth / 2)), Math.max(1, Math.floor(nextHeight / 2)));
+      ssaoPass = ssao;
+      created.addPass(ssao);
+    }
+    if (next.bloom) {
+      // 低強度柔光：門檻在色調映射前的 HDR 線性值上判定，受光面普遍在 1.5–3 之間，
+      // 故門檻 2.2 只讓高光反光發光（工單原訂 0.85 實測會整片泛白，見截圖驗收）。
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(viewWidth, viewHeight), 0.25, 0.45, 2.2);
+      // Bloom 本質是模糊，半解析度渲染即可；composer 會以全尺寸呼叫 setSize，故包一層除二。
+      const bloomFullSize = bloomPass.setSize.bind(bloomPass);
+      bloomPass.setSize = (nextWidth: number, nextHeight: number) =>
+        bloomFullSize(Math.max(1, Math.floor(nextWidth / 2)), Math.max(1, Math.floor(nextHeight / 2)));
+      created.addPass(bloomPass);
+    }
+    outputPass = new OutputPass();
+    created.addPass(outputPass);
+    composer = created;
+  }
+
+  function drawScene() {
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
+  }
+
+  buildComposer(plan);
 
   const disposable: { dispose(): void }[] = [];
   const tracked = new Set<{ dispose(): void }>();
@@ -631,6 +733,35 @@ export function createBoardScene(
       }
     });
   };
+
+  // 天空漸層：反向球體以頂色（--c-sky）混地平線色（--c-water），與霧同色、不出現 HDRI 接縫。
+  const skyMaterial = track(new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      top: { value: new THREE.Color(readCssColor("--c-sky", 0xeaf3f7)) },
+      horizon: { value: new THREE.Color(readCssColor("--c-water", 0xd9edf4)) },
+    },
+    vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: [
+      "varying vec3 vDir;",
+      "uniform vec3 top;",
+      "uniform vec3 horizon;",
+      "void main() {",
+      "  float h = clamp(normalize(vDir).y * 0.5 + 0.5, 0.0, 1.0);",
+      "  gl_FragColor = vec4(mix(horizon, top, smoothstep(0.42, 0.78, h)), 1.0);",
+      // 直出（low tier）時套用與其他材質相同的色調映射與 sRGB 輸出，與霧色一致；
+      // 經 composer 寫入線性 RT 時這兩段自動無作用，不會重複套用。
+      "#include <tonemapping_fragment>",
+      "#include <colorspace_fragment>",
+      "}",
+    ].join("\n"),
+  }));
+  const sky = new THREE.Mesh(track(new THREE.SphereGeometry(110, 32, 16)), skyMaterial);
+  sky.frustumCulled = false;
+  sky.renderOrder = -10;
+  scene.add(sky);
 
   // 島嶼底座：水面 → 沙灘圓島 → 草地 → 中央石廣場；棋盤環踩在草地上。
   const water = new THREE.Mesh(
@@ -882,9 +1013,10 @@ export function createBoardScene(
     ["tex-sand-normal", "normalMap"],
     ["tex-sand-roughness", "roughnessMap"],
   ];
+  const ENV_ASSET_ID = "env-sunrise-hdri";
   const TOTAL_ASSETS =
     islandLandmarks().reduce((count, landmark) => count + landmark.parts.length, 0) +
-    SCATTER_SPECS.length + SINGLE_SPECS.length + SAND_TEXTURES.length;
+    SCATTER_SPECS.length + SINGLE_SPECS.length + SAND_TEXTURES.length + 1;
 
   let disposed = false;
   let loadedAssets = 0;
@@ -1120,8 +1252,47 @@ export function createBoardScene(
     }).catch((error) => failAsset(id, error)).finally(settleAsset);
   }
 
+  // HDRI 只作 IBL 環境光：經 PMREM 轉成 scene.environment，背景仍是天空漸層球（無接縫）。
+  // 載入失敗只保留燈光配置，不列入「模型 fallback」狀態，遊戲照常完整可玩。
+  // PMREM 轉換延到瀏覽器閒置：它在主執行緒同步執行，軟體渲染下可能阻塞數秒，
+  // 若在走格動畫期間執行會吞掉操作；延遲期間場景由燈光配置完整可玩。
+  let envRenderTarget: THREE.WebGLRenderTarget | null = null;
+  function loadEnvironment() {
+    if (skipEnvironment) {
+      settleAsset();
+      return;
+    }
+    new HDRLoader(manager).loadAsync(assetUrl(ENV_ASSET_ID)).then((texture) => {
+      const convert = () => {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        if (disposed) {
+          texture.dispose();
+          pmrem.dispose();
+          settleAsset();
+          return;
+        }
+        const converted = pmrem.fromEquirectangular(texture);
+        envRenderTarget = converted;
+        scene.environment = converted.texture;
+        applyEnvIntensity();
+        texture.dispose();
+        pmrem.dispose();
+        settleAsset();
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(convert, { timeout: 2500 });
+      } else {
+        setTimeout(convert, 0);
+      }
+    }).catch((error) => {
+      failAsset(ENV_ASSET_ID, error);
+      settleAsset();
+    });
+  }
+
   applyEnvIntensity();
   reportAssets();
+  loadEnvironment();
   for (const landmark of islandLandmarks()) void loadLandmark(landmark);
   for (const spec of SCATTER_SPECS) void loadScatter(spec);
   for (const spec of SINGLE_SPECS) void loadSingle(spec);
@@ -1377,7 +1548,7 @@ export function createBoardScene(
       const t = reduced ? 1 : introProgress(performance.now() - intro.started, intro.duration);
       applyCamera(sampleCameraTrack(introFrames, t));
       if (t >= 1 || reduced) finishIntro();
-      renderer.render(scene, camera);
+      drawScene();
       return;
     }
     controls.update();
@@ -1395,7 +1566,7 @@ export function createBoardScene(
       applyCamera(lerpCamera(goal.from, goal.to, reduced ? 1 : eased));
       if (t >= 1) goal = null;
     }
-    renderer.render(scene, camera);
+    drawScene();
   }
 
   function pickTile(clientX: number, clientY: number) {
@@ -1415,7 +1586,10 @@ export function createBoardScene(
     resize(nextWidth, nextHeight) {
       const w = Math.max(1, nextWidth);
       const h = Math.max(1, nextHeight);
+      viewWidth = w;
+      viewHeight = h;
       renderer.setSize(w, h, false);
+      composer?.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     },
@@ -1433,12 +1607,40 @@ export function createBoardScene(
       envIntensity = Number.isFinite(value) ? THREE.MathUtils.clamp(value, 0, 2) : 1;
       applyEnvIntensity();
     },
+    setQuality(nextQuality: QualityTier) {
+      const nextPlan = postFxForQuality(nextQuality);
+      if (nextPlan === plan) return;
+      const shadowsChanged = nextPlan.shadows !== plan.shadows;
+      plan = nextPlan;
+      envIntensity = envIntensityForQuality(nextQuality);
+      applyEnvIntensity();
+      renderer.shadowMap.enabled = nextPlan.shadows;
+      sun.castShadow = nextPlan.shadows;
+      if (nextPlan.shadowMapSize > 0) {
+        sun.shadow.mapSize.set(nextPlan.shadowMapSize, nextPlan.shadowMapSize);
+        if (sun.shadow.map) {
+          sun.shadow.map.dispose();
+          sun.shadow.map = null;
+        }
+      }
+      if (shadowsChanged) {
+        // shadowMap.enabled 執行期切換後，材質程式需重新編譯才會生效。
+        scene.traverse((node) => {
+          const mesh = node as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          for (const material of meshMaterials(mesh)) material.needsUpdate = true;
+        });
+      }
+      buildComposer(nextPlan);
+    },
     pickTile,
     render,
     dispose() {
       disposed = true;
       dracoLoader.dispose();
       controls.dispose();
+      disposeComposer();
+      envRenderTarget?.dispose();
       disposable.forEach((item) => item.dispose());
       renderer.dispose();
     },

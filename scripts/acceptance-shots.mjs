@@ -65,8 +65,12 @@ function seedState(phase, dice) {
   };
 }
 
-async function seed(page, state) {
-  await page.goto(BASE);
+// 驗收圖代表實機 GPU 的預設畫質（high）：無 GPU 環境下未指定畫質會自動降級，
+// 故 main/quiz 明確帶 ?quality=high；等待時間需涵蓋 HDRI 的 PMREM 轉換（閒置執行）。
+const HIGH_URL = `${BASE}/?quality=high`;
+
+async function seed(page, state, url = BASE) {
+  await page.goto(url);
   await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
     key: KEY,
     value: JSON.stringify(state),
@@ -78,21 +82,30 @@ async function shot(page, name) {
   await page.screenshot({ path: join(OUT, `${name}.png`) });
 }
 
+async function waitAssetsSettled(page) {
+  await page.waitForFunction(() => {
+    const stage = document.querySelector("[data-testid='board-3d']");
+    return stage !== null && stage.getAttribute("data-assets") !== "loading";
+  }, null, { timeout: 60000 });
+}
+
 async function mainView(page, tag) {
-  await page.goto(BASE);
+  await page.goto(HIGH_URL);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole("button", { name: "新遊戲" }).click();
   await page.locator(".board-stage canvas").waitFor({ state: "visible", timeout: 20000 });
-  await page.waitForTimeout(1200);
+  await waitAssetsSettled(page);
+  await page.waitForTimeout(800);
   await shot(page, `main-${tag}`);
 }
 
 async function quizView(page, tag) {
-  await seed(page, seedState("WAIT_ROLL", 0));
+  await seed(page, seedState("WAIT_ROLL", 0), HIGH_URL);
+  await waitAssetsSettled(page);
   await page.getByRole("button", { name: "擲骰" }).click();
   await page.getByRole("dialog").waitFor({ state: "visible", timeout: 20000 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(2500);
   await shot(page, `quiz-${tag}`);
 }
 
