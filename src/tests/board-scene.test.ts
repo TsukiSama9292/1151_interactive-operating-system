@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Vitest：3D 主場景（工單 05）— 無 WebGL 時安全降級，純資料部分可獨立驗證。
 import { expect, test } from "vitest";
-import { createBoardScene, islandLandmarks, pieceOffsets } from "../lib/board-scene";
+import { createBoardScene, islandLandmarks, pieceOffsets, SCENE_MODEL_IDS } from "../lib/board-scene";
+import { ASSETS, getAsset } from "../lib/assets";
 import { board } from "../lib/data";
 
 test("沒有 canvas 或 WebGL 時 createBoardScene 回 null，不拋例外", () => {
@@ -33,4 +34,25 @@ test("中央島有三個可辨識地標，且都落在棋盤中央區域", () =>
     expect(landmark.size[0]).toBeGreaterThan(0);
     expect(landmark.size[1]).toBeGreaterThan(0);
   }
+});
+
+test("地標部件以 manifest id 引用模型，縮放與位移都是有限數值", () => {
+  const partIds = new Set<string>();
+  for (const landmark of islandLandmarks()) {
+    expect(landmark.parts.length).toBeGreaterThan(0);
+    for (const part of landmark.parts) {
+      expect(getAsset(part.assetId).kind, `${part.assetId} 必須是模型`).toBe("model");
+      expect(part.fit).toBeGreaterThan(0);
+      expect(part.offset).toHaveLength(3);
+      for (const value of part.offset) expect(Number.isFinite(value)).toBe(true);
+      expect(partIds.has(part.assetId), `部件重複引用 ${part.assetId}`).toBe(false);
+      partIds.add(part.assetId);
+    }
+  }
+});
+
+test("場景引用 manifest 的全部模型素材，沒有下載了卻沒用到的檔案", () => {
+  const manifestModels = ASSETS.filter((entry) => entry.kind === "model").map((entry) => entry.id);
+  expect([...SCENE_MODEL_IDS].sort()).toEqual(manifestModels.sort());
+  expect(new Set(SCENE_MODEL_IDS).size).toBe(SCENE_MODEL_IDS.length);
 });

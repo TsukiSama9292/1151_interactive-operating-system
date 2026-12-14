@@ -1,16 +1,75 @@
 # 素材授權清單
 
-本專案的 3D 棋盤、格磚、代表物、骰子與中央島地標全部以程式幾何即時產生，
-repo 內沒有下載的 3D 模型、HDRI 或外部貼圖，因此沒有額外的 CC0 模型來源需要登記。
+本專案的格磚、代表物、骰子與部分島嶼幾何以程式即時產生；3D 主場景另外使用
+CC0 的 GLTF 模型、HDRI 與貼圖，全部放在 `public/assets/` 並進版控，離線可跑。
+機器可讀的註冊表是 `src/data/assets.json`（id、kind、path、作者、授權、來源、
+下載日期、bytes、用途）；程式一律以 id 取素材，契約測試會檢查 manifest 與檔案一致。
+本表逐筆對應 manifest；新增或替換素材時兩邊必須同步。
 
-2D 素材同樣是自產：ArUco 位元圖樣存在 `src/data/aruco-markers.json`（`DICT_4X4_50`
+## 3D 模型（Quaternius，CC0-1.0）
+
+Quaternius 的模型取自官方 pack，經 `trebeljahr/quaternius-showcase` 的
+self-contained GLB 鏡像下載；下表「來源 URL」是實際下載的 raw 檔案。
+原始 pack 頁面：`https://quaternius.com/`。
+
+| 用途 | 作者 | 授權 | repo 檔案 | 來源 URL | 下載日期 |
+|---|---|---|---|---|---|
+| 地標：資料中心主體（科幻艙體，Draco 壓縮） | Quaternius | CC0-1.0 | `public/assets/models/datacenter-hall.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/ultimate_space_pack/Building_L-transformed.glb | 2026-12-14 |
+| 地標：資料中心屋頂天線 | Quaternius | CC0-1.0 | `public/assets/models/datacenter-antenna.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/ultimate_space_pack/Roof_Antenna-transformed.glb | 2026-12-14 |
+| 地標：資料中心冷卻機組 | Quaternius | CC0-1.0 | `public/assets/models/datacenter-cooling.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cyberpunk_pack/AC_Stacked.glb | 2026-12-14 |
+| 地標：綠能太陽能陣列（Draco 壓縮） | Quaternius | CC0-1.0 | `public/assets/models/solar-array.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/ultimate_space_pack/SolarPanel_Structure-transformed.glb | 2026-12-14 |
+| 地標：綠能風力機組 | Quaternius | CC0-1.0 | `public/assets/models/wind-turbine.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/real_time_strategy_pack/Windmill_SecondAge.glb | 2026-12-14 |
+| 地標：圖書館主體（古典灰白建築） | Quaternius | CC0-1.0 | `public/assets/models/library.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/buildings_pack_2/Building4.glb | 2026-12-14 |
+| 外環植被：闊葉樹（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/tree-broadleaf.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/CommonTree_3.glb | 2026-12-14 |
+| 外環植被：棕櫚樹（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/tree-palm.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/PalmTree_2.glb | 2026-12-14 |
+| 外環植被：灌木（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/bush.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Bush_1.glb | 2026-12-14 |
+| 外環岩石：大顆岩塊（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/rock-a.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Rock_2.glb | 2026-12-14 |
+| 外環岩石：小顆岩塊（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/rock-b.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Rock_5.glb | 2026-12-14 |
+| 南岸碼頭 | Quaternius | CC0-1.0 | `public/assets/models/dock.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cute_fish_pack/Dock_Long.glb | 2026-12-14 |
+| 碼頭小船 | Quaternius | CC0-1.0 | `public/assets/models/boat.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cute_fish_pack/Boat.glb | 2026-12-14 |
+| 浮島岩座（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/floating-rock.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/platformer_game_pack/RockPlatforms_1.glb | 2026-12-14 |
+| 遠景山脈剪影（InstancedMesh） | Quaternius | CC0-1.0 | `public/assets/models/mountains.glb` | https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/real_time_strategy_pack/Mountain_Group_2.glb | 2026-12-14 |
+
+包名對照：`ultimate_space_pack`（Ultimate Space Kit）、`cyberpunk_pack`
+（Cyberpunk Game Kit）、`real_time_strategy_pack`（Ultimate Fantasy RTS）、
+`buildings_pack_2`（Ultimate Textured Buildings 系列）、`nature_pack`
+（Stylized Nature MegaKit）、`cute_fish_pack`（Cute Fish Pack）、
+`platformer_game_pack`（Ultimate Platformer）。
+
+## HDRI 與貼圖（Poly Haven，CC0-1.0）
+
+Poly Haven 的素材以 CC0 釋出；HDRI 由工單 15 載入為 `scene.environment`，
+沙地貼圖用於島嶼地面。
+
+| 用途 | 作者 | 授權 | repo 檔案 | 來源 URL | 下載日期 |
+|---|---|---|---|---|---|
+| 清晨 IBL 環境光（工單 15 載入為 scene.environment） | Dario Barresi | CC0-1.0 | `public/assets/env/aarfontein-sunrise-1k.hdr` | https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/aarfontein_sunrise_1k.hdr | 2026-12-14 |
+| 島嶼沙地：漫反射貼圖 | Rob Tuytel | CC0-1.0 | `public/assets/textures/sand-diffuse-1k.jpg` | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg | 2026-12-14 |
+| 島嶼沙地：法線貼圖 | Rob Tuytel | CC0-1.0 | `public/assets/textures/sand-normal-1k.jpg` | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg | 2026-12-14 |
+| 島嶼沙地：粗糙度貼圖 | Rob Tuytel | CC0-1.0 | `public/assets/textures/sand-roughness-1k.jpg` | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg | 2026-12-14 |
+
+素材頁：`https://polyhaven.com/a/aarfontein_sunrise`、
+`https://polyhaven.com/a/sand_01`。
+
+## 執行期解碼器
+
+Draco 模型需要解碼器；檔案複製自 three.js 範例（Draco 專案，Apache-2.0），
+跟著 repo 進版控，避免執行期依賴 CDN。
+
+| 用途 | 作者 | 授權 | repo 檔案 | 來源 URL | 下載日期 |
+|---|---|---|---|---|---|
+| GLTF Draco 解碼器（wasm＋JS fallback） | Google Draco team／three.js authors | Apache-2.0 | `public/assets/vendor/draco/`（`draco_decoder.wasm`、`draco_wasm_wrapper.js`、`draco_decoder.js`） | https://github.com/mrdoob/three.js/tree/dev/examples/jsm/libs/draco | 2026-12-14 |
+
+## 專案原創與其他
+
+2D 素材是自產：ArUco 位元圖樣存在 `src/data/aruco-markers.json`（`DICT_4X4_50`
 的 0–3、10–13 號），棋盤列印檔與代表物展開圖由 `scripts/gen_board_assets.py`
 輸出 SVG／PDF，`/print` 頁再由 React 以同一份 JSON 畫成 SVG 方塊展開圖。
 瀏覽器 Canvas 只在執行期畫 Three.js 的文字標籤與骰面點數，不產生可散布的素材檔。
 
 | 素材 | 來源／作者 | 授權 | 檔案 | 下載日期 |
 |---|---|---|---|---|
-| 3D 棋盤、代表物、骰子、地標 | 本專案程序化幾何 | 專案原創 | `src/lib/board-scene.ts`、`src/lib/ar-scene.ts`、`src/components/Board3D.tsx` | 不適用 |
+| 3D 棋盤、代表物、骰子、程序化替代地標 | 本專案程序化幾何 | 專案原創 | `src/lib/board-scene.ts`、`src/lib/ar-scene.ts`、`src/components/Board3D.tsx` | 不適用 |
 | 中央晶片島插圖 | 本專案手繪 SVG | 專案原創 | `src/assets/ai-chip-island.svg`、`src/lib/art.ts` | 不適用 |
 | 玩家代表物展開圖、GPU 紙片整版 | 本專案 SVG 產生器 | 專案原創 | `src/lib/printables.ts`、`src/components/PieceNet.tsx`、`src/components/GpuSheet.tsx` | 不適用 |
 | 棋盤列印版面、代表物展開圖、ArUco 角標 | 本專案 Python 產生器（位元圖樣讀自 `aruco-markers.json`） | 專案原創；ArUco 位元圖樣衍生自 OpenCV 字典（Apache-2.0） | `src/assets/board-layout.svg`、`board-layout.pdf`、`piece-10.svg`～`piece-13.svg`、`scripts/gen_board_assets.py` | 不適用 |
@@ -24,5 +83,5 @@ repo 內沒有下載的 3D 模型、HDRI 或外部貼圖，因此沒有額外的
 > 玩家實際列印配件以 `/print` 的四張展開圖為準，兩者使用同一組 ArUco ID。
 
 若未來新增 Kenney、Quaternius、KayKit 或 Poly Haven 素材，必須把檔案放進 repo，
-並在本表補上名稱、作者、授權、URL 與下載日期；不得只連到外部網站。
-每個使用的模型都要有來源、授權與日期；目前 repo 內沒有任何外部模型檔。
+並在本表與 `src/data/assets.json` 補上名稱、作者、授權、URL 與下載日期；不得只連到外部網站。
+每個使用的模型都要有來源、授權與日期。

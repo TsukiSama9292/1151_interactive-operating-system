@@ -365,6 +365,26 @@ a.btn {
   min-height: 0;
   border: 0;
 }
+.board-assets {
+  position: absolute;
+  left: 50%;
+  bottom: var(--overlay-bottom);
+  transform: translateX(-50%);
+  z-index: 4;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--c-text);
+  background: var(--c-glass);
+  border: 1px solid var(--c-glass-border);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(var(--blur-glass));
+}
+.board-assets.is-warning {
+  color: var(--c-danger);
+  border-color: color-mix(in srgb, var(--c-danger) 45%, transparent);
+}
 .fallback-note {
   position: absolute;
   top: var(--overlay-top);

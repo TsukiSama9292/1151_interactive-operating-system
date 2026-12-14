@@ -1,0 +1,217 @@
+{
+  "budget": {
+    "firstPaintBytes": 8388608,
+    "totalBytes": 26214400
+  },
+  "assets": [
+    {
+      "id": "landmark-datacenter-hall",
+      "kind": "model",
+      "path": "public/assets/models/datacenter-hall.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/ultimate_space_pack/Building_L-transformed.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 13216,
+      "usage": "地標：資料中心主體（科幻艙體，Draco 壓縮）"
+    },
+    {
+      "id": "landmark-datacenter-antenna",
+      "kind": "model",
+      "path": "public/assets/models/datacenter-antenna.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/ultimate_space_pack/Roof_Antenna-transformed.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 4464,
+      "usage": "地標：資料中心屋頂天線"
+    },
+    {
+      "id": "landmark-datacenter-cooling",
+      "kind": "model",
+      "path": "public/assets/models/datacenter-cooling.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cyberpunk_pack/AC_Stacked.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 31756,
+      "usage": "地標：資料中心冷卻機組"
+    },
+    {
+      "id": "landmark-solar-array",
+      "kind": "model",
+      "path": "public/assets/models/solar-array.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/ultimate_space_pack/SolarPanel_Structure-transformed.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 7284,
+      "usage": "地標：綠能太陽能陣列（Draco 壓縮）"
+    },
+    {
+      "id": "landmark-wind-turbine",
+      "kind": "model",
+      "path": "public/assets/models/wind-turbine.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/real_time_strategy_pack/Windmill_SecondAge.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 126108,
+      "usage": "地標：綠能風力機組"
+    },
+    {
+      "id": "landmark-library",
+      "kind": "model",
+      "path": "public/assets/models/library.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/buildings_pack_2/Building4.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 426488,
+      "usage": "地標：圖書館主體（古典灰白建築）"
+    },
+    {
+      "id": "prop-tree-broadleaf",
+      "kind": "model",
+      "path": "public/assets/models/tree-broadleaf.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/CommonTree_3.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 89340,
+      "usage": "外環植被：闊葉樹（InstancedMesh）"
+    },
+    {
+      "id": "prop-tree-palm",
+      "kind": "model",
+      "path": "public/assets/models/tree-palm.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/PalmTree_2.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 71184,
+      "usage": "外環植被：棕櫚樹（InstancedMesh）"
+    },
+    {
+      "id": "prop-bush",
+      "kind": "model",
+      "path": "public/assets/models/bush.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Bush_1.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 21348,
+      "usage": "外環植被：灌木（InstancedMesh）"
+    },
+    {
+      "id": "prop-rock-a",
+      "kind": "model",
+      "path": "public/assets/models/rock-a.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Rock_2.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 6100,
+      "usage": "外環岩石：大顆岩塊（InstancedMesh）"
+    },
+    {
+      "id": "prop-rock-b",
+      "kind": "model",
+      "path": "public/assets/models/rock-b.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Rock_5.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 6644,
+      "usage": "外環岩石：小顆岩塊（InstancedMesh）"
+    },
+    {
+      "id": "prop-dock",
+      "kind": "model",
+      "path": "public/assets/models/dock.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cute_fish_pack/Dock_Long.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 93012,
+      "usage": "南岸碼頭"
+    },
+    {
+      "id": "prop-boat",
+      "kind": "model",
+      "path": "public/assets/models/boat.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cute_fish_pack/Boat.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 13720,
+      "usage": "碼頭小船"
+    },
+    {
+      "id": "prop-floating-rock",
+      "kind": "model",
+      "path": "public/assets/models/floating-rock.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/platformer_game_pack/RockPlatforms_1.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 20856,
+      "usage": "浮島岩座（InstancedMesh）"
+    },
+    {
+      "id": "prop-mountains",
+      "kind": "model",
+      "path": "public/assets/models/mountains.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/real_time_strategy_pack/Mountain_Group_2.glb",
+      "downloadedAt": "2026-12-14",
+      "bytes": 58428,
+      "usage": "遠景山脈剪影（InstancedMesh）"
+    },
+    {
+      "id": "env-sunrise-hdri",
+      "kind": "hdri",
+      "path": "public/assets/env/aarfontein-sunrise-1k.hdr",
+      "author": "Dario Barresi",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/aarfontein_sunrise_1k.hdr",
+      "downloadedAt": "2026-12-14",
+      "bytes": 1586844,
+      "usage": "清晨 IBL 環境光（工單 15 載入為 scene.environment）"
+    },
+    {
+      "id": "tex-sand-diffuse",
+      "kind": "texture",
+      "path": "public/assets/textures/sand-diffuse-1k.jpg",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg",
+      "downloadedAt": "2026-12-14",
+      "bytes": 485088,
+      "usage": "島嶼沙地：漫反射貼圖"
+    },
+    {
+      "id": "tex-sand-normal",
+      "kind": "texture",
+      "path": "public/assets/textures/sand-normal-1k.jpg",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg",
+      "downloadedAt": "2026-12-14",
+      "bytes": 877821,
+      "usage": "島嶼沙地：法線貼圖"
+    },
+    {
+      "id": "tex-sand-roughness",
+      "kind": "texture",
+      "path": "public/assets/textures/sand-roughness-1k.jpg",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg",
+      "downloadedAt": "2026-12-14",
+      "bytes": 189667,
+      "usage": "島嶼沙地：粗糙度貼圖"
+    }
+  ]
+}

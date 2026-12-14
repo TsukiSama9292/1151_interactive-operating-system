@@ -1,6 +1,7 @@
 // Playwright E2E：20 格版情境，硬斷言（不吞錯）、失敗非零退出
 import { expect, test, type Page } from "@playwright/test";
 import configData from "../src/data/config.json" with { type: "json" };
+import { CAMERA_DEFAULTS } from "../src/lib/board-space";
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -16,6 +17,13 @@ async function freshGame(page: Page, url = "/") {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+}
+
+async function freezeClock(page: Page) {
+  // 建立鏡頭只有 2 秒，假時鐘要先安裝並立即暫停，載入與截圖才不會吃掉開場。
+  const frozen = new Date("2026-01-01T00:00:00Z");
+  await page.clock.install({ time: frozen });
+  await page.clock.pauseAt(frozen);
 }
 
 // 結算目前面板：答題先看結果再按「繼續」、抽卡按知道了；遊戲結束面板直接返回。
@@ -563,17 +571,20 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 1024, height: 76
 test("建立鏡頭：載入後播放，可點「跳過開場」立即定位", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
+  // 凍結頁面時鐘：開場只有 2 秒，慢載入或截圖時間不該讓斷言錯過它。
+  await freezeClock(page);
   await freshGame(page);
-  const canvas = page.locator("[data-testid=board-3d] canvas");
-  await expect(canvas).toBeVisible();
-  const opening = await canvas.screenshot();
-
   const skip = page.getByRole("button", { name: "跳過開場" });
   await expect(skip).toBeVisible();
-  // 建立鏡頭只有 2 秒，直接派送 click 避免 Playwright 的穩定度等待跨過收尾時刻。
+  const canvas = page.locator("[data-testid=board-3d] canvas");
+  await expect(canvas).toBeVisible();
+  // 先推進 120ms，讓畫布畫出開場中的畫面再截圖。
+  await page.clock.runFor(120);
+  const opening = await canvas.screenshot();
   await skip.dispatchEvent("click");
   await expect(skip).toHaveCount(0);
   // 跳過後鏡頭真的換了位置：同一張畫布的畫面必須不同。
+  await page.clock.runFor(120);
   expect((await canvas.screenshot()).equals(opening)).toBe(false);
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   expect(errors).toEqual([]);
@@ -582,10 +593,12 @@ test("建立鏡頭：載入後播放，可點「跳過開場」立即定位", as
 test("建立鏡頭：2 秒後自動交還操作，不需點跳過", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
+  await freezeClock(page);
   await freshGame(page);
   const skip = page.getByRole("button", { name: "跳過開場" });
   await expect(skip).toBeVisible();
-  await expect(skip).toHaveCount(0, { timeout: 8000 });
+  await page.clock.runFor(CAMERA_DEFAULTS.introDurationMs + 120);
+  await expect(skip).toHaveCount(0);
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   expect(errors).toEqual([]);
 });
@@ -601,9 +614,44 @@ test("減少動態：不播建立鏡頭、不顯示跳過，直接定位", async
   expect(errors).toEqual([]);
 });
 
+async function waitForAssets(page: Page, status: "ready" | "fallback") {
+  // 素材在背景載入；遊戲從第一幀就可玩，測試等管線回報最終狀態。
+  await expect(page.locator("[data-testid=board-3d]")).toHaveAttribute("data-assets", status, {
+    timeout: 30_000,
+  });
+}
+
+test("3D 素材：全部載入後 data-assets=ready，進度提示消失", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshGame(page);
+  await waitForAssets(page, "ready");
+  await expect(page.locator(".board-assets")).toHaveCount(0);
+  await expect(page.locator("[data-testid=board-3d] canvas")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("3D 素材載入失敗：保留替代模型、顯示提示，仍可擲骰答題", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.route("**/assets/models/**", (route) => route.abort());
+  await freshGame(page);
+  await waitForAssets(page, "fallback");
+  await expect(page.getByText("部分 3D 素材未載入，已使用替代模型。")).toBeVisible();
+
+  await playQuizTile(page);
+  await resolveModal(page);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+
+  // 模型請求被攔截，瀏覽器一定會留下網路錯誤；只要求沒有其他未處理的例外。
+  expect(errors.filter((message) => !message.includes("net::ERR_FAILED"))).toEqual([]);
+});
+
 test("離線操作：套件已本機安裝，斷網仍能完成一回合", async ({ page, context }) => {
   const errors = watchErrors(page);
   await freshGame(page);
+  // 先讓 3D 素材載完，才能證明斷網後遊戲本身不需再連網。
+  await waitForAssets(page, "ready");
   await context.setOffline(true);
 
   await playQuizTile(page);

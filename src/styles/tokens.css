@@ -26,6 +26,13 @@
   --c-paper: #f7f2e7;
   --c-sky: #eaf3f7;
   --c-water: #d9edf4;
+  --c-ocean: #a9d6e2;
+  /* 3D 島嶼的自然材質色；沙地貼圖載入前先以這些顏色打底。 */
+  --c-sand: #e8d8b4;
+  --c-grass: #79a85b;
+  --c-stone: #b6ae9e;
+  --c-bark: #7a5a3a;
+  --c-mountain: #7c8a95;
 
   /* 玩家代表物四色：現實罕見色，數位與列印素材共用；編號用 ink 確保對比。 */
   --piece-1: #ff2d95;

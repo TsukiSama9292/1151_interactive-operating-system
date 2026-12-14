@@ -78,7 +78,7 @@
 - [x] 工單 12–17 建立並校正舊工單狀態
 - [ ] 開發者確認流程
 - [x] 12 全幅舞台與電影式相機
-- [ ] 13 素材管線與島嶼地標
+- [x] 13 素材管線與島嶼地標
 - [ ] 14 棋盤、代表物、骰子 PBR 材質
 - [ ] 15 燈光、HDRI 與後製
 - [ ] 16 環境動態與動作質感
@@ -90,15 +90,15 @@
 - [x] 12 實作：全幅舞台、HUD 浮層、建立鏡頭、OrbitControls 邊界
 - [x] 12 閘門綠燈＋1600×1000／1024×768 截圖
 - [x] 12 code-review（Standards＋Spec 雙代理）＋修復（浮層玻璃 token、移除固定高度裁切、回合數字維持 24px、建立鏡頭只播一次、跳過鈕時長共用常數、轉場共用 flyTo／lerpCamera、2D 棋盤不再被行動列遮住、浮層互相重疊斷言、回焦純函式測試、舞台容器測試）
-- [ ] 12 commit＋auto-push
+- [x] 12 commit＋auto-push
 
 ### 工單 13 — 素材管線與島嶼地標
 
-- [ ] 13 manifest 與授權清單先落地（素材契約測試）
-- [ ] 13 實作：public/assets、GLTFLoader、三座地標、周邊裝飾、fallback
-- [ ] 13 閘門綠燈＋素材大小與 Docker 驗證
-- [ ] 13 code-review＋修復
-- [ ] 13 commit＋auto-push
+- [x] 13 manifest 與授權清單先落地（素材契約測試）
+- [x] 13 實作：public/assets、GLTFLoader、三座地標、周邊裝飾、fallback
+- [x] 13 閘門綠燈＋素材大小與 Docker 驗證
+- [x] 13 code-review（Standards＋Spec 手動雙檢；subagent 免費額度用罄）＋修復（GLTF 投影、標籤面向相機與綠能標籤位移、碼頭與小船比例、散佈半徑淨空格位、開場改從載入完成起算與 E2E 假時鐘、沙地貼圖與圖書館模型校正、E2E 離線等待素材）
+- [x] 13 commit＋auto-push
 
 ### 工單 14 — 棋盤、代表物、骰子 PBR 材質
 
