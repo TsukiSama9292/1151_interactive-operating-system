@@ -74,7 +74,7 @@ describe("鳥群遠景環繞", () => {
   test("繞島圓形軌道半徑固定、高度在遠景帶內，三組半徑互不相同", () => {
     const radii = [0, 1, 2].map((flock) => {
       const p = birdOrbit(4000, flock, 2);
-      expect(p.position[1]).toBeGreaterThan(4);
+      expect(p.position[1]).toBeGreaterThan(1.2);
       expect(p.position[1]).toBeLessThan(18);
       return Math.hypot(p.position[0], p.position[2]);
     });

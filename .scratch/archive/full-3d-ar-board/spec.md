@@ -499,7 +499,7 @@ Google Chrome 158、Linux。WebGL2 可用。
 - 效能數字以開發模式 overlay 或 `scripts/` 輸出記錄，寫回
   `docs/development/`；CI 不比對 frame time（機器與 GPU 不同）。
 - 實測結果：triangles 三級達標、VRAM 概估達標；draw calls 三級超標
-  （386／199／111，含後製整幀計數）、60fps 未在實機驗證、DPR 上限與粒子數
+  （348／180／92，含後製整幀計數）、60fps 未在實機驗證、DPR 上限與粒子數
   未依級距調整——修訂認定與後續優化見工單 17 施工補充與
   `docs/development/performance.md`。
 

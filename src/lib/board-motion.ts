@@ -73,7 +73,7 @@ export function birdOrbit(tMs: number, flock: number, bird: number): BirdPose {
   const angle = direction * ((2 * Math.PI * tMs) / FLOCK_PERIODS_MS[lane]) + lane * 2.1 + bird * 0.35;
   const position: [number, number, number] = [
     radius * Math.sin(angle),
-    5 + lane * 1.2 + 0.4 * Math.sin(tMs * 0.0007 + bird),
+    2.2 + lane * 0.4 + 0.35 * Math.sin(tMs * 0.0007 + bird),
     radius * Math.cos(angle),
   ];
   const vx = radius * Math.cos(angle) * direction;

@@ -11,6 +11,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
 import { isWebGLAvailable } from "./ar-scene";
 import {
@@ -977,14 +978,7 @@ export function createBoardScene(
     tileMeshes.push(mesh);
 
     const top = tile.position[1] + TILE_HEIGHT / 2;
-    if (tileLabelMaterial) {
-      const label = new THREE.Mesh(labelGeometryFor(tile.index), tileLabelMaterial);
-      label.rotation.x = -Math.PI / 2;
-      label.scale.set(tile.size[0] * 0.94, tile.size[1] * 0.94, 1);
-      label.position.set(tile.position[0], top + 0.005, tile.position[2]);
-      label.renderOrder = 1;
-      scene.add(label);
-    }
+    // 格位標籤在建磚迴圈外一次合併（見下方 merged labels），此處不逐格建 mesh。
 
     const ring = new THREE.Mesh(
       track(new THREE.TorusGeometry(tile.size[0] * 0.4, 0.055, 8, 32)),
@@ -1001,6 +995,28 @@ export function createBoardScene(
     rings.set(tile.index, ring);
   }
   space.tiles.forEach(addTile);
+
+  // 20 格標籤合併為單一 mesh（共用 atlas 材質；省 19 次 draw call）：逐格幾何套用世界矩陣後合併。
+  if (tileLabelMaterial) {
+    const flatQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    const labelGeometries = space.tiles.map((tile) => {
+      const geometry = labelGeometryFor(tile.index);
+      const top = tile.position[1] + TILE_HEIGHT / 2;
+      const matrix = new THREE.Matrix4().compose(
+        new THREE.Vector3(tile.position[0], top + 0.005, tile.position[2]),
+        flatQuat,
+        new THREE.Vector3(tile.size[0] * 0.94, tile.size[1] * 0.94, 1)
+      );
+      geometry.applyMatrix4(matrix);
+      return geometry;
+    });
+    const mergedLabels = new THREE.Mesh(
+      track(mergeGeometries(labelGeometries) ?? labelGeometries[0]),
+      tileLabelMaterial
+    );
+    mergedLabels.renderOrder = 1;
+    scene.add(mergedLabels);
+  }
 
   // 中央島地標：先用輕量幾何打底；GLTF 載入成功後整組替換，失敗則保留替代物。
   const landmarkFallbacks = new Map<string, THREE.Group>();
@@ -1348,9 +1364,9 @@ export function createBoardScene(
 
   // 遠景鳥群：單一 InstancedMesh（3 群 × 5 隻），逐幀依 birdOrbit 重組矩陣，剪影不受霧光影響太多。
   const BIRD_COUNT = 15;
-  const birdGeometry = track(new THREE.ConeGeometry(0.2, 1.35, 4));
+  const birdGeometry = track(new THREE.ConeGeometry(0.3, 2.0, 4));
   birdGeometry.rotateX(Math.PI / 2);
-  birdGeometry.scale(1, 0.35, 1);
+  birdGeometry.scale(1, 0.5, 1);
   const birdMesh = track(new THREE.InstancedMesh(
     birdGeometry,
     track(new THREE.MeshBasicMaterial({ color: readCssColor("--c-accent-strong", 0x1f3a5f) })),
@@ -1434,27 +1450,33 @@ export function createBoardScene(
   // PMREM 轉換延到瀏覽器閒置：它在主執行緒同步執行，軟體渲染下可能阻塞數秒，
   // 若在走格動畫期間執行會吞掉操作；延遲期間場景由燈光配置完整可玩。
   let envRenderTarget: THREE.WebGLRenderTarget | null = null;
-  function loadEnvironment() {
-    if (skipEnvironment) {
-      settleAsset();
-      return;
-    }
+  let envLoadStarted = false;
+  let envSettled = false;
+  function settleEnvironment() {
+    if (envSettled) return;
+    envSettled = true;
+    settleAsset();
+  }
+  function startEnvironmentLoad() {
+    if (envLoadStarted) return;
+    envLoadStarted = true;
     new HDRLoader(manager).loadAsync(assetUrl(ENV_ASSET_ID)).then((texture) => {
       const convert = () => {
         const pmrem = new THREE.PMREMGenerator(renderer);
         if (disposed) {
           texture.dispose();
           pmrem.dispose();
-          settleAsset();
+          settleEnvironment();
           return;
         }
         const converted = pmrem.fromEquirectangular(texture);
+        if (envRenderTarget) envRenderTarget.dispose();
         envRenderTarget = converted;
         scene.environment = converted.texture;
         applyEnvIntensity();
         texture.dispose();
         pmrem.dispose();
-        settleAsset();
+        settleEnvironment();
       };
       if (typeof window.requestIdleCallback === "function") {
         window.requestIdleCallback(convert, { timeout: 2500 });
@@ -1463,8 +1485,16 @@ export function createBoardScene(
       }
     }).catch((error) => {
       failAsset(ENV_ASSET_ID, error);
-      settleAsset();
+      settleEnvironment();
     });
+  }
+  function loadEnvironment() {
+    // 軟體渲染自動降級時先略過（settleEnvironment 計數一次）；日後切到高/中畫質再補載。
+    if (skipEnvironment) {
+      settleEnvironment();
+      return;
+    }
+    startEnvironmentLoad();
   }
 
   applyEnvIntensity();
@@ -2058,6 +2088,8 @@ export function createBoardScene(
     setQuality(nextQuality?: QualityTier) {
       // undefined＝回到自動選級（依目前裝置能力與視窗重新解析）。
       const tier = nextQuality ?? autoTier(viewWidth, viewHeight);
+      // 自動降級略過 HDRI 後，切到高/中畫質時補載環境光（計數只結算一次）。
+      if (nextQuality !== undefined && tier !== "low") startEnvironmentLoad();
       const nextPlan = postFxForQuality(tier);
       if (nextPlan === plan) return;
       const shadowsChanged = nextPlan.shadows !== plan.shadows;
