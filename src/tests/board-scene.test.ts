@@ -21,6 +21,14 @@ test("同一格多位玩家時，代表物以互不重疊的格內偏移排列",
       expect(Math.abs(x)).toBeLessThan(0.31);
       expect(Math.abs(z)).toBeLessThan(0.31);
     }
+    // 代表物方塊邊長 0.42：中心距至少 0.4 才不會互相蓋住編號。
+    for (let i = 0; i < offsets.length; i++) {
+      for (let j = i + 1; j < offsets.length; j++) {
+        const dx = offsets[i][0] - offsets[j][0];
+        const dz = offsets[i][1] - offsets[j][1];
+        expect(Math.hypot(dx, dz)).toBeGreaterThanOrEqual(0.4);
+      }
+    }
   }
 });
 
