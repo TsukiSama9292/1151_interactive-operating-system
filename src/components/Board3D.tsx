@@ -53,6 +53,10 @@ export default function Board3D({
   const playIntroRef = useRef(playIntro);
   const onIntroEndRef = useRef(onIntroEnd);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  // ?perf=1 顯示效能統計 overlay（開發／預算量測用，一般玩家不顯示）。
+  const [perfOn] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("perf") === "1");
+  const [perfText, setPerfText] = useState("");
   const [assets, setAssets] = useState<AssetLoadState>({ status: "loading", loaded: 0, total: 0, failed: [] });
   const [introPlaying, setIntroPlaying] = useState(() => playIntro && !prefersReducedMotion());
 
@@ -177,7 +181,20 @@ export default function Board3D({
   }, [followIndex]);
 
   useEffect(() => {
-    if (quality) sceneRef.current?.setQuality(quality);
+    if (!perfOn) return;
+    const timer = setInterval(() => {
+      const stats = sceneRef.current?.perfStats();
+      if (stats) setPerfText(`${stats.calls} calls · ${stats.triangles} tris · ${stats.fps} fps`);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [perfOn]);
+
+  // 品質級變更才套用（含切回自動 undefined）；初次掛載已由建立場景時套用，不重複重建。
+  const appliedQualityRef = useRef(quality);
+  useEffect(() => {
+    if (quality === appliedQualityRef.current) return;
+    appliedQualityRef.current = quality;
+    sceneRef.current?.setQuality(quality);
   }, [quality]);
 
   return (
@@ -207,6 +224,9 @@ export default function Board3D({
       )}
       {status === "ready" && assets.status === "fallback" && (
         <p className="board-assets is-warning" role="status">部分 3D 素材未載入，已使用替代模型。</p>
+      )}
+      {perfOn && perfText && (
+        <p className="perf-overlay" role="status">{perfText}</p>
       )}
       {status === "ready" && introPlaying && (
         <button className="btn ghost stage-skip" type="button" onClick={skipIntro}>

@@ -9,7 +9,7 @@
     "dev:restart": "node scripts/dev.mjs --restart",
     "dev:stop": "node scripts/dev.mjs --stop",
     "build": "next build",
-    "start": "next start -p 3100",
+    "start": "node scripts/start.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

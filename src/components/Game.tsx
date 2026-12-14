@@ -17,6 +17,7 @@ import { config, board, questions, cards, vision } from "../lib/data";
 import { formatDetectionSummary } from "../lib/ui";
 import { popSnapshot, pushSnapshot, sealSnapshots, undoStatus } from "../lib/undo";
 import * as storage from "../lib/storage";
+import { parseQualityTier, type QualityPreference } from "../lib/board-quality";
 import type { DetectedTile, GameContext, GameState } from "../lib/types";
 import Board3D from "./Board3D";
 import BoardView from "./Board";
@@ -58,6 +59,8 @@ export default function Game() {
   const [animation, setAnimation] = useState<"dice" | "walk" | null>(null);
   // 場景動作落定訊號：跳過／手動選格時遞增，Board3D 收到後讓骰子與代表物直接到位。
   const [motionSnapSeq, setMotionSnapSeq] = useState(0);
+  // 畫質偏好（自動／高／中／低）與遊戲存檔分離存放；auto 交由場景依裝置能力選級。
+  const [qualityPreference, setQualityPreference] = useState(() => storage.loadQualityPreference());
   const [walkView, setWalkView] = useState<{ tile: number; lit: number[] } | null>(null);
   const [logOpen, setLogOpen] = useState(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
@@ -630,6 +633,24 @@ export default function Game() {
               ))}
             </select>
           </label>
+          <label className="quality-count">
+            畫質
+            <select
+              aria-label="畫質"
+              value={qualityPreference}
+              onChange={(event) => {
+                const preference: QualityPreference =
+                  event.target.value === "auto" ? "auto" : parseQualityTier(event.target.value) ?? "auto";
+                setQualityPreference(preference);
+                storage.saveQualityPreference(preference);
+              }}
+            >
+              <option value="auto">自動</option>
+              <option value="high">高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </label>
           <button className="btn ghost" type="button" onClick={startNewGame}>新遊戲</button>
           <button className="btn ghost" type="button" onClick={clearSave}>清除存檔</button>
         </div>
@@ -659,6 +680,7 @@ export default function Game() {
                   litTiles={walkView?.lit ?? undefined}
                   dice={{ value: state.dice, rolling: animation === "dice" }}
                   snapSignal={motionSnapSeq}
+                  quality={qualityPreference === "auto" ? undefined : qualityPreference}
                   followIndex={animation === "dice" ? current.position : walkView?.tile ?? null}
                   focusRequest={focusRequest}
                   enabled={state.phase === PHASE.MOVING}

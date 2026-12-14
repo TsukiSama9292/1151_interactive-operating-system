@@ -381,6 +381,21 @@ a.btn {
   font-variant-numeric: tabular-nums;
   backdrop-filter: blur(var(--blur-glass));
 }
+.perf-overlay {
+  position: absolute;
+  left: var(--sp-4);
+  bottom: var(--overlay-bottom);
+  z-index: 4;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--c-text);
+  background: var(--c-glass);
+  border: 1px solid var(--c-glass-border);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(var(--blur-glass));
+}
 .board-assets.is-warning {
   color: var(--c-danger);
   border-color: color-mix(in srgb, var(--c-danger) 45%, transparent);
@@ -744,8 +759,8 @@ a.btn {
 }
 
 /* 工單 03：人數選擇、暫停列、卡牌插圖 */
-.player-count { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
-.player-count select {
+.player-count, .quality-count { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.player-count select, .quality-count select {
   font: inherit; min-height: 44px; padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface);
 }

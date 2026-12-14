@@ -5,6 +5,7 @@
 抽機會／命運卡，以 GPU 結算勝負；全場固定 30 GPU 的銀行制，每人初始 3 GPU，任一人破產立即結束。
 棋盤旁的小地圖可快速檢視全盤，WebGL 不可用時自動切換完整 2D 棋盤；開啟相機後以全幅 AR 視圖
 把同一套 3D 內容疊在實體棋盤上。對象為高中、大學與非資工社會人士，呼應 SDG 4、10、12。
+畫面品質可自動依裝置選級或手動切換高／中／低（見 [效能與畫質](docs/development/performance.md)）。
 
 ## 技術 stack
 
@@ -35,8 +36,8 @@ pnpm run dev                 # http://localhost:3100
 pnpm run dev:restart         # 停止既有 dev server 後重新啟動
 pnpm run dev:stop            # 只停止 dev server
 pnpm run build && pnpm start # http://localhost:3100
-pnpm run test                # Vitest（206 項）
-pnpm run e2e                 # Playwright（19 情境；首次先 pnpm exec playwright install chromium）
+pnpm run test                # Vitest（253 項）
+pnpm run e2e                 # Playwright（27 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
@@ -88,7 +89,7 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（206 項 Vitest）、`pnpm run e2e`（19 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（253 項 Vitest）、`pnpm run e2e`（27 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、撤回、小地圖檢視、2D 降級、
 假 CV 全流程與落點不一致手動覆蓋、相機 AR 開關與權限失敗指引、列印素材頁、
 暫停與入監、2 人與 4 人破產結算（含勝者與錯題四欄斷言）與離線操作；

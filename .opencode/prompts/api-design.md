@@ -27,6 +27,8 @@
 
 - 主存檔 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
 - 撤回快照 key：`monopoly-ai-undo-v2`；內容為最多 12 筆的狀態快照陣列。
+- 畫質偏好 key：`monopoly-ai-quality-v1`（與遊戲存檔分離）；結構 `{ mode: "auto" | "high" | "medium" | "low" }`，
+  格式不合法時回 `auto`；清除存檔不重置此偏好。
 - 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；

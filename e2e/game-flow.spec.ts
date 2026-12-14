@@ -512,6 +512,19 @@ test("完整局（4 人）：經人數選擇開局、答題推進到破產，勝
   expect(errors).toEqual([]);
 });
 
+test("畫質偏好：選擇後重載保留，壞值回到自動", async ({ page }) => {
+  const errors = watchErrors(page);
+  await freshGame(page);
+  await page.getByLabel("畫質").selectOption("low");
+  await expect(page.getByLabel("畫質")).toHaveValue("low");
+  await page.reload();
+  await expect(page.getByLabel("畫質")).toHaveValue("low");
+  await page.evaluate(() => localStorage.setItem("monopoly-ai-quality-v1", "壞掉的存檔內容"));
+  await page.reload();
+  await expect(page.getByLabel("畫質")).toHaveValue("auto");
+  expect(errors).toEqual([]);
+});
+
 // ---------- 工單 12：全幅舞台、浮層與建立鏡頭 ----------
 
 interface ElementBox {

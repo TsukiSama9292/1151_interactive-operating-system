@@ -1,7 +1,12 @@
 // localStorage 存檔：主存檔與撤回快照各自版本化；schema 不符直接丟棄，不修半損狀態。
 // 人數邊界與格位邊界由 config/board 派生（呼叫端傳入），不在此硬編。
+import {
+  parseQualityPreference, serializeQualityPreference, type QualityPreference,
+} from "./board-quality";
+
 const KEY = "monopoly-ai-save-v2";
 const UNDO_KEY = "monopoly-ai-undo-v2";
+const QUALITY_KEY = "monopoly-ai-quality-v1";
 
 const PHASES = new Set(["WAIT_ROLL", "MOVING", "TRIGGER_TILE", "QUIZ", "CARD", "GAME_OVER"]);
 
@@ -26,6 +31,23 @@ export function saveUndo(stack: any[]) {
 
 export function clearUndo() {
   localStorage.removeItem(UNDO_KEY);
+}
+
+// 畫質偏好與遊戲存檔分離（清除存檔不重置畫質）；讀不到或格式不符回 auto。
+export function loadQualityPreference(): QualityPreference {
+  try {
+    return parseQualityPreference(localStorage.getItem(QUALITY_KEY));
+  } catch {
+    return "auto";
+  }
+}
+
+export function saveQualityPreference(preference: QualityPreference) {
+  try {
+    localStorage.setItem(QUALITY_KEY, serializeQualityPreference(preference));
+  } catch (e) {
+    console.warn("畫質設定儲存失敗", e);
+  }
 }
 
 export function loadUndo(config?: any, boardSize?: number) {

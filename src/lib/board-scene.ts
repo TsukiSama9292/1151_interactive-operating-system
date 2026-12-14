@@ -14,8 +14,9 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
 import { isWebGLAvailable } from "./ar-scene";
 import {
-  defaultQualityForRenderer, envIntensityForQuality, isSoftwareRenderer, postFxForQuality,
-  type PostFxPlan, type QualityTier,
+  adaptiveResolutionStep, createAdaptiveResolution, envIntensityForQuality, isSoftwareRenderer,
+  postFxForQuality, resolveQualityTier,
+  type AdaptiveResolutionState, type PostFxPlan, type QualityTier,
 } from "./board-quality";
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
@@ -238,9 +239,11 @@ export interface BoardScene {
   setReducedMotion(value: boolean): void;
   /** 依品質級調整所有 PBR 材質的環境反射強度；不影響格位文字與 HUD 對比。 */
   setEnvIntensity(value: number): void;
-  /** 切換品質級：重建後製鏈與陰影設定並釋放舊資源；同級呼叫直接略過。 */
-  setQuality(quality: QualityTier): void;
+  /** 切換品質級：重建後製鏈與陰影設定並釋放舊資源；同級呼叫直接略過。undefined＝自動選級。 */
+  setQuality(quality?: QualityTier): void;
   pickTile(clientX: number, clientY: number): number | null;
+  /** 上一幀的繪製統計（calls／triangles）與平滑 FPS，供 ?perf=1 開發 overlay 與預算量測。 */
+  perfStats(): { calls: number; triangles: number; fps: number };
   render(): void;
   dispose(): void;
 }
@@ -603,12 +606,19 @@ export function createBoardScene(
   } catch {
     return null;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const pixelRatioCap = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pixelRatioCap);
+  // 自適應解析度：持續掉幀才階梯下修 DPR，回升有冷卻與遲滯（見 board-quality）。
+  let adaptiveState: AdaptiveResolutionState = createAdaptiveResolution(pixelRatioCap);
+  let lastFrameNow: number | null = null;
+  let fpsEma = 0;
   renderer.setSize(width, height, false);
   // 色調映射與輸出色彩空間統一由工單 15 的後製鏈（OutputPass）負責；low 直出時 renderer 本身套用同一設定。
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // 效能統計採整幀累計（含後製 pass）：關閉自動重置，改在 render() 起始手動 reset。
+  renderer.info.autoReset = false;
   // 未指定品質級且偵測到軟體渲染器（無 GPU）時退到 low；明確指定仍強制該級。
   const rendererInfo = (() => {
     try {
@@ -619,7 +629,16 @@ export function createBoardScene(
       return null;
     }
   })();
-  const resolvedTier: QualityTier = quality ?? defaultQualityForRenderer(rendererInfo);
+  const autoTier = (viewportWidth: number, viewportHeight: number): QualityTier => resolveQualityTier({
+    webgl2: renderer.capabilities.isWebGL2,
+    maxTextureSize: renderer.capabilities.maxTextureSize,
+    deviceMemoryGb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null,
+    hardwareConcurrency: navigator.hardwareConcurrency ?? null,
+    viewportWidth,
+    viewportHeight,
+    rendererInfo,
+  });
+  const resolvedTier: QualityTier = quality ?? autoTier(width, height);
   // 軟體渲染且未明確指定品質時跳過 HDRI：IBL 的逐像素環境採樣在軟體光柵下
   // 會把幀時間拉到秒級（實測約 1fps），改由燈光配置支撐畫面；明確指定品質不受影響。
   const skipEnvironment = quality === undefined && isSoftwareRenderer(rendererInfo);
@@ -1904,7 +1923,23 @@ export function createBoardScene(
   updateBirds(0);
 
   function render() {
+    renderer.info.reset();
     const now = performance.now();
+    if (lastFrameNow !== null) {
+      const dt = now - lastFrameNow;
+      if (dt > 0) {
+        // dt 夾限 250ms：切分頁回來的單幀長空檔只算一個低幀樣本，不會瞬間誤降。
+        const fps = 1000 / Math.min(dt, 250);
+        fpsEma = fpsEma === 0 ? fps : fpsEma * 0.9 + fps * 0.1;
+        const next = adaptiveResolutionStep(adaptiveState, fps, now);
+        if (next.pixelRatio !== adaptiveState.pixelRatio) {
+          renderer.setPixelRatio(next.pixelRatio);
+          composer?.setPixelRatio(next.pixelRatio);
+        }
+        adaptiveState = next;
+      }
+    }
+    lastFrameNow = now;
     for (const label of landmarkLabels) label.quaternion.copy(camera.quaternion);
     applyEnvironmentMotion(now);
     if (diceAnim) {
@@ -2019,12 +2054,14 @@ export function createBoardScene(
       envIntensity = Number.isFinite(value) ? THREE.MathUtils.clamp(value, 0, 2) : 1;
       applyEnvIntensity();
     },
-    setQuality(nextQuality: QualityTier) {
-      const nextPlan = postFxForQuality(nextQuality);
+    setQuality(nextQuality?: QualityTier) {
+      // undefined＝回到自動選級（依目前裝置能力與視窗重新解析）。
+      const tier = nextQuality ?? autoTier(viewWidth, viewHeight);
+      const nextPlan = postFxForQuality(tier);
       if (nextPlan === plan) return;
       const shadowsChanged = nextPlan.shadows !== plan.shadows;
       plan = nextPlan;
-      envIntensity = envIntensityForQuality(nextQuality);
+      envIntensity = envIntensityForQuality(tier);
       applyEnvIntensity();
       renderer.shadowMap.enabled = nextPlan.shadows;
       sun.castShadow = nextPlan.shadows;
@@ -2046,6 +2083,13 @@ export function createBoardScene(
       buildComposer(nextPlan);
     },
     pickTile,
+    perfStats() {
+      return {
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        fps: Math.round(fpsEma),
+      };
+    },
     render,
     dispose() {
       disposed = true;
