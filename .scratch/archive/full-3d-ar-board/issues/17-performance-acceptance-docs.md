@@ -20,10 +20,10 @@
 
 ## 施工補充（實測與偏離）
 
-- 預算實測（整幀累計，含後製 pass；1600×1000 與 1024×768 相同）：high 348 calls／253,245 tris、medium 180／126,628、low 92／64,596（標籤合併後）。triangles 三級均在預算內；calls 高於預算（high 的 SSAO 預 pass＋Bloom 鏈＋陰影 pass 多倍重繪場景；low 的 92 來自完整場景保真）。VRAM 以組成概估 <300MB，三級均在預算內。完整方法、分拆與可回收合併空間見 `docs/development/performance.md`。
-- calls 預算修訂認定：calls 三級超標（原 120／80／50），60fps 已於 RTX 3050 以 ANGLE/Vulkan 實測三級雙解析度皆 60fps——本工單驗收改以「數據完整記錄＋triangles／VRAM／fps 達標＋calls 差異明列」為準，磚依型別合併列後續優化，calls 不宣稱達標。
+- 預算實測（整幀累計，含後製 pass；1600×1000 與 1024×768 相同）：high 292 calls／253,245 tris、medium 152／126,628、low 78／64,596（標籤＋磚依型別合併後）。triangles 三級均在預算內；calls 高於預算（high 的 SSAO 預 pass＋Bloom 鏈＋陰影 pass 多倍重繪場景；low 的 78 來自完整場景保真）。VRAM 以組成概估 <300MB，三級均在預算內。完整方法、分拆與可回收合併空間見 `docs/development/performance.md`。
+- calls 預算修訂認定：calls 三級超標（原 120／80／50），60fps 已於 RTX 3050 以 ANGLE/Vulkan 實測三級雙解析度皆 60fps——本工單驗收改以「數據完整記錄＋triangles／VRAM／fps 達標＋calls 差異明列」為準，磚依型別合併已完成（20→6），代表物等其餘物件合併列後續優化，calls 仍不宣稱達標。
 - 未建 `visual.json`：視覺常數改由 `src/lib/board-quality.ts` 常數與純函式集中（可單測、單一入口），不另建第二份 JSON 同步面；DPR 上限改由自適應階梯（1–2）取代固定級距上限，粒子數三級固定（塵埃 150＋螢火 45），理由為畫面一致性優先。
-- 60fps 已實測：Chromium 預設 headless 走 SwiftShader（軟體光柵 high 約 0–3fps，不代表實機）；加上 `--use-angle=vulkan --enable-features=Vulkan` 並移除 `--disable-gpu` 後改走 RTX 3050 Vulkan，三級在 1600×1000 與 1024×768 皆 60fps。calls／triangles 為 API 層計數、兩環境一致（348／180／92）。自適應 DPR 已接上，弱裝置可自動降解析度保流暢。
+- 60fps 已實測：Chromium 預設 headless 走 SwiftShader（軟體光柵 high 約 0–3fps，不代表實機）；加上 `--use-angle=vulkan --enable-features=Vulkan` 並移除 `--disable-gpu` 後改走 RTX 3050 Vulkan，三級在 1600×1000 與 1024×768 皆 60fps。calls／triangles 為 API 層計數、兩環境一致（292／152／78）。自適應 DPR 已接上，弱裝置可自動降解析度保流暢。
 - 軟體渲染自動降級略過 HDRI：自動→手動切高／中畫質時補載環境光（setQuality 觸發，計數只結算一次）。
 - 截圖：high 既有 `main-{1600x1000,1024x768}.png` 已重產（含工單 16 動態），low 新增 `main-low-{1600x1000,1024x768}.png`。
 - 啟動：`pnpm start` 改走 `scripts/start.mjs`（standalone 入口，先複製 static／public），無警告且 `/`、素材、靜態 chunk 均 200；Dockerfile 原即正確入口。
