@@ -7,8 +7,9 @@ import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
 import { diceFaceEuler } from "./board-animation";
 import {
-  cameraBounds, clampCamera, createBoardSpace, followCamera, homeCamera, tileColorToken,
-  type BoardSpace, type CameraSpec, type TileSpace,
+  CAMERA_DEFAULTS, CAMERA_LIMITS, cameraBounds, clampCamera, createBoardSpace, followCamera,
+  homeCamera, introKeyframes, introProgress, lerpCamera, sampleCameraTrack, tileColorToken,
+  type BoardSpace, type CameraKeyframe, type CameraSpec, type TileSpace,
 } from "./board-space";
 import type { GameContext, GameState, TileType } from "./types";
 
@@ -43,6 +44,8 @@ interface BoardSceneOptions {
   width?: number;
   height?: number;
   reducedMotion?: boolean;
+  /** 只有第一次載入舞台時播放建立鏡頭；切到相機 AR 再回來不重播。 */
+  intro?: boolean;
 }
 
 export interface BoardSceneUpdate {
@@ -60,7 +63,9 @@ export interface BoardScene {
   setDice(value: number, rolling: boolean): void;
   resize(width: number, height: number): void;
   focusTile(index: number): void;
+  followTile(index: number): void;
   restoreView(): void;
+  skipIntro(): void;
   setReducedMotion(value: boolean): void;
   pickTile(clientX: number, clientY: number): number | null;
   render(): void;
@@ -127,7 +132,7 @@ function pipTexture(value: number) {
 export function createBoardScene(
   canvas: HTMLCanvasElement | null,
   board: GameContext["board"],
-  { width = 800, height = 600, reducedMotion = false }: BoardSceneOptions = {}
+  { width = 800, height = 600, reducedMotion = false, intro: playIntro = true }: BoardSceneOptions = {}
 ): BoardScene | null {
   if (!canvas || !isWebGLAvailable()) return null;
   let renderer: THREE.WebGLRenderer;
@@ -143,9 +148,9 @@ export function createBoardScene(
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(readCssColor("--c-sky", 0xeaf3f7));
-  scene.fog = new THREE.Fog(readCssColor("--c-sky", 0xeaf3f7), 16, 30);
+  scene.fog = new THREE.Fog(readCssColor("--c-sky", 0xeaf3f7), 34, 78);
 
-  const camera = new THREE.PerspectiveCamera(46, width / Math.max(1, height), 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(CAMERA_LIMITS.fovDeg, width / Math.max(1, height), 0.1, 160);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
@@ -178,7 +183,7 @@ export function createBoardScene(
 
   // 島嶼底座與水面：讓棋盤看起來是浮在淺色天空中的立體島。
   const base = new THREE.Mesh(
-    track(new THREE.BoxGeometry(space.extent * 2 + 1.4, 0.34, space.extent * 2 + 1.4)),
+    track(new THREE.BoxGeometry(space.extent * 2 + 0.8, 0.34, space.extent * 2 + 0.8)),
     track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-paper", 0xf7f2e7), roughness: 0.9 }))
   );
   base.position.y = -0.12;
@@ -186,7 +191,7 @@ export function createBoardScene(
   scene.add(base);
 
   const water = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(space.extent * 2.2, space.extent * 2.2, 0.12, 48)),
+    track(new THREE.CylinderGeometry(space.extent * 2.4, space.extent * 2.4, 0.12, 48)),
     track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-water", 0xd9edf4), roughness: 0.6 }))
   );
   water.position.y = -0.3;
@@ -372,6 +377,9 @@ export function createBoardScene(
   let reduced = reducedMotion;
   let goal: { from: CameraSpec; to: CameraSpec; started: number; duration: number } | null = null;
   let savedView: CameraSpec | null = null;
+  const home = homeCamera(space);
+  const introFrames: CameraKeyframe[] = introKeyframes(space);
+  let intro: { started: number; duration: number } | null = null;
 
   function cameraSpec(): CameraSpec {
     const target = controls.target;
@@ -398,7 +406,31 @@ export function createBoardScene(
     controls.update();
   }
 
-  applyCamera(homeCamera(space));
+  // 所有相機轉場共用：記下起點、目標與時長，render 逐幀用 lerpCamera 取樣。
+  function flyTo(target: CameraSpec, durationMs: number) {
+    const to = clampCamera(target, bounds);
+    if (reduced) {
+      applyCamera(to);
+      return;
+    }
+    goal = { from: clampCamera(cameraSpec(), bounds), to, started: performance.now(), duration: durationMs };
+  }
+
+  function finishIntro() {
+    intro = null;
+    goal = null;
+    controls.enabled = true;
+    applyCamera(home);
+  }
+
+  // 建立鏡頭：低角度水面起場，2 秒後定位；減少動態或已播過時直接定位。
+  if (reduced || !playIntro) {
+    applyCamera(home);
+  } else {
+    applyCamera(introFrames[0].camera);
+    controls.enabled = false;
+    intro = { started: performance.now(), duration: CAMERA_DEFAULTS.introDurationMs };
+  }
 
   function tileCenter(index: number): [number, number] {
     const tile = space.byIndex[index];
@@ -442,40 +474,44 @@ export function createBoardScene(
     }
   }
 
+  // 檢視格位只移動目標點，保留玩家目前的距離／俯仰／水平角。
   function focusTile(index: number) {
     const tile = space.byIndex[index];
     if (!tile) return;
-    const current = clampCamera(cameraSpec(), bounds);
-    savedView ??= current;
-    // 沿用 04 的 followCamera 規格：只把目標移到格位，距離／俯仰／水平角保持玩家視角。
-    const target = followCamera(space, index, savedView);
-    if (!reduced) {
-      goal = {
-        from: current,
-        to: target,
-        started: performance.now(),
-        duration: 480,
-      };
-    } else {
-      applyCamera(target);
-    }
+    if (intro) finishIntro();
+    const base = savedView ?? clampCamera(cameraSpec(), bounds);
+    savedView ??= base;
+    flyTo(followCamera(space, index, base), CAMERA_DEFAULTS.focusDurationMs);
+  }
+
+  // 擲骰後推近當前代表物；走路期間每次換格都重新取樣，結算後再 restoreView 回焦。
+  function followTile(index: number) {
+    const tile = space.byIndex[index];
+    if (!tile) return;
+    if (intro) finishIntro();
+    const base = savedView ?? clampCamera(cameraSpec(), bounds);
+    savedView ??= base;
+    flyTo(followCamera(space, index, base, { distanceScale: CAMERA_DEFAULTS.followDistanceScale }), CAMERA_DEFAULTS.followDurationMs);
   }
 
   function restoreView() {
     const target = savedView;
     savedView = null;
     if (!target) return;
-    if (!reduced) {
-      goal = { from: clampCamera(cameraSpec(), bounds), to: target, started: performance.now(), duration: 480 };
-    } else {
-      applyCamera(target);
-    }
+    flyTo(target, CAMERA_DEFAULTS.restoreDurationMs);
   }
 
   function render() {
     if (diceRolling) {
       const t = performance.now() - diceStarted;
       diceMesh.rotation.set(t * 0.011, t * 0.017, Math.sin(t * 0.002) * 0.5);
+    }
+    if (intro) {
+      const t = reduced ? 1 : introProgress(performance.now() - intro.started, intro.duration);
+      applyCamera(sampleCameraTrack(introFrames, t));
+      if (t >= 1 || reduced) finishIntro();
+      renderer.render(scene, camera);
+      return;
     }
     controls.update();
     const clampedTarget = clampCamera({
@@ -487,19 +523,9 @@ export function createBoardScene(
     controls.target.set(clampedTarget.target[0], clampedTarget.target[1], clampedTarget.target[2]);
 
     if (goal) {
-      const t = reduced ? 1 : Math.min(1, (performance.now() - goal.started) / goal.duration);
-      const k = t * t * (3 - 2 * t);
-      const mix = (a: number, b: number) => a + (b - a) * k;
-      applyCamera({
-        target: [
-          mix(goal.from.target[0], goal.to.target[0]),
-          mix(goal.from.target[1], goal.to.target[1]),
-          mix(goal.from.target[2], goal.to.target[2]),
-        ],
-        distance: mix(goal.from.distance, goal.to.distance),
-        pitch: mix(goal.from.pitch, goal.to.pitch),
-        yaw: mix(goal.from.yaw, goal.to.yaw),
-      });
+      const t = Math.min(1, (performance.now() - goal.started) / goal.duration);
+      const eased = t * t * (3 - 2 * t);
+      applyCamera(lerpCamera(goal.from, goal.to, reduced ? 1 : eased));
       if (t >= 1) goal = null;
     }
     renderer.render(scene, camera);
@@ -527,9 +553,14 @@ export function createBoardScene(
       camera.updateProjectionMatrix();
     },
     focusTile,
+    followTile,
     restoreView,
+    skipIntro() {
+      if (intro) finishIntro();
+    },
     setReducedMotion(value) {
       reduced = value;
+      if (reduced && intro) finishIntro();
     },
     pickTile,
     render,

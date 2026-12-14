@@ -5,8 +5,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  BOARD_SPACE_DEFAULTS, TILE_TYPE_TOKENS, cameraBounds, clampCamera, createBoardSpace, followCamera,
-  homeCamera, lerpCamera, minimapLayout, projectTileAnchor, tileArAnchor, tileColorToken, walkPath,
+  BOARD_SPACE_DEFAULTS, CAMERA_LIMITS, TILE_TYPE_TOKENS, cameraBounds, cameraCoverage, clampCamera,
+  createBoardSpace, followCamera, homeCamera, introKeyframes, introProgress, lerpCamera,
+  minimapLayout, projectTileAnchor, sampleCameraTrack, tileArAnchor, tileColorToken, walkPath,
 } from "../lib/board-space";
 import { ringCell } from "../lib/ui";
 import { createProjector, tileScreenCenter } from "../lib/ar-render";
@@ -165,6 +166,92 @@ test("相機過渡：t=0 與 t=1 分別是起點與終點，t 越界被夾住", 
   assert.ok(close(mid.target[0], (from.target[0] + to.target[0]) / 2));
   assert.ok(close(mid.target[2], (from.target[2] + to.target[2]) / 2));
   assert.ok(close(mid.distance, (from.distance + to.distance) / 2));
+});
+
+test("舞台相機邊界：俯仰 15–75 度、距離 8–30、平移限於島嶼外環", () => {
+  const bounds = cameraBounds(space);
+  assert.equal(bounds.minDistance, 8);
+  assert.equal(bounds.maxDistance, 30);
+  assert.ok(close(bounds.minPitch, Math.PI / 12), "最小俯仰 15 度");
+  assert.ok(close(bounds.maxPitch, (5 * Math.PI) / 12), "最大俯仰 75 度");
+  assert.equal(bounds.panLimit, space.extent);
+  assert.ok(CAMERA_LIMITS.fovDeg >= 38 && CAMERA_LIMITS.fovDeg <= 45, "fov 在 38–45");
+});
+
+test("首頁鏡頭讓棋盤佔畫面高度 62–72%（1600×1000 與 1024×768，扣除頂部列）", () => {
+  const home = homeCamera(space);
+  for (const [width, height] of [[1600, 1000 - 56], [1024, 768 - 56]]) {
+    const coverage = cameraCoverage(space, home, { aspect: width / height });
+    assert.ok(coverage.height >= 0.62 && coverage.height <= 0.72, `${width}×${height} 高度占比 ${coverage.height}`);
+    assert.ok(coverage.width > 0.25 && coverage.width < 0.85, `${width}×${height} 寬度占比 ${coverage.width}`);
+  }
+});
+
+test("建立鏡頭：低角度水面 → 拉高 → 首頁，關鍵影格都在邊界內", () => {
+  const frames = introKeyframes(space);
+  const home = homeCamera(space);
+  const bounds = cameraBounds(space);
+  assert.ok(frames.length >= 3);
+  assert.equal(frames[0].at, 0);
+  assert.equal(frames.at(-1)!.at, 1);
+  assert.ok(frames[0].camera.pitch < home.pitch, "起點是低角度");
+  assert.ok(frames[0].camera.distance > home.distance, "起點離棋盤較遠");
+  assert.ok(sameCamera(frames.at(-1)!.camera, home), "終點是首頁視角");
+  for (const frame of frames) {
+    assert.ok(frame.camera.distance >= bounds.minDistance && frame.camera.distance <= bounds.maxDistance);
+    assert.ok(frame.camera.pitch >= bounds.minPitch && frame.camera.pitch <= bounds.maxPitch);
+  }
+  assert.ok(sameCamera(sampleCameraTrack(frames, 0), frames[0].camera));
+  assert.ok(sameCamera(sampleCameraTrack(frames, 1), frames.at(-1)!.camera));
+  const mid = sampleCameraTrack(frames, 0.5);
+  assert.ok(mid.pitch > frames[0].camera.pitch && mid.pitch < home.pitch, "中段介於起點與終點");
+  assert.ok(sameCamera(sampleCameraTrack(frames, -1), frames[0].camera));
+  assert.ok(sameCamera(sampleCameraTrack(frames, 2), frames.at(-1)!.camera));
+});
+
+test("建立鏡頭進度：預設 2 秒、越界夾取、單調不倒退", () => {
+  assert.equal(introProgress(0), 0);
+  assert.equal(introProgress(-500), 0);
+  assert.ok(Math.abs(introProgress(1000) - 0.5) < 1e-9);
+  assert.equal(introProgress(2000), 1);
+  assert.equal(introProgress(5000), 1);
+  assert.equal(introProgress(NaN), 0);
+  let previous = 0;
+  for (let ms = 0; ms <= 2000; ms += 100) {
+    const value = introProgress(ms);
+    assert.ok(value >= previous, `進度不得倒退（${ms}ms）`);
+    previous = value;
+  }
+});
+
+test("跟隨鏡頭推近代表物，距離不越界；未指定時沿用玩家視角", () => {
+  const home = homeCamera(space);
+  const bounds = cameraBounds(space);
+  const tile = space.byIndex[9];
+  const near = followCamera(space, 9, home, { distanceScale: 0.72 });
+  assert.deepEqual(near.target, [tile.position[0], home.target[1], tile.position[2]]);
+  assert.ok(near.distance < home.distance, "跟隨會推近");
+  assert.ok(near.distance >= bounds.minDistance, "推近不低於最小距離");
+  assert.equal(near.pitch, home.pitch);
+  assert.equal(near.yaw, home.yaw);
+
+  const tight = followCamera(space, 9, { ...home, distance: bounds.minDistance }, { distanceScale: 0.5 });
+  assert.equal(tight.distance, bounds.minDistance, "推近後仍被夾在邊界內");
+});
+
+test("回焦：lerpCamera 從跟隨視角回到進場前視角，端點與中途都在邊界內", () => {
+  const home = homeCamera(space);
+  const followed = followCamera(space, 9, home, { distanceScale: 0.72 });
+  const bounds = cameraBounds(space);
+  assert.ok(sameCamera(lerpCamera(home, followed, 0), home), "起點是玩家進場前的視角");
+  assert.ok(sameCamera(lerpCamera(home, followed, 1), followed), "終點是跟隨視角");
+  const mid = lerpCamera(followed, home, 0.5);
+  assert.ok(mid.distance > followed.distance && mid.distance < home.distance, "回焦途中距離遞增");
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const spec = clampCamera(lerpCamera(followed, home, t), bounds);
+    assert.ok(spec.distance >= bounds.minDistance && spec.distance <= bounds.maxDistance);
+    assert.ok(spec.pitch >= bounds.minPitch && spec.pitch <= bounds.maxPitch);
+  }
 });
 
 test("小地圖座標：每格中心與尺寸由同一份格位資料派生", () => {

@@ -402,3 +402,23 @@ test("主存檔損壞時一併丟棄撤回記錄，不會還原到上一局", as
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
   expect(localStorage.getItem("monopoly-ai-undo-v2")).toBeNull();
 });
+
+test("全幅舞台：棋盤在舞台容器內，回合資訊與玩家卡是獨立浮層", async () => {
+  render(<Game />);
+  await screen.findByText("玩家 1");
+  const stage = document.querySelector(".stage");
+  const game = document.querySelector(".game");
+  const hud = document.querySelector(".hud");
+  expect(stage).toBeTruthy();
+  expect(game).toBeTruthy();
+  expect(hud).toBeTruthy();
+  // jsdom 沒有 WebGL，舞台內是 2D 降級棋盤；HUD 與棋盤同層，不佔棋盤寬度。
+  expect(stage!.querySelector(".board")).toBeTruthy();
+  expect(stage!.closest(".game")).toBe(game);
+  expect(hud!.querySelector(".turn-banner")).toBeTruthy();
+  expect(hud!.querySelector(".player-hud")).toBeTruthy();
+  // 行動列是另一個浮層，不塞在棋盤卡片內。
+  const action = document.querySelector(".action-zone");
+  expect(action).toBeTruthy();
+  expect(action!.closest(".stage")).toBeNull();
+});

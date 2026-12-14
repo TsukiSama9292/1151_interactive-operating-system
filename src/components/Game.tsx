@@ -8,6 +8,7 @@ import {
 } from "../lib/core";
 import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/flow";
 import { walkPlan } from "../lib/board-animation";
+import { NARROW_STAGE_QUERY } from "../lib/board-space";
 import * as camera from "../lib/camera";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
 import { nowMs, trackingLost } from "../lib/ar-tracking";
@@ -56,7 +57,13 @@ export default function Game() {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [animation, setAnimation] = useState<"dice" | "walk" | null>(null);
   const [walkView, setWalkView] = useState<{ tile: number; lit: number[] } | null>(null);
-  const [logOpen, setLogOpen] = useState(true);
+  const [logOpen, setLogOpen] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+    // 1024×768 等較窄的舞台：事件紀錄預設收起，把中央留給棋盤；玩家仍可手動展開。
+    return !window.matchMedia(NARROW_STAGE_QUERY).matches;
+  });
+  // 建立鏡頭只在整頁第一次進舞台時播放；切到相機 AR 再回來不重播。
+  const [introPlayed, setIntroPlayed] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{ index: number; key: number } | null>(null);
   const focusSeq = useRef(0);
   const animationRef = useRef<{ expected: number; path: number[]; index: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
@@ -594,7 +601,7 @@ export default function Game() {
   }
 
   return (
-    <>
+    <div className="app-shell">
       <header className="topbar">
         <h1>大富翁 <span className="accent">AI 通識教育</span></h1>
         <div className="topbar-actions">
@@ -625,6 +632,64 @@ export default function Game() {
       </header>
 
       <main className="game">
+        <section className="stage" aria-label="棋盤舞台">
+          <CameraStage
+            active={cameraOn}
+            videoRef={videoRef}
+            canvasRef={canvasRef}
+            message={cameraMessage}
+            summary={cameraSummary}
+            lost={arWaiting}
+          />
+          {!cameraOn && webgl === null && (
+            <div className="board-loading-panel" role="status">載入棋盤中…</div>
+          )}
+          {!cameraOn && webgl === true && (
+            <>
+              <div className="board-stage">
+                <Board3D
+                  board={board}
+                  players={state.players}
+                  turnIndex={state.turnIndex}
+                  walkTile={walkView?.tile ?? null}
+                  litTiles={walkView?.lit ?? undefined}
+                  dice={{ value: state.dice, rolling: animation === "dice" }}
+                  followIndex={animation === "dice" ? current.position : walkView?.tile ?? null}
+                  focusRequest={focusRequest}
+                  enabled={state.phase === PHASE.MOVING}
+                  playIntro={!introPlayed}
+                  onIntroEnd={() => setIntroPlayed(true)}
+                  onSelect={manualMove}
+                  onReady={handleBoardReady}
+                />
+                <Minimap
+                  board={board}
+                  players={state.players}
+                  turnIndex={state.turnIndex}
+                  moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
+                  onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
+                  onMove={manualMove}
+                />
+              </div>
+              <TileNav board={board} enabled={state.phase === PHASE.MOVING} onSelect={manualMove} />
+            </>
+          )}
+          {!cameraOn && webgl === false && (
+            <>
+              <p className="fallback-note" role="status">2D 模式：此瀏覽器不支援 WebGL，所有規則與操作不受影響。</p>
+              <div className="board-stage">
+                <BoardView
+                  board={board}
+                  questionReward={config.questionReward}
+                  players={state.players}
+                  enabled={state.phase === PHASE.MOVING}
+                  onSelect={manualMove}
+                />
+              </div>
+            </>
+          )}
+        </section>
+
         <section className="hud" aria-label="回合資訊">
           <div className="turn-banner" role="status" aria-live="polite">
             <span className="turn-seq">第 {state.turnSeq + 1} 回合</span>
@@ -665,106 +730,53 @@ export default function Game() {
             )}
           </aside>
 
-          <section className="board-pane" aria-label="棋盤">
-            {!logOpen && (
-              <div className="board-tools">
-                <button
-                  className="btn ghost log-toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="event-log"
-                  onClick={() => setLogOpen(true)}
-                >
-                  展開事件紀錄
-                </button>
-                <span className="log-latest">{state.log.at(-1) ?? "還沒有事件"}</span>
-              </div>
-            )}
-            {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}
-            <CameraStage
-              active={cameraOn}
-              videoRef={videoRef}
-              canvasRef={canvasRef}
-              message={cameraMessage}
-              summary={cameraSummary}
-              lost={arWaiting}
-            />
-            {!cameraOn && webgl === null && (
-              <div className="board-loading-panel" role="status">載入棋盤中…</div>
-            )}
-            {!cameraOn && webgl === true && (
-              <>
-                <div className="board-stage">
-                  <Board3D
-                    board={board}
-                    players={state.players}
-                    turnIndex={state.turnIndex}
-                    walkTile={walkView?.tile ?? null}
-                    litTiles={walkView?.lit ?? undefined}
-                    dice={{ value: state.dice, rolling: animation === "dice" }}
-                    followIndex={walkView?.tile ?? null}
-                    focusRequest={focusRequest}
-                    enabled={state.phase === PHASE.MOVING}
-                    onSelect={manualMove}
-                    onReady={handleBoardReady}
-                  />
-                  <Minimap
-                    board={board}
-                    players={state.players}
-                    turnIndex={state.turnIndex}
-                    moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
-                    onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
-                    onMove={manualMove}
-                  />
-                </div>
-                <TileNav board={board} enabled={state.phase === PHASE.MOVING} onSelect={manualMove} />
-              </>
-            )}
-            {!cameraOn && webgl === false && (
-              <>
-                <p className="fallback-note" role="status">2D 模式：此瀏覽器不支援 WebGL，所有規則與操作不受影響。</p>
-                <BoardView
-                  board={board}
-                  questionReward={config.questionReward}
-                  players={state.players}
-                  enabled={state.phase === PHASE.MOVING}
-                  onSelect={manualMove}
-                />
-              </>
-            )}
-            <DiceRow
-              canRoll={canRoll(state) && animation === null}
-              rollReason={rollReason}
-              moving={state.phase === PHASE.MOVING}
-              animating={animation !== null}
-              skipReason={animation !== null ? "動畫播放中：其他行動先暫停，可按「跳過動畫」立即完成。" : ""}
-              dice={state.dice}
-              hint={hintLine}
-              cvStatus={cameraOn ? "" : cvStatus}
-              canUndo={undoAvailability.canUndo}
-              undoReason={undoAvailability.reason}
-              canConfirm={canConfirmMove}
-              confirmReason={confirmReason}
-              cameraOn={cameraOn}
-              cameraReason={animation !== null ? "動畫播放中，先暫停相機操作。" : ""}
-              onRoll={doRoll}
-              onConfirm={manualConfirm}
-              onUndo={undoLastStep}
-              onSkip={skipAnimation}
-              onCamera={() => void toggleCamera()}
-            />
-            {skipped && (
-              <div className="skip-row">
-                <button className="btn primary" type="button" onClick={skipTurn}>跳過本回合</button>
-              </div>
-            )}
-            {fx && (
-              <>
-                <p className="fx-label" role="status" aria-live="polite">{fx.icon} {fx.label}</p>
-                <button className="btn ghost" type="button" onClick={skipEffect}>跳過特效</button>
-              </>
-            )}
-          </section>
+          {!logOpen && (
+            <div className="board-tools">
+              <button
+                className="btn ghost log-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="event-log"
+                onClick={() => setLogOpen(true)}
+              >
+                展開事件紀錄
+              </button>
+              <span className="log-latest">{state.log.at(-1) ?? "還沒有事件"}</span>
+            </div>
+          )}
+          {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}
+          <DiceRow
+            canRoll={canRoll(state) && animation === null}
+            rollReason={rollReason}
+            moving={state.phase === PHASE.MOVING}
+            animating={animation !== null}
+            skipReason={animation !== null ? "動畫播放中：其他行動先暫停，可按「跳過動畫」立即完成。" : ""}
+            dice={state.dice}
+            hint={hintLine}
+            cvStatus={cameraOn ? "" : cvStatus}
+            canUndo={undoAvailability.canUndo}
+            undoReason={undoAvailability.reason}
+            canConfirm={canConfirmMove}
+            confirmReason={confirmReason}
+            cameraOn={cameraOn}
+            cameraReason={animation !== null ? "動畫播放中，先暫停相機操作。" : ""}
+            onRoll={doRoll}
+            onConfirm={manualConfirm}
+            onUndo={undoLastStep}
+            onSkip={skipAnimation}
+            onCamera={() => void toggleCamera()}
+          />
+          {skipped && (
+            <div className="skip-row">
+              <button className="btn primary" type="button" onClick={skipTurn}>跳過本回合</button>
+            </div>
+          )}
+          {fx && (
+            <div className="fx-toast">
+              <p className="fx-label" role="status" aria-live="polite">{fx.icon} {fx.label}</p>
+              <button className="btn ghost" type="button" onClick={skipEffect}>跳過特效</button>
+            </div>
+          )}
         </div>
       </main>
 
@@ -783,6 +795,6 @@ export default function Game() {
       {state.phase === PHASE.OVER && overOpen && (
         <GameOverPanel state={state} questions={questions.questions} onClose={() => setOverOpen(false)} />
       )}
-    </>
+    </div>
   );
 }

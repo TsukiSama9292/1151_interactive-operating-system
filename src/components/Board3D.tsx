@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createBoardScene, type BoardScene } from "../lib/board-scene";
+import { CAMERA_DEFAULTS } from "../lib/board-space";
 import { prefersReducedMotion } from "../lib/ar-scene";
 import type { GameContext, GameState } from "../lib/types";
 
@@ -17,6 +18,9 @@ interface Board3DProps {
   dice?: { value: number; rolling: boolean };
   followIndex?: number | null;
   enabled: boolean;
+  /** 建立鏡頭只在整頁第一次掛載時播放；相機 AR 來回切換不重播。 */
+  playIntro?: boolean;
+  onIntroEnd?: () => void;
   focusRequest?: { index: number; key: number } | null;
   onSelect: (index: number) => void;
   onReady?: (available: boolean) => void;
@@ -24,14 +28,36 @@ interface Board3DProps {
 
 export default function Board3D({
   board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, dice = IDLE_DICE,
-  followIndex = null, enabled, focusRequest = null, onSelect, onReady,
+  followIndex = null, enabled, playIntro = true, onIntroEnd, focusRequest = null,
+  onSelect, onReady,
 }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const rafRef = useRef(0);
+  const introTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSelectRef = useRef(onSelect);
+  const playIntroRef = useRef(playIntro);
+  const onIntroEndRef = useRef(onIntroEnd);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const [introPlaying, setIntroPlaying] = useState(() => playIntro && !prefersReducedMotion());
+
+  useEffect(() => {
+    playIntroRef.current = playIntro;
+    onIntroEndRef.current = onIntroEnd;
+  }, [playIntro, onIntroEnd]);
+
+  const endIntro = () => {
+    if (introTimer.current) clearTimeout(introTimer.current);
+    introTimer.current = null;
+    setIntroPlaying(false);
+  };
+
+  const skipIntro = () => {
+    endIntro();
+    sceneRef.current?.skipIntro();
+    onIntroEndRef.current?.();
+  };
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -46,6 +72,7 @@ export default function Board3D({
       width: box.width || 720,
       height: box.height || 720,
       reducedMotion: prefersReducedMotion(),
+      intro: playIntroRef.current,
     });
     if (!scene) {
       setStatus("fallback");
@@ -55,6 +82,14 @@ export default function Board3D({
     sceneRef.current = scene;
     setStatus("ready");
     onReady?.(true);
+
+    if (playIntroRef.current && !prefersReducedMotion()) {
+      introTimer.current = setTimeout(() => {
+        introTimer.current = null;
+        setIntroPlaying(false);
+        onIntroEndRef.current?.();
+      }, CAMERA_DEFAULTS.introDurationMs);
+    }
 
     let disposed = false;
     const animate = () => {
@@ -75,6 +110,8 @@ export default function Board3D({
 
     return () => {
       disposed = true;
+      if (introTimer.current) clearTimeout(introTimer.current);
+      introTimer.current = null;
       observer?.disconnect();
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(rafRef.current);
@@ -98,7 +135,7 @@ export default function Board3D({
 
   useEffect(() => {
     if (followIndex === null) sceneRef.current?.restoreView();
-    else sceneRef.current?.focusTile(followIndex);
+    else sceneRef.current?.followTile(followIndex);
   }, [followIndex]);
 
   return (
@@ -109,6 +146,11 @@ export default function Board3D({
         aria-label="3D 棋盤，可用滑鼠旋轉、平移與縮放"
         role="img"
         onClick={(event) => {
+          // 建立鏡頭期間點畫布＝跳過，不受移動階段限制。
+          if (introPlaying) {
+            skipIntro();
+            return;
+          }
           if (!enabled) return;
           const index = sceneRef.current?.pickTile(event.clientX, event.clientY);
           if (index !== null && index !== undefined) onSelectRef.current(index);
@@ -116,6 +158,11 @@ export default function Board3D({
       />
       {status === "loading" && <p className="board-loading" role="status">載入 3D 棋盤…</p>}
       {status === "fallback" && <p className="board-loading" role="status">此瀏覽器無法使用 3D，已切換 2D 棋盤。</p>}
+      {status === "ready" && introPlaying && (
+        <button className="btn ghost stage-skip" type="button" onClick={skipIntro}>
+          跳過開場
+        </button>
+      )}
     </div>
   );
 }

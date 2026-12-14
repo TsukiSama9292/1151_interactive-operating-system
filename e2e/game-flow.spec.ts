@@ -463,6 +463,144 @@ test("完整局（4 人）：經人數選擇開局、答題推進到破產，勝
   expect(errors).toEqual([]);
 });
 
+// ---------- 工單 12：全幅舞台、浮層與建立鏡頭 ----------
+
+interface ElementBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+type Bounds = Pick<ElementBox, "left" | "top" | "right" | "bottom">;
+
+// 量測舞台與所有浮層的實際版面；中央 60% 必須留給棋盤本體。
+async function stageLayout(page: Page) {
+  return page.evaluate(() => {
+    const box = (node: Element | null) => {
+      if (!node) return null;
+      const rect = node.getBoundingClientRect();
+      return {
+        left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+        width: rect.width, height: rect.height,
+      };
+    };
+    const players = Array.from(document.querySelectorAll(".player")).map(box).filter(Boolean);
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      topbar: box(document.querySelector(".topbar")),
+      stage: box(document.querySelector(".stage")),
+      board3d: box(document.querySelector("[data-testid=board-3d]")),
+      turn: box(document.querySelector(".turn-banner")),
+      players,
+      minimap: box(document.querySelector(".minimap")),
+      action: box(document.querySelector(".action-zone")),
+      log: box(document.querySelector(".log-panel:not([hidden])")),
+      tools: box(document.querySelector(".board-tools")),
+    };
+  });
+}
+
+for (const viewport of [{ width: 1600, height: 1000 }, { width: 1024, height: 768 }]) {
+  test(`全幅舞台 ${viewport.width}×${viewport.height}：畫布鋪滿視窗，浮層不遮中央 60%`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize(viewport);
+    await freshGame(page);
+    await expect(page.locator("[data-testid=board-3d] canvas")).toBeVisible();
+    // 等建立鏡頭播完，量到的是玩家實際看到的定位。
+    await expect(page.getByRole("button", { name: "跳過開場" })).toHaveCount(0, { timeout: 8000 });
+
+    const layout = await stageLayout(page);
+    expect(layout.scrollWidth, "不得出現橫向捲動").toBe(viewport.width);
+    expect(layout.stage, "舞台必須存在").not.toBeNull();
+    expect(layout.topbar).not.toBeNull();
+    // 舞台從頂部列下緣起、鋪滿剩餘視窗；3D 畫布與舞台同尺寸。
+    expect(Math.round(layout.stage!.left)).toBe(0);
+    expect(Math.round(layout.stage!.width)).toBe(viewport.width);
+    expect(Math.round(layout.stage!.top)).toBe(Math.round(layout.topbar!.bottom));
+    expect(Math.round(layout.stage!.height)).toBe(Math.round(viewport.height - layout.topbar!.height));
+    expect(Math.round(layout.board3d!.width)).toBe(viewport.width);
+    expect(Math.round(layout.board3d!.height)).toBe(Math.round(layout.stage!.height));
+
+    // 中央 60% 是保留區：任何浮層都不得侵入，浮層也不能互相重疊。
+    const safe = {
+      left: viewport.width * 0.2, top: viewport.height * 0.2,
+      right: viewport.width * 0.8, bottom: viewport.height * 0.8,
+    };
+    const intersects = (a: Bounds, b: Bounds) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const overlays = [
+      layout.turn, ...layout.players, layout.minimap, layout.action, layout.log, layout.tools,
+    ].filter((item): item is ElementBox => item !== null);
+    expect(overlays.length, "至少要量到回合列、玩家卡與行動列").toBeGreaterThanOrEqual(3);
+    for (const overlay of overlays) {
+      expect(intersects(overlay, safe), `浮層侵入中央 60%：${JSON.stringify(overlay)}`).toBe(false);
+    }
+    // 浮層彼此也不得重疊（文字互相蓋住）。
+    for (const a of overlays) {
+      for (const b of overlays) {
+        if (a === b) continue;
+        expect(intersects(a, b), `浮層互相重疊：${JSON.stringify(a)} / ${JSON.stringify(b)}`).toBe(false);
+      }
+    }
+
+    // 事件紀錄在小螢幕預設收起；展開後同樣不得侵入保留區。
+    if (layout.log === null) {
+      await page.getByRole("button", { name: "展開事件紀錄" }).click();
+      await expect(page.locator(".log-panel:not([hidden])")).toBeVisible();
+      const opened = await stageLayout(page);
+      expect(opened.log).not.toBeNull();
+      expect(intersects(opened.log!, safe), `展開的事件紀錄侵入中央 60%：${JSON.stringify(opened.log)}`).toBe(false);
+      await page.getByRole("button", { name: "收起事件紀錄" }).click();
+      await expect(page.getByRole("button", { name: "展開事件紀錄" })).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("建立鏡頭：載入後播放，可點「跳過開場」立即定位", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshGame(page);
+  const canvas = page.locator("[data-testid=board-3d] canvas");
+  await expect(canvas).toBeVisible();
+  const opening = await canvas.screenshot();
+
+  const skip = page.getByRole("button", { name: "跳過開場" });
+  await expect(skip).toBeVisible();
+  // 建立鏡頭只有 2 秒，直接派送 click 避免 Playwright 的穩定度等待跨過收尾時刻。
+  await skip.dispatchEvent("click");
+  await expect(skip).toHaveCount(0);
+  // 跳過後鏡頭真的換了位置：同一張畫布的畫面必須不同。
+  expect((await canvas.screenshot()).equals(opening)).toBe(false);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("建立鏡頭：2 秒後自動交還操作，不需點跳過", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshGame(page);
+  const skip = page.getByRole("button", { name: "跳過開場" });
+  await expect(skip).toBeVisible();
+  await expect(skip).toHaveCount(0, { timeout: 8000 });
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("減少動態：不播建立鏡頭、不顯示跳過，直接定位", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshGame(page);
+  await expect(page.locator("[data-testid=board-3d] canvas")).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("button", { name: "跳過開場" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("離線操作：套件已本機安裝，斷網仍能完成一回合", async ({ page, context }) => {
   const errors = watchErrors(page);
   await freshGame(page);
