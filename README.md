@@ -31,14 +31,22 @@
 
 ```bash
 pnpm install
-pnpm run dev                 # http://localhost:3000
-pnpm run build && pnpm start
-pnpm run test                # Vitest（205 項）
+pnpm run dev                 # http://localhost:3100
+pnpm run dev:restart         # 停止既有 dev server 後重新啟動
+pnpm run dev:stop            # 只停止 dev server
+pnpm run build && pnpm start # http://localhost:3100
+pnpm run test                # Vitest（206 項）
 pnpm run e2e                 # Playwright（19 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
 ```
+
+本機 dev 與 start 都用 `3100`，同一時間只能跑一個；容器則是主機 `48080` 對應容器內固定
+`3000`，兩者互不衝突。Next.js 16 的 dev lock 以專案目錄為單位（`.next/dev/lock`），
+同目錄同時只能有一個 dev server；`pnpm run dev` 偵測到同專案已有健康的 server 時會直接
+提示位置，不會再開第二個。要換埠可用 `DEV_PORT=3101 pnpm run dev`，但 Playwright 需另外設定
+`E2E_BASE_URL=http://127.0.0.1:3101`。
 
 ## 實體配件與列印素材
 
@@ -80,7 +88,7 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（205 項 Vitest）、`pnpm run e2e`（19 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（206 項 Vitest）、`pnpm run e2e`（19 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、撤回、小地圖檢視、2D 降級、
 假 CV 全流程與落點不一致手動覆蓋、相機 AR 開關與權限失敗指引、列印素材頁、
 暫停與入監、2 人與 4 人破產結算（含勝者與錯題四欄斷言）與離線操作；

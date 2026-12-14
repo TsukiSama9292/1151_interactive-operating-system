@@ -66,7 +66,7 @@
 pnpm run demo:cv
 ```
 
-- 若 `http://127.0.0.1:3000` 沒有 dev server，腳本會自動啟動一個，結束後關閉。
+- 若 `http://127.0.0.1:3100` 沒有 dev server，腳本會自動啟動一個，結束後關閉。
 - 已跑著的 dev server 會被重用，不會被關掉。
 - 可用 `CV_DEMO_BASE_URL` 指向其他位置，例如容器：
   ```bash

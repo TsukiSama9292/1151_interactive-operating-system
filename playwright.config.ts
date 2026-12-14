@@ -1,12 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// 本機 dev 固定 3100；要對容器驗證時用 E2E_BASE_URL=http://127.0.0.1:48080。
+const DEV_ORIGIN = "http://127.0.0.1:3100";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   reporter: "list",
   use: {
-    // 本機 dev 用 3000；要對容器驗證時用 E2E_BASE_URL=http://127.0.0.1:48080。
-    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000",
+    baseURL: process.env.E2E_BASE_URL ?? DEV_ORIGIN,
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
@@ -15,7 +17,7 @@ export default defineConfig({
     ? undefined
     : {
         command: "pnpm dev",
-        url: "http://127.0.0.1:3000",
+        url: DEV_ORIGIN,
         reuseExistingServer: true,
         timeout: 120_000,
       },

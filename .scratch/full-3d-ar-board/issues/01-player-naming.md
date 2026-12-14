@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** completed（Revision 1 已驗收）
 
 - [ ] 開始新局時，2／3／4 人分別顯示「玩家 1」「玩家 2」…，玩家清單、提示列、事件紀錄、橫幅全部使用新名稱。
 - [ ] 畫面、資料檔與測試中不存在工程師／設計師／記者／學生等職業字樣（卡片台詞改寫為中性或不含職業的描述）。

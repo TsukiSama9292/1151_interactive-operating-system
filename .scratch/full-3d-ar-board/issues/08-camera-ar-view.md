@@ -4,7 +4,7 @@
 
 **Blocked by:** 05（3D 主場景）
 
-**Status:** ready-for-agent
+**Status:** completed（Revision 1 已驗收）
 
 - [ ] 按鈕文字為「開啟相機／關閉相機」，狀態以 `aria-pressed` 表示；技術名詞不再出現在玩家介面。
 - [ ] 僅在使用者點擊後索取攝影機權限，載入頁面或伺服器渲染時不索取。

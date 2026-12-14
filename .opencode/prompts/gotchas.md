@@ -7,8 +7,13 @@ Hard-won pitfalls. Internalize these before touching related code.
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
   沒裝 pre-commit 就 commit，等於沒有任何閘門。
 - 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
-- Next.js 用 `pnpm dev`（localhost:3000）；不要再開 `python3 -m http.server`。
+- Next.js 用 `pnpm dev`（localhost:3100）；不要再開 `python3 -m http.server`。
+- 同一個專案目錄只能有一個 `next dev`（`.next/dev/lock`，與埠號無關）。
+  重複啟動會 exit 1；用 `pnpm dev:restart` 重啟、`pnpm dev:stop` 停止。
+- `pnpm dev` 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個。
 - `pnpm build` 會改寫 `tsconfig.json` 的 `include`（加 `.next/dev/types`），屬正常。
+- `next dev` 會把 `next-env.d.ts` 的 import 指向 `.next/dev/types`，`next build`
+  會改回 `.next/types`；兩者都是生成物，不要手改。
 - 套件 peer 衝突：Next 16 的 ESLint 外掛與 TypeScript 7／ESLint 10 不相容，
   用 TypeScript 5.9／ESLint 9。
 

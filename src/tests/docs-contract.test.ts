@@ -16,10 +16,39 @@ test("README 同時寫清本機四件套與容器啟動指令", () => {
   expect(readme).toContain("E2E_BASE_URL=http://127.0.0.1:48080");
 });
 
-test("文件標示目前的 205 項測試，且無過期數字與舊限制", () => {
+test("本機 dev／start 固定 3100，且 lock 防護與文件一致", () => {
+  const pkg = JSON.parse(read("package.json")) as {
+    scripts: Record<string, string>;
+  };
+  expect(pkg.scripts.dev).toBe("node scripts/dev.mjs");
+  expect(pkg.scripts["dev:restart"]).toBe("node scripts/dev.mjs --restart");
+  expect(pkg.scripts["dev:stop"]).toBe("node scripts/dev.mjs --stop");
+  expect(pkg.scripts.start).toBe("next start -p 3100");
+
+  const wrapper = read("scripts/dev.mjs");
+  expect(wrapper).toContain("const DEFAULT_PORT = 3100");
+  expect(wrapper).toContain(".next/dev/lock");
+  expect(wrapper).toContain("pnpm dev:restart");
+
+  for (const path of [
+    "playwright.config.ts",
+    "scripts/acceptance-shots.mjs",
+    "scripts/cv-demo/run.mjs",
+  ]) {
+    expect(read(path), `${path} 未指向本機 dev 3100`).toContain("127.0.0.1:3100");
+  }
+
+  for (const path of ["README.md", "docs/development/plan.md", "AGENTS.md"]) {
+    expect(read(path), `${path} 缺少本機 dev 3100`).toContain("3100");
+  }
+  expect(read("README.md")).toContain("pnpm run dev:restart");
+  expect(read("README.md")).toContain("pnpm start");
+});
+
+test("文件標示目前的 206 項測試，且無過期數字與舊限制", () => {
   for (const path of ["README.md", "docs/development/plan.md"]) {
     const text = read(path);
-    expect(text, `${path} 缺少目前的 205 項`).toContain("205 項");
+    expect(text, `${path} 缺少目前的 206 項`).toContain("206 項");
     expect(text, `${path} 仍有過期數字`).not.toContain("118 項");
     expect(text, `${path} 缺少目前的 19 情境`).toContain("19 情境");
     expect(text, `${path} 仍有過期情境數`).not.toContain("11 情境");

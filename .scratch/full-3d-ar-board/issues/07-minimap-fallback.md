@@ -4,7 +4,7 @@
 
 **Blocked by:** 05（3D 主場景）
 
-**Status:** ready-for-agent
+**Status:** completed（Revision 1 已驗收）
 
 - [ ] 小地圖常駐可見，顯示全部格位、型別、所有代表物（顏色＋編號）與當前玩家高亮。
 - [ ] 點擊或鍵盤選取小地圖格位時，3D 相機平滑飛到該格檢視，遊戲狀態不變。

@@ -39,7 +39,7 @@ const BOARD = JSON.parse(readFileSync(join(ROOT, "src/data/board.json"), "utf8")
 const VISION = JSON.parse(readFileSync(join(ROOT, "src/data/vision.json"), "utf8"));
 
 const SAVE_KEY = "monopoly-ai-save-v2";
-const BASE_URL = process.env.CV_DEMO_BASE_URL ?? "http://127.0.0.1:3000";
+const BASE_URL = process.env.CV_DEMO_BASE_URL ?? "http://127.0.0.1:3100";
 const FPS = 15;
 const DURATION = 4;
 const FRAME_COUNT = FPS * DURATION;

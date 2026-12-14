@@ -15,7 +15,7 @@ import { chromium } from "@playwright/test";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
+const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const OUT = "docs/development/acceptance";
 const KEY = "monopoly-ai-save-v2";
 const CAMERA_FILE = join(process.cwd(), "scripts/cv-demo/out/origin.y4m");

@@ -40,8 +40,8 @@ scripts/           build-agents-md.sh、檢查腳本、git hooks
 
 ```bash
 pnpm install                 # 安裝依賴（唯一套件管理）
-pnpm dev                     # 本機開發伺服器（http://localhost:3000）
-pnpm build && pnpm start     # 正式建置與啟動
+pnpm dev                     # 本機開發伺服器（http://localhost:3100）
+pnpm build && pnpm start     # 正式建置與啟動（http://localhost:3100）
 pnpm test                    # Vitest 單元／元件測試
 pnpm e2e                     # Playwright 端到端測試
 pnpm typecheck && pnpm lint  # TypeScript／ESLint
@@ -218,8 +218,10 @@ pre-commit run --all-files
 ## 開發與建置
 
 ```bash
-pnpm dev                 # 開發伺服器：http://localhost:3000
-pnpm build && pnpm start # 建置與正式啟動
+pnpm dev                 # 開發伺服器：http://localhost:3100
+pnpm dev:restart         # 停止既有 dev server 後重新啟動
+pnpm dev:stop            # 只停止 dev server
+pnpm build && pnpm start # 建置與正式啟動（http://localhost:3100）
 pnpm test                # Vitest（單元＋元件）
 pnpm e2e                 # Playwright 端到端
 pnpm typecheck           # tsc --noEmit
@@ -228,7 +230,11 @@ pnpm lint                # ESLint
 
 - Next.js 無 build 步驟以外的打包指令；不用 vite CLI、webpack CLI。
 - 首次跑 E2E 需 `pnpm exec playwright install chromium`。
-- 本機 3000 埠給 Next.js；被佔用時用 `pnpm dev -- -p 3001`。
+- 本機 dev 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個。
+  Next.js 16 的 dev lock 以專案目錄為單位
+  （`.next/dev/lock`），同目錄同時只能有一個 dev server；`pnpm dev` 已有
+  lock 偵測，重複執行會提示既有 server，要重啟用 `pnpm dev:restart`，
+  不要直接再開第二個 `next dev`。臨時換埠用 `DEV_PORT=3101 pnpm dev`。
 
 ## 文件
 
@@ -431,8 +437,13 @@ Hard-won pitfalls. Internalize these before touching related code.
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
   沒裝 pre-commit 就 commit，等於沒有任何閘門。
 - 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
-- Next.js 用 `pnpm dev`（localhost:3000）；不要再開 `python3 -m http.server`。
+- Next.js 用 `pnpm dev`（localhost:3100）；不要再開 `python3 -m http.server`。
+- 同一個專案目錄只能有一個 `next dev`（`.next/dev/lock`，與埠號無關）。
+  重複啟動會 exit 1；用 `pnpm dev:restart` 重啟、`pnpm dev:stop` 停止。
+- `pnpm dev` 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個。
 - `pnpm build` 會改寫 `tsconfig.json` 的 `include`（加 `.next/dev/types`），屬正常。
+- `next dev` 會把 `next-env.d.ts` 的 import 指向 `.next/dev/types`，`next build`
+  會改回 `.next/types`；兩者都是生成物，不要手改。
 - 套件 peer 衝突：Next 16 的 ESLint 外掛與 TypeScript 7／ESLint 10 不相容，
   用 TypeScript 5.9／ESLint 9。
 

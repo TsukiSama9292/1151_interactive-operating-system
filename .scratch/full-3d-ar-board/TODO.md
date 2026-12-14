@@ -1,13 +1,14 @@
 # 待辦清單 — full-3d-ar-board
 
-> 追蹤 11 張工單的 TDD／實作、雙代理 code-review＋修復、commit＋auto-push。
-> 每完成一項就勾選；全部完成才回報。
+> 追蹤 17 張工單（Revision 1：01–11；Revision 2：12–17）的 TDD／實作、
+> 雙代理 code-review＋修復、commit＋auto-push。每完成一項就勾選；
+> 全部完成才回報。
 
 ## 前置
 
 - [x] 確認遠端 main：`git fetch` 後當前分支不落後，繼續在 main 之上開發
 - [x] 品質閘門已配置（pre-commit、post-commit）
-- [x] Spec 與 11 張工單已建立
+- [x] Spec 與 11 張工單已建立（Revision 1）
 - [x] 工單 01 玩家命名與詞彙前移
 - [x] 工單 02 GPU 銀行制與晶片外觀
 - [x] 工單 03 撤回快照
@@ -67,4 +68,71 @@
 - [x] 11 截圖與 E2E 全量驗收
 - [x] 11 code-review＋修復（2 個 must-fix＋vision 健壯性、截圖時機）
 - [x] 11 commit＋auto-push（19c4b04，`feat/full-3d-ar-board`）
+
+## Revision 2 — 方案 A 視覺升級
+
+> 目標：把「有 3D」升級為「有質感、可上台展示的 3D」。
+> 施工順序 12 → 13 → 14 → 15 → 16 → 17，每張完成都要 code-review＋修復再 commit。
+
+- [x] Spec Revision 2（方案 A＋B／C 替補附錄）
+- [x] 工單 12–17 建立並校正舊工單狀態
+- [ ] 開發者確認流程
+- [ ] 12 全幅舞台與電影式相機
+- [ ] 13 素材管線與島嶼地標
+- [ ] 14 棋盤、代表物、骰子 PBR 材質
+- [ ] 15 燈光、HDRI 與後製
+- [ ] 16 環境動態與動作質感
+- [ ] 17 效能調校、驗收與文件
+
+### 工單 12 — 全幅舞台與電影式相機
+
+- [ ] 12 TDD：建立鏡頭、跟隨、回焦、邊界夾取純函式
+- [ ] 12 實作：全幅舞台、HUD 浮層、建立鏡頭、OrbitControls 邊界
+- [ ] 12 閘門綠燈＋1600×1000／1024×768 截圖
+- [ ] 12 code-review＋修復
+- [ ] 12 commit＋auto-push
+
+### 工單 13 — 素材管線與島嶼地標
+
+- [ ] 13 manifest 與授權清單先落地（素材契約測試）
+- [ ] 13 實作：public/assets、GLTFLoader、三座地標、周邊裝飾、fallback
+- [ ] 13 閘門綠燈＋素材大小與 Docker 驗證
+- [ ] 13 code-review＋修復
+- [ ] 13 commit＋auto-push
+
+### 工單 14 — 棋盤、代表物、骰子 PBR 材質
+
+- [ ] 14 TDD：材質 atlas、格位文字、點數面
+- [ ] 14 實作：倒角格磚、釉面代表物、象牙白骰子、dispose
+- [ ] 14 閘門綠燈＋材質截圖
+- [ ] 14 code-review＋修復
+- [ ] 14 commit＋auto-push
+
+### 工單 15 — 燈光、HDRI 與後製
+
+- [ ] 15 實作：HDRI／PMREM、主光陰影、色調映射、Bloom／SSAO、霧
+- [ ] 15 閘門綠燈＋高低品質對照截圖
+- [ ] 15 code-review＋修復
+- [ ] 15 commit＋auto-push
+
+### 工單 16 — 環境動態與動作質感
+
+- [ ] 16 TDD：跳過與減少動態後狀態一致
+- [ ] 16 實作：水面、植被、粒子、鳥群、骰子拋物線、squash & stretch
+- [ ] 16 閘門綠燈＋E2E（跳過、減少動態）
+- [ ] 16 code-review＋修復
+- [ ] 16 commit＋auto-push
+
+### 工單 17 — 效能調校、驗收與文件
+
+- [ ] 17 TDD：`resolveQualityTier`、自適應解析度遲滯
+- [ ] 17 實作：品質切換、效能 overlay、預算實測
+- [ ] 17 截圖驗收（1600×1000、1024×768；high／low）
+- [ ] 17 授權清單重新核對、文件同步、standalone 啟動釐清
+- [ ] 17 全量閘門＋回歸
+- [ ] 17 code-review＋修復
+- [ ] 17 commit＋auto-push
+
+## 收尾
+
 - [ ] 全部完成後合併回 main（待開發者確認成果後執行）

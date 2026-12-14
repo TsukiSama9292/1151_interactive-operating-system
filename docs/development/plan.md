@@ -26,7 +26,7 @@
 > 註：以上為歷史紀錄；現行棋盤為 6×6／20 格、全場 30 GPU 銀行制、每人初始 3 GPU，
 > 驗證數字見下。
 
-目前驗證：`pnpm run test` 205 項、`pnpm run e2e` 19 情境（含工具鏈首頁）、typecheck、lint、
+目前驗證：`pnpm run test` 206 項、`pnpm run e2e` 19 情境（含工具鏈首頁）、typecheck、lint、
 `pnpm run build`、`pre-commit run --all-files` 全綠。流程情境皆有明確的流程推進斷言與零 console 錯誤，
 失敗時非零退出。真辨識另以 `pnpm run demo:cv` 驗證（見下一節與
 [`cv-virtual-camera.md`](cv-virtual-camera.md)）。
@@ -46,10 +46,12 @@ docker compose down
   執行期只帶 standalone 輸出與靜態資源，不含 dev 依賴、測試框架或 Playwright。
 - 要對容器跑端到端驗證：`E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e`（已實跑 19/19 通過）。
 - 本機開發仍用 `pnpm run dev`／`run test`／`run e2e`／`run build`，與容器互不影響。
+  本機 dev 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個；同目錄的 dev lock
+  由 `pnpm run dev` 自動偵測，重啟用 `pnpm run dev:restart`、停止用 `pnpm run dev:stop`。
 
 ## 展示流程（建議）
 
-1. `pnpm install` 後執行 `pnpm run dev`，開啟 `http://localhost:3000`（Playwright 用 `127.0.0.1:3000`）；
+1. `pnpm install` 後執行 `pnpm run dev`，開啟 `http://localhost:3100`（Playwright 用 `127.0.0.1:3100`）；
    或用上面的 Docker 指令在 48080 展示。
 2. 從主畫面「列印素材」進入 `/print`，印出四張玩家代表物展開圖與 30 張 GPU 紙片整版；
    棋盤另印 `src/assets/board-layout.svg`／`.pdf`（50×50 cm）。建議 A4、180–200 g/m² 卡紙，

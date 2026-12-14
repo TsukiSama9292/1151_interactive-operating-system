@@ -4,7 +4,7 @@
 
 **Blocked by:** 02（GPU 銀行制與晶片外觀）
 
-**Status:** ready-for-agent
+**Status:** completed（Revision 1 已驗收）
 
 - [ ] 每次狀態轉移後保存完整快照，最多保留最近 12 步；超過上限丟棄最舊的一筆。
 - [ ] 撤回 = 還原上一個快照；還原後 phase、玩家位置、GPU、骰子、抽題紀錄、牌堆與種子索引全部一致。
