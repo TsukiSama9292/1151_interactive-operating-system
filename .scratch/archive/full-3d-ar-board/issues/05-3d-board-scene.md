@@ -4,7 +4,7 @@
 
 **Blocked by:** 04（3D 版位純函式 seam）
 
-**Status:** in-progress — 功能面完成（場景、OrbitControls、載入、降級），視覺面未達標
+**Status:** completed（Revision 1 功能驗收；視覺面未達標部分由 Revision 2 工單 12–16 取代完成）
 
 > **Revision 2 交接：** 本工單的「有 3D 場景」已驗收；「有質感」由
 > 12（全幅舞台與相機）、13（素材與地標）、14（PBR 材質）、15（燈光與後製）、

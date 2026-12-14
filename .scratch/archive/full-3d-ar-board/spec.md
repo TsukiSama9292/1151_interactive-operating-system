@@ -1,8 +1,8 @@
 # 全 3D 棋盤與相機 AR 改版
 
 - Slug: `full-3d-ar-board`
-- Status: ready-for-agent（Revision 2 待開發者確認後開工）
-- 階段：02 spec 共識（Revision 2）
+- Status: completed（Revision 1 工單 01–11、Revision 2 工單 12–17 全數驗收完成）
+- 階段：06 archive（全工單完成後歸檔）
 - 修訂日期：2026-12-14
 - 詞彙來源：本檔「詞彙」節為本功能的權威用語；與舊文件衝突時以本節為準。
 
