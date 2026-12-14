@@ -140,10 +140,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
 | `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
+| `src/data/assets.json` | 3D 素材 manifest：id、kind、path、作者、授權、來源、bytes、用途（經 `src/lib/assets.ts` 依 id 讀取，契約測試核對檔案與授權清單） |
 
 規則：
 
-- **程式碼不得硬編遊戲數值**；一律從上述 JSON 讀取（TypeScript `import`）。
+- **程式碼不得硬編遊戲數值**；一律從上表 JSON 讀取（遊戲資料經 `src/lib/data.ts`、二值素材 manifest 經 `src/lib/assets.ts` 依 id 取用，不硬編路徑）。
 - 每筆資料要有穩定的 `id`（字串），程式以 id 引用，不用陣列索引。
 - `answer` 比對採「去除首尾空白＋全形半形正規化＋不區分大小寫」，
   多重正確答案放 `answers: []` 陣列。
@@ -439,6 +440,8 @@ Hard-won pitfalls. Internalize these before touching related code.
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
   沒裝 pre-commit 就 commit，等於沒有任何閘門。
 - 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
+  （唯一例外：Draco 解碼器三檔在 `public/assets/vendor/draco/`，自 three.js 範例複製並進版控，
+  保證離線與容器執行期無 CDN 依賴；授權見 `docs/legal/asset-licenses.md`。新增其他 vendor 檔須比照記錄。）
 - Next.js 用 `pnpm dev`（localhost:3100）；不要再開 `python3 -m http.server`。
 - 同一個專案目錄只能有一個 `next dev`（`.next/dev/lock`，與埠號無關）。
   重複啟動會 exit 1；用 `pnpm dev:restart` 重啟、`pnpm dev:stop` 停止。

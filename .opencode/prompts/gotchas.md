@@ -7,6 +7,8 @@ Hard-won pitfalls. Internalize these before touching related code.
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
   沒裝 pre-commit 就 commit，等於沒有任何閘門。
 - 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
+  （唯一例外：Draco 解碼器三檔在 `public/assets/vendor/draco/`，自 three.js 範例複製並進版控，
+  保證離線與容器執行期無 CDN 依賴；授權見 `docs/legal/asset-licenses.md`。新增其他 vendor 檔須比照記錄。）
 - Next.js 用 `pnpm dev`（localhost:3100）；不要再開 `python3 -m http.server`。
 - 同一個專案目錄只能有一個 `next dev`（`.next/dev/lock`，與埠號無關）。
   重複啟動會 exit 1；用 `pnpm dev:restart` 重啟、`pnpm dev:stop` 停止。

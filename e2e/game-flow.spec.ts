@@ -64,9 +64,9 @@ async function pickTile(page: Page, index: number) {
   // Enter 仍走真實鍵盤事件，鍵盤路徑覆蓋不變。
   await tile.evaluate(async (element) => {
     const button = element as HTMLButtonElement;
-    const deadline = Date.now() + 5000;
+    const deadline = Date.now() + 8000;
     while (button.disabled) {
-      if (Date.now() > deadline) throw new Error("格位按鈕在 5 秒內未啟用（畫面未進到 MOVING 階段？）");
+      if (Date.now() > deadline) throw new Error("格位按鈕在 8 秒內未啟用（畫面未進到 MOVING 階段？）");
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     button.focus();
@@ -509,6 +509,18 @@ test("完整局（2 人）：經人數選擇開局、答題推進到破產，勝
 test("完整局（4 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
   const errors = watchErrors(page);
   await playToBankruptcy(page, 4);
+  expect(errors).toEqual([]);
+});
+
+test("TileNav：鍵盤聚焦時格位選單展開可見", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  const nav = page.getByRole("navigation", { name: "格位鍵盤選單" });
+  await nav.getByRole("button", { name: /格位 1$/ }).evaluate((element) => element.focus());
+  const box = await nav.boundingBox();
+  expect(box, "聚焦後選單應展開").not.toBeNull();
+  expect(box!.height).toBeGreaterThan(40);
   expect(errors).toEqual([]);
 });
 

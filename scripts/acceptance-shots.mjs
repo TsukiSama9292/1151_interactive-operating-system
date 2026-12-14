@@ -12,8 +12,10 @@
 // 產生的假攝影機影片，而且會覆寫版控中的驗收截圖。
 
 import { chromium } from "@playwright/test";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
+const GPU_TOTAL = JSON.parse(readFileSync("src/data/config.json", "utf8")).gpuTotal;
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const OUT = "docs/development/acceptance";
@@ -47,7 +49,7 @@ function seedState(phase, dice) {
   return {
     phase,
     players,
-    bank: 30 - players.reduce((sum, item) => sum + item.gpu, 0),
+    bank: GPU_TOTAL - players.reduce((sum, item) => sum + item.gpu, 0),
     turnIndex: 0,
     turnSeq: 0,
     dice,

@@ -31,3 +31,4 @@
   - E2E「3D 素材：全部載入後 data-assets=ready」「3D 素材載入失敗：保留替代模型、顯示提示，仍可擲骰答題」「離線操作」三條在 dev 與 standalone 容器（`E2E_BASE_URL=http://127.0.0.1:48081`）都通過；全量 E2E 26 條在 dev 全綠。
   - `docker build`＋`docker run`：`/`、`/assets/models/library.glb`、`/assets/textures/sand-diffuse-1k.jpg`、`/assets/vendor/draco/draco_decoder.wasm` 皆回 200。
 - 陰影：GLTF 只開 `castShadow`，不開 `receiveShadow`；小模型在 2048 陰影圖下接收自體陰影會出現條紋雜訊，燈光與陰影品質調校由工單 15 接手。
+- Draco 解碼器 vendor 例外：`public/assets/vendor/draco/` 三檔自 three.js 範例複製進版控（保證離線／容器無 CDN 依賴），屬專案規範的明記例外（見 `.opencode/prompts/gotchas.md`），授權記錄於 `docs/legal/asset-licenses.md`；不列入 `assets.json` 的 19 筆模型／HDRI／貼圖 manifest。

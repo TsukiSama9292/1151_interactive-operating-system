@@ -34,6 +34,7 @@ import {
 } from "./board-space";
 import type { GameContext, GameState, TileType } from "./types";
 
+// Canvas 標籤用純文字字形（避免 emoji 在不同平台字型渲染不一致）；DOM 介面（ui.ts）與 AR 疊合使用 emoji 圖示，兩處刻意分工。
 const TILE_ICON: Record<TileType, string> = {
   start: "▶", quiz: "?", event: "⚡", chance: "✦", fate: "☁", jail: "⛓",
 };

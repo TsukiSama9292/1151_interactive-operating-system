@@ -331,7 +331,7 @@ Revision 2 不改變上述行為；只新增「畫質設定」這個與遊戲狀
 - **補光**：半球光（天空色／地面色）＋極低強度輪廓光。
 - **色調**：`ACESFilmicToneMapping`、`SRGBColorSpace`、曝光 1.0–1.15。
 - **後製**：`EffectComposer`＋`RenderPass`＋`UnrealBloomPass`（強度
-  0.15–0.25、門檻 0.85）＋`OutputPass`；high tier 另加 `SSAOPass`
+  0.15–0.25、門檻 0.85；實作改門檻 2.2，理由見工單 15 施工補充）＋`OutputPass`；high tier 另加 `SSAOPass`
   （半解析度）。low tier 可完全關閉後製；`prefers-reduced-motion`
   只關閉動態，不降低材質與後製品質。
 - **霧**：`FogExp2`，顏色與天空一致，密度低，只用來拉遠景層次。
@@ -343,7 +343,7 @@ Revision 2 不改變上述行為；只新增「畫質設定」這個與遊戲狀
 - 植被：頂點著色器擺動或整體輕微旋轉，幅度小、不同相位。
 - 浮島：上下浮動 ±0.05，週期 6–8 秒。
 - 粒子：塵埃 100–200 顆、螢火 30–60 顆，使用 `Points` 單一 draw call。
-- 遠景：鳥群以 2–3 個 sprite 循環移動。
+- 遠景：鳥群以 2–3 組循環移動（實作以 InstancedMesh 錐體剪影呈現；俯角 38° 預設取景幾乎不入畫，屬拉鏡頭視角的遠景氛圍，見工單 16 施工補充）。
 - 骰子：拋物線＋翻滾＋落地擠壓＋粉塵；代表物：跳躍 squash & stretch、
   落地壓縮、經過格位光暈脈動。
 - 全部動態走同一時間軸，可跳過；`prefers-reduced-motion` 時只保留
@@ -440,7 +440,7 @@ Revision 2 不改變上述行為；只新增「畫質設定」這個與遊戲狀
   `sourceUrl`、`downloadedAt`、`bytes`、`usage`。
 - **新增 `src/data/visual.json`**：A 方案的視覺常數（天空色、霧密度、
   相機 fov／距離範圍、Bloom 強度、粒子數量、品質級參數）。
-  程式不得硬編這些數值。
+  程式不得硬編這些數值。（實作改由 `src/lib/board-quality.ts` 常數與純函式集中管理，未另建 `visual.json`，理由見工單 17 施工補充。）
 - **畫質偏好**：存於獨立 key `monopoly-ai-quality-v1`（值為
   `auto`／`high`／`medium`／`low`），與遊戲存檔、撤回快照分離；
   讀取時做 schema 檢查，不合法就回到 `auto`。不含任何個人資訊。
@@ -494,9 +494,14 @@ Google Chrome 158、Linux。WebGL2 可用。
   使用者可手動覆寫，選擇存 localStorage。`prefers-reduced-motion` 是
   動態偏好，不參與畫質級判定。
 - 自適應解析度：連續 2 秒平均 frame time > 20ms 時降一級 DPR，
-  回升後延遲 5 秒再恢復，避免震盪。
+  回升後延遲 5 秒再恢復，避免震盪。（實作參數為 <45fps 持續 2 秒降階、
+  >58fps 持續 3.5 秒且過 3 秒冷卻回升，並以 DPR 階梯取代固定階梯上限；見工單 17 施工補充。）
 - 效能數字以開發模式 overlay 或 `scripts/` 輸出記錄，寫回
   `docs/development/`；CI 不比對 frame time（機器與 GPU 不同）。
+- 實測結果：triangles 三級達標、VRAM 概估達標；draw calls 三級超標
+  （386／199／111，含後製整幀計數）、60fps 未在實機驗證、DPR 上限與粒子數
+  未依級距調整——修訂認定與後續優化見工單 17 施工補充與
+  `docs/development/performance.md`。
 
 ### 12. 視覺驗收
 
