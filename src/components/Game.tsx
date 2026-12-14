@@ -56,6 +56,8 @@ export default function Game() {
   // null＝尚未偵測（SSR／首次載入），false＝2D 降級，true＝3D 主視角。
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [animation, setAnimation] = useState<"dice" | "walk" | null>(null);
+  // 場景動作落定訊號：跳過／手動選格時遞增，Board3D 收到後讓骰子與代表物直接到位。
+  const [motionSnapSeq, setMotionSnapSeq] = useState(0);
   const [walkView, setWalkView] = useState<{ tile: number; lit: number[] } | null>(null);
   const [logOpen, setLogOpen] = useState(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
@@ -248,6 +250,7 @@ export default function Game() {
   }
 
   function skipAnimation() {
+    setMotionSnapSeq((seq) => seq + 1);
     finishMove();
   }
 
@@ -491,7 +494,8 @@ export default function Game() {
 
   function manualMove(index: number) {
     if (!state || state.phase !== PHASE.MOVING) return;
-    // 手動選格即視為跳過動畫，仍走同一條核心移動路徑。
+    // 手動選格即視為跳過動畫，仍走同一條核心移動路徑；場景同步落定。
+    if (animationRef.current) setMotionSnapSeq((seq) => seq + 1);
     cancelAnimation();
     const next = applyDetectedMove(state, index, ctx);
     if (next === state) return;
@@ -654,6 +658,7 @@ export default function Game() {
                   walkTile={walkView?.tile ?? null}
                   litTiles={walkView?.lit ?? undefined}
                   dice={{ value: state.dice, rolling: animation === "dice" }}
+                  snapSignal={motionSnapSeq}
                   followIndex={animation === "dice" ? current.position : walkView?.tile ?? null}
                   focusRequest={focusRequest}
                   enabled={state.phase === PHASE.MOVING}

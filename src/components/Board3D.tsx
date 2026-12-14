@@ -5,6 +5,7 @@ import { createBoardScene, type AssetLoadState, type BoardScene } from "../lib/b
 import { parseQualityTier, type QualityTier } from "../lib/board-quality";
 import { CAMERA_DEFAULTS } from "../lib/board-space";
 import { prefersReducedMotion } from "../lib/ar-scene";
+import { config } from "../lib/data";
 import type { GameContext, GameState } from "../lib/types";
 
 const NO_LIT_TILES: number[] = [];
@@ -23,6 +24,8 @@ interface Board3DProps {
   walkTile?: number | null;
   litTiles?: number[];
   dice?: { value: number; rolling: boolean };
+  /** 跳過動畫訊號：每次跳過／手動選格遞增，場景即時落定骰子與代表物。 */
+  snapSignal?: number;
   followIndex?: number | null;
   enabled: boolean;
   /** 建立鏡頭只在整頁第一次掛載時播放；相機 AR 來回切換不重播。 */
@@ -37,7 +40,7 @@ interface Board3DProps {
 
 export default function Board3D({
   board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, dice = IDLE_DICE,
-  followIndex = null, enabled, playIntro = true, quality, onIntroEnd, focusRequest = null,
+  snapSignal = 0, followIndex = null, enabled, playIntro = true, quality, onIntroEnd, focusRequest = null,
   onSelect, onReady,
 }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -95,6 +98,7 @@ export default function Board3D({
         reducedMotion: prefersReducedMotion(),
         intro: playIntroRef.current,
         quality: qualityRef.current ?? qualityFromUrl() ?? undefined,
+        walkStepMs: config.walkStepMs,
         onAssets: setAssets,
       });
       if (!scene) {
@@ -159,8 +163,13 @@ export default function Board3D({
   }, [focusRequest]);
 
   useEffect(() => {
-    sceneRef.current?.setDice(dice.value, dice.rolling);
+    sceneRef.current?.setDice(dice.value, dice.rolling, config.diceRollMs);
   }, [dice]);
+
+  // 跳過落定必須在 update effect 之後執行：先套用最終格位，再清除可能新建的跳躍。
+  useEffect(() => {
+    if (snapSignal > 0) sceneRef.current?.skipMotion();
+  }, [snapSignal]);
 
   useEffect(() => {
     if (followIndex === null) sceneRef.current?.restoreView();
