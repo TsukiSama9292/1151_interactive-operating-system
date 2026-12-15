@@ -66,6 +66,10 @@ test("查到登記時回完整素材，cardArt 以卡片的 imageId 查找", () 
 test("正式 manifest 的 id 不重複，且登記的檔案都存在", () => {
   const assets = (cardAssetsJson as unknown as { assets: CardAsset[] }).assets;
   expect(new Set(assets.map((asset) => asset.id)).size).toBe(assets.length);
+  // 44 張卡與 44 筆卡圖一對一，避免孤兒素材或漏登記。
+  expect(assets).toHaveLength(44);
+  const cardIds = new Set((cardsJson as unknown as { cards: Card[] }).cards.map((c) => c.id));
+  expect(new Set(assets.map((asset) => asset.cardId))).toEqual(cardIds);
   for (const asset of assets) {
     expect(asset.path.startsWith("/"), `${asset.id} 路徑需為 public 絕對路徑`).toBe(true);
     expect(existsSync(join(process.cwd(), "public", asset.path)), `${asset.id} 檔案缺失`).toBe(true);

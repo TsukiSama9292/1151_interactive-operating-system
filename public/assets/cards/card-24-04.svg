@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2438"/><stop offset="1" stop-color="#3d4f6e"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c9d6e8" stop-opacity=".55"/><stop offset="1" stop-color="#c9d6e8" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<rect y="430" width="1200" height="245" fill="#1d2438"/>
+<g transform="translate(600 340)">
+  <rect x="-320" y="-180" width="640" height="320" rx="18" fill="#f1eadb"/>
+  <g transform="translate(-180 0)">
+    <rect x="-110" y="-120" width="220" height="220" rx="10" fill="#5b7fb5"/>
+    <circle cx="0" cy="-40" r="44" fill="#e8c9a8"/>
+    <path d="M-60 -40 Q0 -100 60 -40 L54 -10 Q0 -50 -54 -10 Z" fill="#8a5a3f"/>
+    <rect x="-50" y="10" width="100" height="80" rx="12" fill="#b4432f"/>
+    <text x="0" y="130" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="800" fill="#b4432f" text-anchor="middle" opacity="1.0" letter-spacing="0">維京人？</text>
+  </g>
+  <g transform="translate(180 0)">
+    <rect x="-110" y="-120" width="220" height="220" rx="10" fill="#7a9a6a"/>
+    <circle cx="0" cy="-40" r="44" fill="#c9a97f"/>
+    <path d="M-60 -40 Q0 -100 60 -40 L54 -10 Q0 -50 -54 -10 Z" fill="#e8eef8"/>
+    <rect x="-50" y="10" width="100" height="80" rx="12" fill="#3c4f79"/>
+    <text x="0" y="130" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="800" fill="#3c4f79" text-anchor="middle" opacity="1.0" letter-spacing="0">國父？</text>
+  </g>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="40" font-weight="900" fill="#ffcf6e" text-anchor="start" opacity="1.0" letter-spacing="0">過度矯正</text><text x="150" y="296" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="26" font-weight="600" fill="#ffe9bd" text-anchor="start" opacity="1.0" letter-spacing="0">歷史全部錯亂</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#c9d6e8"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">Gemini 人物圖像：多元性過度矯正</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#c9d6e8"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>

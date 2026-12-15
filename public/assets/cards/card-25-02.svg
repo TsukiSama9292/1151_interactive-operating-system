@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101d2c"/><stop offset="1" stop-color="#2c4266"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#4fc3f7" stop-opacity=".55"/><stop offset="1" stop-color="#4fc3f7" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<rect y="430" width="1200" height="245" fill="#101d2c"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-190 0)">
+    <rect x="-170" y="-150" width="340" height="300" rx="18" fill="#15243d" stroke="#5ad1ff" stroke-width="3"/>
+    <text x="0" y="-90" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="800" fill="#5ad1ff" text-anchor="middle" opacity="1.0" letter-spacing="0">市場版</text>
+    <rect x="-130" y="-50" width="260" height="60" rx="12" fill="#e8eef8"/>
+    <text x="0" y="-10" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="18" font-weight="700" fill="#15243d" text-anchor="middle" opacity="1.0" letter-spacing="0">這個問題無法回答。</text>
+    <rect x="-130" y="30" width="260" height="60" rx="12" fill="#5b7fb5"/>
+    <text x="0" y="70" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="1.0" letter-spacing="0">請參考其他來源。</text>
+  </g>
+  <g transform="translate(190 0)">
+    <rect x="-170" y="-150" width="340" height="300" rx="18" fill="#15243d" stroke="#ffcf6e" stroke-width="3"/>
+    <text x="0" y="-90" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="800" fill="#ffcf6e" text-anchor="middle" opacity="1.0" letter-spacing="0">合規版</text>
+    <rect x="-130" y="-50" width="260" height="60" rx="12" fill="#e8eef8"/>
+    <text x="0" y="-10" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="18" font-weight="700" fill="#15243d" text-anchor="middle" opacity="1.0" letter-spacing="0">依照規定，不予回答。</text>
+    <rect x="-130" y="30" width="260" height="60" rx="12" fill="#8a5a3f"/>
+    <text x="0" y="70" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="1.0" letter-spacing="0">請洽詢管理單位。</text>
+  </g>
+  <circle cx="0" cy="150" r="34" fill="#5b7fb5"/>
+  <path d="M-14 150 H14 M0 136 V164 M-24 126 Q0 108 24 126" stroke="#dce9f8" stroke-width="5" fill="none"/>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="40" font-weight="900" fill="#5ad1ff" text-anchor="start" opacity="1.0" letter-spacing="0">兩個答案</text><text x="150" y="296" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="26" font-weight="600" fill="#d8f4ff" text-anchor="start" opacity="1.0" letter-spacing="0">模型也會看地區</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#4fc3f7"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">同一個問題，不同地區的兩個答案</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#4fc3f7"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>

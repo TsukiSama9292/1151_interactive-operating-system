@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#182235"/><stop offset="1" stop-color="#3e506e"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf6e" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf6e" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<circle cx="950" cy="140" r="80" fill="#ffcf6e" opacity="0.65"/>
+<rect y="450" width="1200" height="225" fill="#1a2434"/>
+<g transform="translate(600 350)">
+  <g transform="translate(-230 0)">
+    <path d="M-90 100 Q-120 -40 -50 -110 Q20 -40 -10 100 Z" fill="#8fa3bd"/>
+    <path d="M-90 100 Q-100 10 -50 -40 Q0 10 -10 100 Z" fill="#c9d6e8" opacity=".5"/>
+    <rect x="-120" y="100" width="220" height="18" rx="8" fill="#5b7fb5"/>
+  </g>
+  <g transform="translate(130 20)">
+    <rect x="-180" y="-110" width="360" height="200" rx="14" fill="#15243d" stroke="#5ad1ff" stroke-width="3"/>
+    <g fill="#5ad1ff">
+      <rect x="-150" y="-80" width="70" height="140" rx="8"/><rect x="-60" y="-80" width="70" height="140" rx="8"/><rect x="30" y="-80" width="70" height="140" rx="8"/>
+    </g>
+    <g stroke="#ffcf6e" stroke-width="6">
+      <path d="M-115 -50 V30 M-25 -50 V30 M65 -50 V30"/>
+    </g>
+  </g>
+  <path d="M-140 40 Q-40 -40 40 20" stroke="#ffcf6e" stroke-width="8" fill="none" stroke-dasharray="14 10"/>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="42" font-weight="900" fill="#ffcf6e" text-anchor="start" opacity="1.0" letter-spacing="0">AI 吃電</text><text x="150" y="296" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="26" font-weight="600" fill="#ffe9bd" text-anchor="start" opacity="1.0" letter-spacing="0">核電廠重啟</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#ffcf6e"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">微軟為 AI 重啟三哩島核電廠</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#ffcf6e"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>

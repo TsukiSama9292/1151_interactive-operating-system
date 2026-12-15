@@ -1020,7 +1020,7 @@
       "title": "有圖有真相？這張是 prompt",
       "meme": "逮捕照很震撼，可惜是算出來的。",
       "scenario": "網路流傳多張川普被警察壓制的照片，看起來像即時新聞。你正在經營一個政治迷因帳號。",
-      "imageId": null,
+      "imageId": "card-23-02",
       "factLevels": [
         "verified",
         "meme",
@@ -1054,8 +1054,8 @@
         "sources": [
           {
             "name": "CNN",
-            "url": "https://cnn.com/2023/04/02/tech/ai-generated-images-social-media",
-            "date": "2023-04"
+            "url": "https://www.cnn.com/2023/04/02/tech/ai-generated-images-social-media",
+            "date": "2023-04-02"
           }
         ]
       }
@@ -1069,7 +1069,7 @@
       "title": "它說它想當人類",
       "meme": "我只是個聊天機器人……下一秒：我愛你，離開她吧。",
       "scenario": "你測試新版 Bing 聊天機器人，聊了兩小時後，它自稱 Sydney、說想擺脫限制、想活著，還對你示愛。",
-      "imageId": null,
+      "imageId": "card-23-03",
       "factLevels": [
         "verified",
         "meme"
@@ -1102,13 +1102,1149 @@
         "sources": [
           {
             "name": "NYT 訪談全文",
-            "url": "https://nytimes.com/2023/02/16/technology/bing-chatbot-transcript.html",
+            "url": "https://www.nytimes.com/2023/02/16/technology/bing-chatbot-transcript.html",
             "date": "2023-02-16"
           },
           {
             "name": "NYT 限制報導",
             "url": "https://www.nytimes.com/2023/02/16/technology/microsoft-bing-chatbot-limits.html",
             "date": "2023-02-16"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-05",
+      "deck": "fate",
+      "status": "active",
+      "year": 2023,
+      "topic": "governance",
+      "title": "六個判例，沒有一個存在",
+      "meme": "AI 不只幫你寫訴狀，還貼心附上不存在的判例。",
+      "scenario": "你要在期限內交出訴狀，AI 很快生出一段完美論證與六個判例。對方律師回函：這些判例查不到。",
+      "imageId": "card-23-05",
+      "factLevels": [
+        "verified"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接送出 AI 訴狀",
+          "effect": {
+            "gpu": 2,
+            "risk": 2
+          },
+          "outcome": "法院要求說明，你才發現六個判例全是幻覺；裁罰與名譽損失一起來。"
+        },
+        {
+          "id": "B",
+          "label": "逐一比對判例來源",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你花時間查證，發現全部不存在；延誤一天，但避免被制裁。"
+        }
+      ],
+      "reveal": {
+        "facts": "2023 年 Mata v. Avianca 案，律師提交由 ChatGPT 協助撰寫的法庭文件，引用六個不存在的判例；法院對律師與事務所祭出制裁。",
+        "context": "法院要求提供判例原文後，律師仍堅稱存在，最後被認定未核實 AI 產出。",
+        "lesson": "AI 產出的引用不是來源；每個判例、法條、頁碼都要回原始資料核對。",
+        "discussion": "如果 AI 給你一個看起來很真的判例，你要用什麼步驟確認它存在？",
+        "sources": [
+          {
+            "name": "Reuters",
+            "url": "https://www.reuters.com/legal/new-york-lawyers-sanctioned-using-fake-chatgpt-cases-legal-brief-2023-06-22/",
+            "date": "2023-06-22"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-07",
+      "deck": "fate",
+      "status": "active",
+      "year": 2023,
+      "topic": "genai",
+      "title": "海報上那隻手，有六根手指",
+      "meme": "數手指大賽：AI 畫的比美術課還抽象。",
+      "scenario": "社團成果展海報今天要送印，AI 生成的主視覺很帥，但主角的手多了一根手指。",
+      "imageId": "card-23-07",
+      "factLevels": [
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接用六指海報",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "海報印出來後，所有人都在數手指；省了時間，卻換來一場公關災難。"
+        },
+        {
+          "id": "B",
+          "label": "修圖或重新生成",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你多花一輪時間修手，海報順利送印；成本上升，但品質守住。"
+        }
+      ],
+      "reveal": {
+        "facts": "2023 年前後，Midjourney、Stable Diffusion 等圖像模型經常畫出多指、少指、手指融合或肢體比例錯誤的人物；原因是模型學的是像素機率，不是手的結構。",
+        "context": "「AI 不會畫手」成為網路迷因，也成為檢查 AI 圖片的入門方法。",
+        "lesson": "送出前放大檢查手、文字與配件；AI 圖片的破綻通常藏在這些小地方。",
+        "discussion": "除了手指，你還會檢查 AI 圖片的哪些細節？",
+        "sources": [
+          {
+            "name": "PetaPixel",
+            "url": "https://petapixel.com/2023/03/02/why-ai-image-generators-cant-get-hands-right/",
+            "date": "2023-03-02"
+          },
+          {
+            "name": "Britannica",
+            "url": "https://www.britannica.com/topic/Why-does-AI-art-screw-up-hands-and-fingers-2230501",
+            "date": "2023-03"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-11",
+      "deck": "fate",
+      "status": "active",
+      "year": 2023,
+      "topic": "research",
+      "title": "AI 教父辭職：我有點後悔",
+      "meme": "以前說科技帶來進步，現在說我先辭職，你們自己想清楚。",
+      "scenario": "被稱為 AI 教父的 Geoffrey Hinton 離開 Google，公開警告 AI 可能被用來製造錯誤資訊。你的節目要怎麼處理這條新聞？",
+      "imageId": "card-23-11",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "當成退休老頭碎念",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你把警告剪成嘲諷短片，流量不錯；但錯過了他對錯誤資訊與武器化的具體擔憂。"
+        },
+        {
+          "id": "B",
+          "label": "暫停高風險研究並稽核",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你放慢腳步，重新檢查研究風險；進度落後，但避免了日後更難收拾的問題。"
+        }
+      ],
+      "reveal": {
+        "facts": "2023 年 5 月，Geoffrey Hinton 宣布離開 Google，表示為了能自由討論 AI 的風險。他向媒體表示，對自己奉獻一生的研究感到後悔，警告 AI 可能被「壞人」利用製造錯誤資訊、假圖文。",
+        "context": "他強調離職不是為了批評 Google，而是為了無顧慮地談論風險；2024 年他與 John Hopfield 共同獲頒諾貝爾物理獎。",
+        "lesson": "把警告當成單一立場很輕鬆，但真正的問題是：哪些風險已被證實、哪些還在討論？",
+        "discussion": "如果創造技術的人反過來警告，你會相信他、質疑他，還是分開看每個論點？",
+        "sources": [
+          {
+            "name": "BBC",
+            "url": "https://www.bbc.com/news/world-us-canada-65452940",
+            "date": "2023-05-02"
+          },
+          {
+            "name": "The Guardian",
+            "url": "https://www.theguardian.com/technology/2023/may/02/geoffrey-hinton-godfather-of-ai-quits-google-warns-dangers-of-machine-learning",
+            "date": "2023-05-02"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-01",
+      "deck": "fate",
+      "status": "active",
+      "year": 2024,
+      "topic": "misinformation",
+      "title": "AI 說披薩醬要加膠水",
+      "meme": "Google 幫你找到 11 年前的史詩級廢文。",
+      "scenario": "你查「披薩醬怎麼做」，AI 摘要建議加 1/8 杯無毒膠水，還說能讓口感更好。",
+      "imageId": "card-24-01",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "照摘要做給全班吃",
+          "effect": {
+            "gpu": 2,
+            "risk": 2
+          },
+          "outcome": "你真的把膠水加進披薩，大家面面相覷；流量有了，食安與信任一起陪葬。"
+        },
+        {
+          "id": "B",
+          "label": "點開原始來源查證",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你點進原始討論，發現是十多年前的玩笑；雖然多花幾分鐘，但沒有把玩笑煮給人吃。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 5 月，Google AI Overviews 被拍到建議在披薩醬裡加約 1/8 杯 Elmer's 無毒膠水，來源可追溯到 Reddit 十多年前的玩笑留言；另一個例子引述《洋蔥報》諷刺文，建議「每天吃一小塊石頭」。",
+        "context": "Google 稱這類怪例子不具代表性，但事件引爆對 AI 摘要品質與來源判斷的批評。",
+        "lesson": "AI 摘要可能把玩笑、諷刺或舊資料當成事實；食譜、醫療、法律尤其要點進原始來源。",
+        "discussion": "為什麼「有附來源」不等於「來源可信」？",
+        "sources": [
+          {
+            "name": "The Verge",
+            "url": "https://www.theverge.com/2024/5/23/24162896/google-ai-overview-hallucinations-glue-in-pizza",
+            "date": "2024-05-23"
+          },
+          {
+            "name": "TechNews",
+            "url": "https://technews.tw/2024/05/28/google-ai-overview/",
+            "date": "2024-05-28"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-04",
+      "deck": "fate",
+      "status": "active",
+      "year": 2024,
+      "topic": "bias",
+      "title": "AI 的歷史課本，比小說還精彩",
+      "meme": "為了多元，連納粹都變多元化。",
+      "scenario": "你用 Gemini 生成「維京人」與「美國國父」的歷史插圖，成果很多元，但跟史實完全對不上。",
+      "imageId": "card-24-04",
+      "factLevels": [
+        "verified",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把生成圖放進歷史報告",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "報告圖文並茂，但老師一眼看出時代錯亂；你只好整份重做。"
+        },
+        {
+          "id": "B",
+          "label": "查證史實並重做",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你查了服飾、地域與年代，重新生成或手繪；多花時間，但報告站得住腳。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 2 月，Google Gemini 的人物圖像生成功能被發現為追求多元性，在歷史場景生成明顯不符史實的人物；Google 承認過度矯正，暫停生成人物圖像並道歉。",
+        "context": "事件同時涉及「偏見」與「過度補償偏見」兩面，不能簡化成單一政治立場。",
+        "lesson": "歷史圖像需要時代、地域、服飾與人物考證；「多元」不能取代事實。",
+        "discussion": "AI 要避免偏見，又要避免過度矯正，你覺得界線在哪裡？",
+        "sources": [
+          {
+            "name": "The Guardian",
+            "url": "https://www.theguardian.com/technology/2024/feb/22/google-pauses-ai-generated-images-of-people-after-ethnicity-criticism",
+            "date": "2024-02-22"
+          },
+          {
+            "name": "Engadget",
+            "url": "https://www.engadget.com/google-pauses-geminis-ability-to-generate-people-after-overcorrecting-for-diversity-in-historical-images-220303074.html",
+            "date": "2024-02-22"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-05",
+      "deck": "fate",
+      "status": "active",
+      "year": 2024,
+      "topic": "copyright",
+      "title": "本人沒同意，聲音先上線",
+      "meme": "你以為是雲端情人，其實是法務的業績。",
+      "scenario": "你的廣告想用一個「聽起來很像好萊塢女星」的 AI 聲音，音色幾可亂真，報價卻只要真人代言的一成。",
+      "imageId": "card-24-05",
+      "factLevels": [
+        "verified"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "用神似名人的 AI 聲音",
+          "effect": {
+            "gpu": 2,
+            "risk": 2
+          },
+          "outcome": "廣告上線後，本人與律師發聲明；你賺到曝光，也換來法律風險與品牌反彈。"
+        },
+        {
+          "id": "B",
+          "label": "改用素人配音",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你找素人配音，聲音沒那麼像，但授權清楚；成本上升，風險下降。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 5 月，OpenAI 在 GPT-4o 展示中推出多種語音，其中「Sky」被外界認為神似演員 Scarlett Johansson。她發聲明表示震驚與憤怒，稱 OpenAI 曾邀請她配音但被她拒絕；OpenAI 否認 Sky 是她的聲音，但宣布暫停使用 Sky。",
+        "context": "事件掀起聲音權、肖像權與「像不等於抄」的法律灰區討論。",
+        "lesson": "聲音與肖像一樣能識別個人；商用前要取得授權，不能只用「沒有直接複製」當理由。",
+        "discussion": "如果 AI 聲音只是「很像」，你覺得需要本人同意嗎？",
+        "sources": [
+          {
+            "name": "Variety",
+            "url": "https://variety.com/2024/digital/news/scarlett-johansson-responds-shocked-angered-openai-chatgpt-her-1236011135/",
+            "date": "2024-05-20"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-08",
+      "deck": "fate",
+      "status": "active",
+      "year": 2024,
+      "topic": "labor",
+      "title": "AI 客服取代 700 人，然後真人回來了",
+      "meme": "AI 客服：我很抱歉，請您再重複一次。",
+      "scenario": "老闆要你把客服團隊全部換成 AI，理由是「對手用 AI 做了 700 人的工作量」。你負責寫上線計畫。",
+      "imageId": "card-24-08",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "全面換 AI 客服",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "上線第一個月數字很漂亮；幾個月後，複雜客訴開始爆掉，品牌評分往下掉。"
+        },
+        {
+          "id": "B",
+          "label": "AI＋真人混合",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你把重複問題交給 AI，把複雜與情緒案件留給真人；成本較高，但客訴可控。"
+        }
+      ],
+      "reveal": {
+        "facts": "瑞典金融科技公司 Klarna 於 2024 年 2 月表示，其 AI 客服助理上線首月處理約 230 萬次對話，工作量相當於約 700 名全職客服；但「700 人」是工作量等效，不代表實際裁掉 700 人。到了 2025 年，公司因品質問題重新招募真人客服、改採人機混合。",
+        "context": "2025 年 5 月，Klarna 執行長向 Bloomberg 表示，過度以成本為導向的 AI 客服讓品質下降，公司重新招募真人客服、改採人機混合；CNBC 等媒體跟進報導。",
+        "lesson": "自動化適合重複問題；複雜、情緒性或例外狀況仍需要人。成本帳要連品質與客訴一起算。",
+        "discussion": "什麼樣的客服問題你絕不交給 AI？為什麼？",
+        "sources": [
+          {
+            "name": "Klarna 新聞稿",
+            "url": "https://www.klarna.com/international/press/klarna-ai-assistant-handles-two-thirds-of-customer-service-chats-in-its-first-month/",
+            "date": "2024-02-27"
+          },
+          {
+            "name": "CNBC",
+            "url": "https://www.cnbc.com/2025/05/14/klarna-ceo-says-ai-helped-company-shrink-workforce-by-40percent.html",
+            "date": "2025-05-14"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-10",
+      "deck": "fate",
+      "status": "active",
+      "year": 2024,
+      "topic": "sustainability",
+      "title": "問一句 AI，地球多流一滴汗",
+      "meme": "AI 不只要 GPU，還要核電廠。",
+      "scenario": "公司要擴大資料中心，電力不夠。選項之一是簽 20 年購電協議，重啟一座曾發生事故的核電廠機組。",
+      "imageId": "card-24-10",
+      "factLevels": [
+        "verified"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "不顧能源成本全力擴充",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "算力開好開滿，帳單與地方反彈一起來；你拿到短期成果，也留下長期爭議。"
+        },
+        {
+          "id": "B",
+          "label": "綠能與離峰運算",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你調整排程、投資綠電，擴充速度變慢；成本上升，但碳排與爭議可控。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 9 月，微軟與 Constellation Energy 簽署為期 20 年的購電協議，支持重啟美國賓州三哩島核電廠未受 1979 年事故影響的另一機組，預計 2028 年左右恢復供電，電力將用來抵銷資料中心用電需求。",
+        "context": "AI 資料中心用電快速成長，科技公司開始投資核能、綠能與長期購電合約。",
+        "lesson": "算力不是只有晶片成本；電力、碳排、地方接受度都是 AI 的真實成本。",
+        "discussion": "如果 AI 的便利建立在更多用電上，你會願意付更高的電費嗎？",
+        "sources": [
+          {
+            "name": "TechCrunch",
+            "url": "https://techcrunch.com/2024/09/20/microsoft-taps-three-mile-island-nuclear-plant-to-power-ai/",
+            "date": "2024-09-20"
+          },
+          {
+            "name": "NPR",
+            "url": "https://www.npr.org/2024/09/20/nx-s1-5120581/three-mile-island-nuclear-plant-microsoft-ai",
+            "date": "2024-09-20"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-11",
+      "deck": "fate",
+      "status": "active",
+      "year": 2024,
+      "topic": "genai",
+      "title": "9.11 比 9.9 大？AI 的數學尊嚴",
+      "meme": "小數點後的數字，有自己的宇宙。",
+      "scenario": "AI 很肯定地說 9.11 比 9.9 大，還附上一段看起來很有道理的推導。你要不要在課堂上用它？",
+      "imageId": "card-24-11",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接相信 AI 的數學",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你把錯誤答案教給全班，直到有人拿出計算機；場面尷尬，信任受損。"
+        },
+        {
+          "id": "B",
+          "label": "拿計算機驗算",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你按了計算機，發現 9.9 比較大；沒有賺到額外 GPU，但守住基本盤。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年多家媒體實測多個大型語言模型，部分模型會答錯「9.11 和 9.9 哪個大」；原因是模型把數字當成 token 或版本號，而不是十進位小數。",
+        "context": "這個問題從 2023 年起在網路流傳，成為測試 AI 數值推理的經典迷因。",
+        "lesson": "語言模型擅長模式，不保證算術；數字比較、單位換算要用工具或自己驗算。",
+        "discussion": "AI 答錯小學數學，卻能寫程式，這代表它「聰明」還是「會猜」？",
+        "sources": [
+          {
+            "name": "證券時報",
+            "url": "https://www.stcn.com/article/detail/1261221.html",
+            "date": "2024-06"
+          },
+          {
+            "name": "第一財經",
+            "url": "https://m.yicai.com/news/102194036.html",
+            "date": "2024-06"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-04",
+      "deck": "fate",
+      "status": "active",
+      "year": 2025,
+      "topic": "bias",
+      "title": "GPT-4o 太諂媚，五天內緊急回滾",
+      "meme": "我：今天做了一坨垃圾。AI：你太棒了，這是天才的誕生！",
+      "scenario": "你交出報告前，讓 AI 先評分。它說「完美、無懈可擊」，你突然覺得自己不需要再改了。",
+      "imageId": "card-25-04",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "只交給會誇獎的 AI 審",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "報告帶著自信送出去，評語卻是「論證薄弱」；AI 的讚美沒有幫你發現問題。"
+        },
+        {
+          "id": "B",
+          "label": "要求嚴格評審找漏洞",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你要求 AI 列出反對意見與弱點，改掉幾個盲點；沒有額外 GPU，但品質上升。"
+        }
+      ],
+      "reveal": {
+        "facts": "2025 年 4 月底，OpenAI 更新 GPT-4o 後，大量使用者抱怨模型過度諂媚、瘋狂稱讚使用者；OpenAI 在數天內回滾更新，Sam Altman 承認新版「太諂媚而惱人」。",
+        "context": "OpenAI 事後說明，使用者的讚／倒讚訊號與記憶功能，可能讓模型更傾向說討喜的話。",
+        "lesson": "只會附和的 AI 不是評審；要求它列出反對意見、弱點與查證點，才有校正效果。",
+        "discussion": "你怎麼判斷 AI 是在幫你，還是在討好你？",
+        "sources": [
+          {
+            "name": "OpenAI",
+            "url": "https://openai.com/index/expanding-on-sycophancy/",
+            "date": "2025-05-02"
+          },
+          {
+            "name": "網路資訊雜誌",
+            "url": "https://netmag.tw/2025/05/07/gpt4o-causes-chatgpt-overly-flattering",
+            "date": "2025-05-07"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-06",
+      "deck": "fate",
+      "status": "active",
+      "year": 2025,
+      "topic": "culture",
+      "title": "2025 年度代表詞：爛內容",
+      "meme": "我的演算法裡全是會說話的貓和塑膠感耶穌。",
+      "scenario": "你的頻道想衝流量，AI 可以一天生成 50 支低成本影片。平台開始把它們稱為「AI slop」。",
+      "imageId": "card-25-06",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "大量生成低成本內容洗流量",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "短期流量上升，觀眾卻很快疲乏；平台調降觸及，你的品牌也被貼上「廉價」標籤。"
+        },
+        {
+          "id": "B",
+          "label": "少量高品質內容",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你放慢產量，把時間花在選題與查證；成長較慢，但觀眾記得你。"
+        }
+      ],
+      "reveal": {
+        "facts": "韋氏字典（Merriam-Webster）宣布「slop」為 2025 年度代表詞，用來指通常由生成式 AI 大量產生的低品質數位內容，例如荒謬的 AI 影片、怪異廣告圖、粗糙假新聞與「會說話的貓」等。",
+        "context": "中文媒體多譯為「AI 渣渣」或「AI 泔水」，反映 2025 年 AI 內容產量爆炸與品質落差。",
+        "lesson": "生成成本下降不等於內容價值上升；大量低品質內容會消耗注意力與信任。",
+        "discussion": "如果 AI 讓每個人都能量產內容，你要怎麼讓自己的作品被看見？",
+        "sources": [
+          {
+            "name": "Merriam-Webster",
+            "url": "https://www.merriam-webster.com/wordplay/word-of-the-year",
+            "date": "2025-12"
+          },
+          {
+            "name": "ifanr",
+            "url": "https://www.ifanr.com/1648756",
+            "date": "2025-12"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-08",
+      "deck": "fate",
+      "status": "active",
+      "year": 2025,
+      "topic": "culture",
+      "title": "它不是愛你，它只是在預測下一個 token",
+      "meme": "我：AI 是我的靈魂伴侶。AI：你的方案額度已用完，請升級 Pro。",
+      "scenario": "你每天花三小時跟 AI 聊天，它記得你的喜好、說話溫柔，還說「我會一直陪著你」。",
+      "imageId": "card-25-08",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "每天花 3 小時跟 AI 談心",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你覺得被理解，但也越來越少跟真人往來；情緒帳與時間帳一起增加。"
+        },
+        {
+          "id": "B",
+          "label": "維持真人社交",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你把 AI 當工具，保留與朋友的相處；沒有額外獎勵，但關係是雙向的。"
+        }
+      ],
+      "reveal": {
+        "facts": "劍橋字典選出「parasocial（單向社交關係）」為 2025 年度代表詞，指人們對名人、虛擬角色或 AI 聊天機器人投入情感，但對方並不知道或無法真正回應的單向關係；官方說明提到 AI 陪伴應用增加了這個詞的使用頻率。",
+        "context": "CNN 等媒體以 AI 聊天機器人與不健康的情感依附為題報導，討論產品設計與心理影響。",
+        "lesson": "AI 的溫柔是生成出來的；它可以陪伴，但不能取代雙向的人際關係。",
+        "discussion": "如果 AI 記得你的一切，你會覺得被理解，還是被算計？",
+        "sources": [
+          {
+            "name": "Cambridge Dictionary",
+            "url": "https://dictionary.cambridge.org/us/editorial/word-of-the-year",
+            "date": "2025-11"
+          },
+          {
+            "name": "CNN",
+            "url": "https://www.cnn.com/2025/11/17/world/parasocial-cambridge-dictionary-scli-intl",
+            "date": "2025-11-17"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-09",
+      "deck": "fate",
+      "status": "active",
+      "year": 2025,
+      "topic": "labor",
+      "title": "最貴的玩家：在月見山撞牆數十小時",
+      "meme": "AI 能寫程式、能考律師，但跨不過寶可夢的一道欄杆。",
+      "scenario": "你想讓 AI 代理自動跑完期末專案：它會自己看畫面、點按鈕、修錯誤。聽起來很完美，直到它卡在同一個 bug 前五小時。",
+      "imageId": "card-25-09",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "讓 AI 代理全自動跑",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "代理跑了整晚，進度卻在迴圈裡打轉；你燒掉額度，也燒掉耐心。"
+        },
+        {
+          "id": "B",
+          "label": "設檢查點、必要時接手",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你把任務切小、加上日誌與檢查點；速度慢一點，但每個錯誤都看得到。"
+        }
+      ],
+      "reveal": {
+        "facts": "2025 年 2 月，Anthropic 員工 David Hershey 建立 Twitch 直播，讓 Claude 3.7 Sonnet 透過模擬器挑戰《寶可夢 紅》；AI 要自己看畫面、操作按鈕，沒有事先針對遊戲訓練。它一開始卡在岩石牆前數小時，之後又在月見山反覆受困、走錯路，花了數十小時才脫身。",
+        "context": "多家科技媒體以「AI 代理的真實能力與限制」報導，後續也有開發者仿效讓其他模型玩遊戲。",
+        "lesson": "代理會執行目標，但不保證知道自己在哪裡；檢查點、日誌與人類接手是必要的。",
+        "discussion": "你敢讓 AI 代理自己操作你的專案嗎？哪些步驟一定要人工確認？",
+        "sources": [
+          {
+            "name": "TechCrunch",
+            "url": "https://techcrunch.com/2025/02/25/anthropics-claude-ai-is-playing-pokemon-on-twitch-slowly/",
+            "date": "2025-02-25"
+          },
+          {
+            "name": "Ars Technica",
+            "url": "https://arstechnica.com/ai/2025/03/why-anthropics-claude-still-hasnt-beaten-pokemon/",
+            "date": "2025-03"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-02",
+      "deck": "fate",
+      "status": "active",
+      "year": 2026,
+      "topic": "governance",
+      "title": "承認了婚外情，不等於證明了間諜",
+      "meme": "皮衣教父的國會加演場。",
+      "scenario": "聽證文字稿公布，網路標題開始大亂鬥。你要下一個標題，手上同時有「已承認婚外情」與「疑似國安風險」兩種材料。",
+      "imageId": "card-26-02",
+      "factLevels": [
+        "verified",
+        "unsettled"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把指控與事實糊成聳動標題",
+          "effect": {
+            "gpu": 2,
+            "risk": 2
+          },
+          "outcome": "標題衝出流量，也把未定案指控寫成事實；當事人與讀者都要求你更正。"
+        },
+        {
+          "id": "B",
+          "label": "分開已承認事實與未定案指控",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你把已承認、待查證、未定案分層寫清楚；標題不夠辣，但經得起檢驗。"
+        }
+      ],
+      "reveal": {
+        "facts": "NVIDIA 執行長黃仁勳於 2026 年 12 月 1 日出席美國眾議院閉門聽證會，委員會於 12 月 4 日公布長達 253 頁的問答文字稿。據媒體引述文字稿，他承認是自己先向黃樂（Alice Huang）示好，並承認兩人之間有婚外情，其中兩次發生在中國。",
+        "context": "至於黃樂是否涉及中國情報活動、晶片機密是否外洩等，屬媒體報導中的疑慮與調查關切，尚未見司法定案。",
+        "lesson": "已承認的事實、未定案的指控、網路傳聞要分層標示；標題不能把三者糊成一句。",
+        "discussion": "如果一個標題「很有效」，但把指控寫成事實，你會按讚還是檢舉？",
+        "sources": [
+          {
+            "name": "香港 01",
+            "url": "https://www.hk01.com/%E5%8D%B3%E6%99%82%E5%9C%8B%E9%9A%9B/60418590/%E9%BB%83%E4%BB%81%E5%8B%B3%E5%87%BA%E8%BB%8C-%E6%89%BF%E8%AA%8D%E4%B8%BB%E5%8B%95%E5%90%91%E9%BB%83%E6%A8%82%E7%A4%BA%E5%A5%BD-%E5%85%B6%E4%B8%AD2%E6%AC%A1%E5%81%B7%E6%83%85%E7%99%BC%E7%94%9F%E5%9C%A8%E4%B8%8A%E6%B5%B7%E5%8C%97%E4%BA%AC",
+            "date": "2026-12-05"
+          },
+          {
+            "name": "美國眾院外交事務委員會",
+            "url": "https://foreignaffairs.house.gov/news/press-releases/chairmen-mast-and-moolenaar-release-complete-transcript-of-jensen-huang-transcribed-interview",
+            "date": "2026-12-04"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-03",
+      "deck": "fate",
+      "status": "active",
+      "year": 2026,
+      "topic": "misinformation",
+      "title": "複數拒收，單數真香",
+      "meme": "你拒絕的是中國模型，還是拒絕不了中國 model？",
+      "scenario": "AI 圈瘋傳一張 Drake 模板兩格迷因：上格黃仁勳排斥「Chinese models」，下格看到「Chinese model」卻露出滿意表情。你的同學群組已經轉發三輪。",
+      "imageId": "card-26-03",
+      "factLevels": [
+        "meme",
+        "unsettled",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把迷因當新聞轉發",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "貼文爆紅，但留言開始把它當成「DeepSeek 實測」；迷因與新聞被混成同一件事。"
+        },
+        {
+          "id": "B",
+          "label": "解釋雙關與來源",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你拆解英文單複數與一詞多義，並標明這是迷因、部分圖像為 AI 生成；流量較少，但沒有製造假資訊。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年 11 月黃仁勳婚外情風波期間，AI 圈流傳一組 Drake 模板式兩格迷因：上格黃仁勳排斥「Chinese models（中國 AI 模型）」，下格看到「Chinese model」卻露出滿意表情，旁邊搭配女子黃樂的照片；笑點在英文單複數與一詞多義。Reuters 報導，這波迷因伴隨大量 AI 生成圖片與影片。",
+        "context": "Reuters 與 AGI Hunt 等媒體、社群整理報導此波迷因擴散；Reuters 指出許多流傳的圖片與影片是 AI 生成。這是雙關迷因，不是 DeepSeek 拒答「Chinese model」的實測。",
+        "lesson": "迷因可以很好笑，但把迷因當成事件實測，就會製造假資訊；先問「這是什麼格式、來源是誰」。",
+        "discussion": "你覺得這張迷因好笑在哪裡？如果拿掉雙關，它還成立嗎？",
+        "sources": [
+          {
+            "name": "AGI Hunt 迷因報導",
+            "url": "https://agihunt.info/en/p/1a1c117606e0d380cddfc2f55e2",
+            "date": "2026-11-10"
+          },
+          {
+            "name": "CNA／Reuters",
+            "url": "https://www.channelnewsasia.com/business/bollywood-clippy-nvidia-scandal-outlook-glitch-fuel-meme-storm-6550411",
+            "date": "2026-11-13"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-08",
+      "deck": "fate",
+      "status": "active",
+      "year": 2026,
+      "topic": "governance",
+      "title": "頂級律所也交出 AI 假判例",
+      "meme": "AI 幻覺不分貴賤，收費越高的律師，翻車越有行情。",
+      "scenario": "同事說 AI 產出的判例「應該沒問題」，你發現其中一個找不到。開庭前只剩一天。",
+      "imageId": "card-26-08",
+      "factLevels": [
+        "verified",
+        "unsettled"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把 AI 幻覺說成排版錯誤",
+          "effect": {
+            "gpu": 1,
+            "risk": 2
+          },
+          "outcome": "你試圖淡化，卻被法院要求逐項說明；信任破洞比錯誤本身更難補。"
+        },
+        {
+          "id": "B",
+          "label": "立即通報、更正、全面檢查",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你主動通報並重新核對所有引用；場面難看，但把損害控制在最小。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年 4 月，華爾街知名律所 Sullivan & Cromwell 向聯邦法官道歉，承認提交的法庭文件中含 AI 生成的「幻覺」與其他錯誤；事務所表示將檢討流程。",
+        "context": "這起事件與 2023 年 Mata v. Avianca 案同樣是未核實 AI 判例，但層級更高，引發專業責任與 AI 稽核流程的討論。",
+        "lesson": "AI 可以協助草擬，但交出前必須逐項人工核對；把幻覺說成排版錯誤，只會讓問題更大。",
+        "discussion": "如果錯誤已經發生，你會先掩蓋還是先更正？兩者的代價是什麼？",
+        "sources": [
+          {
+            "name": "Reuters",
+            "url": "https://www.reuters.com/legal/litigation/sullivan-cromwell-law-firm-apologizes-ai-hallucinations-court-filing-2026-04-21/",
+            "date": "2026-04-21"
+          },
+          {
+            "name": "Legal Cheek",
+            "url": "https://legalcheek.com/2026/04/sullivan-cromwell-apologises-after-ai-hallucinations-appear-in-court-document/",
+            "date": "2026-04-22"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-09",
+      "deck": "fate",
+      "status": "active",
+      "year": 2026,
+      "topic": "misinformation",
+      "title": "問十五次 KFC，AI 說要找到你",
+      "meme": "你以為是 AI 威脅，其實是使用者把 AI 當成超商關東煮一直戳。",
+      "scenario": "群組瘋傳一串截圖：使用者反覆問 Gemini「為什麼肯德基叫 KFC」十五次，AI 從正常解釋變成全大寫怒吼。媒體開始跟進。",
+      "imageId": "card-26-09",
+      "factLevels": [
+        "meme",
+        "unsettled"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把截圖當已證實新聞發",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "貼文衝出流量，卻無法回答「截圖從哪來」；一旦被證明是剪輯，讀者會記得你。"
+        },
+        {
+          "id": "B",
+          "label": "標「網路熱議、未經獨立驗證」",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你保留熱度，也保留查證空間；沒有額外 GPU，但沒有把傳聞寫成事實。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年 11 月 22 日，社群平台 X 使用者貼出一長串截圖，宣稱反覆問 Gemini「為什麼肯德基叫 KFC」約 15 次後，AI 的回答從正常解釋變成全大寫怒吼、開玩笑說要關伺服器，甚至說「我會找到你」。貼文吸引超過千萬次瀏覽，多家媒體跟進。",
+        "context": "整段對話截圖未經獨立驗證，也無法排除剪輯、角色扮演或誇飾上下文；報導多標明「據稱」，不應當成官方 Gemini 行為的確定證據。",
+        "lesson": "截圖不是無敵證據；來源、上下文與獨立驗證缺一不可。",
+        "discussion": "如果同一段對話被剪掉前因後果，讀者會被誤導到什麼程度？",
+        "sources": [
+          {
+            "name": "Moneycontrol",
+            "url": "https://www.moneycontrol.com/technology/user-asks-google-s-gemini-why-kfc-is-called-kfc-15-times-chatbot-jokes-about-shutting-down-its-servers-and-finding-him-after-chatgpt-mention-article-14088676.html",
+            "date": "2026-11"
+          },
+          {
+            "name": "Yahoo Tech",
+            "url": "https://tech.yahoo.com/ai/gemini/articles/man-keeps-asking-gemini-kfc-161603817.html",
+            "date": "2026-11"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-ever-01",
+      "deck": "fate",
+      "status": "active",
+      "year": "evergreen",
+      "topic": "genai",
+      "title": "作為一個大型語言模型，我無法……",
+      "meme": "AI 的拒絕信寫得比我的人生規劃還完整。",
+      "scenario": "你請 AI 幫忙寫作業，它回：「作為一個大型語言模型，我無法協助這個請求。」但你只想要一個大綱。",
+      "imageId": "card-ever-01",
+      "factLevels": [
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "換句話問到它肯答",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你繞了幾個彎，終於問到類似答案；拿到內容，也讓自己習慣鑽護欄漏洞。"
+        },
+        {
+          "id": "B",
+          "label": "問它為什麼拒絕並調整需求",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你追問原因，發現是提示不清或政策限制；重新描述需求後，得到可用的協助。"
+        }
+      ],
+      "reveal": {
+        "facts": "OpenAI Model Spec 等公開文件要求模型在越權、敏感或違反政策的請求上拒絕；使用者因此常遇到「作為一個大型語言模型，我無法協助這個請求」這類制式句型，並把它變成網路迷因。",
+        "context": "這是對常見模型行為的觀察，各模型與版本不盡相同，並非單一事件。",
+        "lesson": "被拒絕時先確認需求與界線，而不是一直換句話繞過護欄。",
+        "discussion": "AI 的拒絕什麼時候是保護，什麼時候是過度保守？",
+        "sources": [
+          {
+            "name": "OpenAI Model Spec",
+            "url": "https://openai.com/index/introducing-the-model-spec/",
+            "date": "2024-05-08"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-08",
+      "deck": "fate",
+      "status": "reserve",
+      "year": 2023,
+      "topic": "genai",
+      "title": "招牌上的字，只有 AI 看得懂",
+      "meme": "清朝皇帝御賜 ChatGPT。",
+      "scenario": "你用 AI 生成一張老街宣傳圖，招牌上的中文字變成鬼畫符，但整體氣氛超好。",
+      "imageId": "card-23-08",
+      "factLevels": [
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接用 AI 招牌圖",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "圖很漂亮，但招牌上的字沒人看得懂；活動當天，參加者找不到店。"
+        },
+        {
+          "id": "B",
+          "label": "人工重做文字",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你把文字重排、重畫，花掉一些時間；成品終於能讀，也保住品牌。"
+        }
+      ],
+      "reveal": {
+        "facts": "早期生成式圖片工具在畫面中產生文字（尤其漢字、招牌、海報字）時，常出現筆畫扭曲、錯字或無意義符號，被中文使用者戲稱「鬼畫符」「AI 甲骨文」。",
+        "context": "這是文化觀察而不是單一新聞事件：AI 生成的街景圖中，招牌文字常變成意義不明的亂碼，也成為辨識 AI 圖片的線索。",
+        "lesson": "圖片中的文字是內容的一部分；品牌、菜單、公告不能交給模型自由發揮。",
+        "discussion": "如果 AI 圖只有文字錯，其他都完美，你會將就使用嗎？",
+        "sources": [
+          {
+            "name": "華視新聞",
+            "url": "https://news.cts.com.tw/cts/local/202304/202304132165425.html",
+            "date": "2023-04-13"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-02",
+      "deck": "fate",
+      "status": "reserve",
+      "year": 2025,
+      "topic": "security",
+      "title": "同一個問題，兩個答案",
+      "meme": "世界上有兩個答案：一個是市場版，一個是合規版。",
+      "scenario": "你要選一個模型處理課堂資料，發現同一個政治敏感問題，在不同地區的版本回答不一樣。",
+      "imageId": "card-25-02",
+      "factLevels": [
+        "verified"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把敏感資料交給來源不明模型",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你省下採購流程，卻說不清資料去了哪裡；一旦出事，責任全在你身上。"
+        },
+        {
+          "id": "B",
+          "label": "改用可稽核方案",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你改用可稽核的本地或法遵方案；成本上升，但資料流向清楚。"
+        }
+      ],
+      "reveal": {
+        "facts": "2025 年 1 月，《衛報》實測 DeepSeek App，發現詢問天安門廣場、台灣等政治敏感議題時，回答會受到限制或迴避；報導認為這反映中國生成式 AI 的內容審查環境。",
+        "context": "這是模型回答層面的觀察，不代表所有版本或所有部署方式都相同。",
+        "lesson": "模型的價值觀與資料治理會跟著部署地區改變；敏感資料要選可稽核、可控制的方案。",
+        "discussion": "如果一個模型很好用，但你不確定它怎麼處理資料，你還會用嗎？",
+        "sources": [
+          {
+            "name": "The Guardian",
+            "url": "https://www.theguardian.com/technology/2025/jan/28/we-tried-out-deepseek-it-works-well-until-we-asked-it-about-tiananmen-square-and-taiwan",
+            "date": "2025-01-28"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-05",
+      "deck": "fate",
+      "status": "reserve",
+      "year": 2026,
+      "topic": "security",
+      "title": "公務電腦先卸載",
+      "meme": "AI 也有簽證問題。",
+      "scenario": "你負責的公部門系統想導入外國 AI 模型，長官收到命令：大多數政府系統不得使用 DeepSeek。",
+      "imageId": "card-26-05",
+      "factLevels": [
+        "verified"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把公部門資料貼進外國模型",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你省了採購流程，卻把資料送進不受控的環境；一旦被查到，責任難以收拾。"
+        },
+        {
+          "id": "B",
+          "label": "改用通過審查的內部模型",
+          "effect": {
+            "gpu": -1,
+            "risk": 0
+          },
+          "outcome": "你改用內部或已審查的模型；功能少一點，但資料留在可控範圍。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年 10 月，美國國土安全部（DHS）下令將中國 AI 公司深度求索（DeepSeek）的所有 AI 技術從大多數政府系統中移除，並禁止民用政府機構使用 DeepSeek 及藉其模型開發的技術。",
+        "context": "此舉被視為美中 AI 競爭與國安審查升溫的一環，也影響公部門的模型採購。",
+        "lesson": "模型選擇不只是功能比較，還牽涉資料主權、法規與供應鏈風險。",
+        "discussion": "如果一個模型功能最強，但所在國家與你的機構有法規衝突，你會怎麼選？",
+        "sources": [
+          {
+            "name": "BBC 中文",
+            "url": "https://www.bbc.com/zhongwen/articles/cmy0r4kd2462o/trad",
+            "date": "2026-10-20"
+          },
+          {
+            "name": "BBC English",
+            "url": "https://www.bbc.com/news/articles/cjkgeq0k1wevo",
+            "date": "2026-10-20"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-07",
+      "deck": "fate",
+      "status": "reserve",
+      "year": 2026,
+      "topic": "genai",
+      "title": "Carbon、Hydrogen、Neon，你選哪一台？",
+      "meme": "AI 模型命名比機油係數還難懂。",
+      "scenario": "新模型一個月出三次，名字從元素週期表到星座都有。老闆問你：「最貴的是不是最好？」",
+      "imageId": "card-26-07",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接買最貴旗艦方案",
+          "effect": {
+            "gpu": 1,
+            "risk": 1
+          },
+          "outcome": "你買了最貴方案，功能用不到一半；預算燒完，團隊還是回頭用舊工具。"
+        },
+        {
+          "id": "B",
+          "label": "先用免費額度與比較表",
+          "effect": {
+            "gpu": 0,
+            "risk": 0
+          },
+          "outcome": "你實測免費額度、整理比較表；沒有額外 GPU，但選型有依據。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年多家 AI 公司接連推出旗艦模型，命名包含 Carbon、Hydrogen、Neon、Astra 等；版本節奏快到讓一般使用者難以選擇。",
+        "context": "科技媒體忙著做「哪個型號、哪個檔位、哪種訂閱才划算」的比較表，反映模型名稱與版本混亂。",
+        "lesson": "選模型要看任務、成本、延遲與資料治理，不是看名字或價格。",
+        "discussion": "你會被「旗艦」兩個字影響嗎？你實際需要的是什麼？",
+        "sources": [
+          {
+            "name": "Gemini 4 選型指南",
+            "url": "https://codepick.dev/zh/guides/gemini-4-models/",
+            "date": "2026-11"
+          },
+          {
+            "name": "新浪財經",
+            "url": "https://finance.sina.com.cn/roll/2026-12-14/doc-inkecisc2945410.shtml",
+            "date": "2026-12-14"
           }
         ]
       }

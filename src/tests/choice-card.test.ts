@@ -48,7 +48,7 @@ const cards = {
     card("c2", "chance"),
     card("c3", "fate"),
     card("c4", "fate"),
-    card("r1", "chance", "reserve"),
+    card("r1", "fate", "reserve"),
   ],
 };
 
@@ -132,6 +132,19 @@ test("牌堆只抽 active，reserve 不進洗牌", () => {
   }
 });
 
+test("備用卡只改資料 status 就能換進主牌池（同副牌）", () => {
+  const swapped = {
+    cards: cards.cards.map((c) => {
+      if (c.id === "c3") return { ...c, status: "reserve" };
+      if (c.id === "r1") return { ...c, status: "active" };
+      return c;
+    }),
+  };
+  const s = createGame({ players: ["A", "B"], config, board, cards: swapped, seed: 1 });
+  assert.deepEqual([...s.deckState.fate].sort(), ["c4", "r1"]);
+  assert.deepEqual([...s.deckState.chance].sort(), ["c1", "c2"]);
+});
+
 test("同一局不重複抽卡；抽完才重新洗牌", () => {
   let s = newGame(7);
   const seen: string[] = [];
@@ -147,4 +160,21 @@ test("同一局不重複抽卡；抽完才重新洗牌", () => {
   // 第三次抽牌才重新洗回兩張 active。
   s = triggerTile(atCardTile(s, 0), { board, questions: { questions: [] }, cards, config });
   assert.equal(s.deckState.chance.length, 1);
+});
+
+test("命運牌同一局不重複抽卡；抽完才重新洗牌", () => {
+  let s = newGame(11);
+  const seen: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    s = triggerTile(atCardTile(s, 1), { board, questions: { questions: [] }, cards, config });
+    seen.push(s.pending.card.id);
+    s = resolveCard(s, { config, optionId: "B" });
+    s.turnIndex = 0;
+    s.phase = PHASE.WAIT_ROLL;
+  }
+  assert.equal(new Set(seen).size, 2);
+  assert.equal(s.deckState.fate.length, 0);
+  // 第三次抽牌才重新洗回兩張 active。
+  s = triggerTile(atCardTile(s, 1), { board, questions: { questions: [] }, cards, config });
+  assert.equal(s.deckState.fate.length, 1);
 });

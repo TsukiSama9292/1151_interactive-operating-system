@@ -22,7 +22,7 @@
   <text x="200" y="290" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="26" font-weight="600" fill="#ffcf6e" text-anchor="middle" opacity="1.0" letter-spacing="0">23:47</text>
   <rect x="900" y="210" width="180" height="150" rx="10" fill="#1c2549" stroke="#ff6b9e" stroke-width="3"/>
   <text x="990" y="275" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="44" font-weight="900" fill="#ff6b9e" text-anchor="middle" opacity="1.0" letter-spacing="0">AI</text>
-  <text x="990" y="316" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="16" font-weight="600" fill="#e9e3ff" text-anchor="middle" opacity="1.0" letter-spacing="0">GENERATED</text>
+  <text x="990" y="316" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="18" font-weight="600" fill="#e9e3ff" text-anchor="middle" opacity="1.0" letter-spacing="0">AI 生成</text>
 </g>
 <g transform="translate(610 430)">
   <circle cx="0" cy="-150" r="34" fill="#f0c9a6"/>

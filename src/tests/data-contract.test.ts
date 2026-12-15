@@ -101,12 +101,14 @@ test("questions 30 題通過 level/topic 矩陣與基本完整性", () => {
 });
 
 test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可查", () => {
-  // 工單 02 先完成 20 張機會卡；工單 03 再補 20 張命運與 4 張備用。
+  // 工單 03 完成完整 44 卡：20 機會 active、20 命運 active、4 備用。
   const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
-  expect(cs.length).toBeGreaterThanOrEqual(22);
+  expect(cs).toHaveLength(44);
   expect(new Set(cs.map((c) => c.id)).size).toBe(cs.length);
-  expect(cs.filter((c) => c.deck === "chance").length).toBeGreaterThanOrEqual(20);
-  expect(cs.filter((c) => c.deck === "fate").length).toBeGreaterThanOrEqual(2);
+  expect(cs.filter((c) => c.deck === "chance")).toHaveLength(20);
+  expect(cs.filter((c) => c.deck === "fate")).toHaveLength(24);
+  expect(cs.filter((c) => c.status === "active")).toHaveLength(40);
+  expect(cs.filter((c) => c.status === "reserve")).toHaveLength(4);
 
   const levels = new Set(["verified", "meme", "unsettled", "ai-generated"]);
   for (const c of cs) {
@@ -157,17 +159,23 @@ test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可
   }
 });
 
-test("機會牌組為 20 張 active：卡圖引用、兩選項與效果值域完整", () => {
+test("完整 44 卡契約：機會／命運／備用都有卡圖、兩選項與效果值域", () => {
   const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
   const assets = (cardAssetsJson as unknown as { assets: Record<string, unknown>[] }).assets;
   const chance = cs.filter((c) => c.deck === "chance");
+  const fate = cs.filter((c) => c.deck === "fate" && c.status === "active");
+  const reserve = cs.filter((c) => c.status === "reserve");
   expect(chance).toHaveLength(20);
   expect(chance.every((c) => c.status === "active")).toBe(true);
-  expect(new Set(chance.map((c) => c.id)).size).toBe(20);
+  expect(fate).toHaveLength(20);
+  expect(reserve).toHaveLength(4);
+  // 備用卡目前全屬命運牌組；換卡時在同一副牌內對調 active／reserve。
+  expect(reserve.every((c) => c.deck === "fate")).toBe(true);
+  expect(new Set(cs.map((c) => c.id)).size).toBe(44);
 
-  for (const c of chance) {
-    // 本工單要求 20 張機會卡都有卡圖；缺圖 fallback 留給其他牌組或授權異動。
-    expect(typeof c.imageId, `${c.id} 機會卡必須有卡圖`).toBe("string");
+  for (const c of cs) {
+    // 44 張卡都要有卡圖；缺圖 fallback 只在授權異動或載入失敗時使用。
+    expect(typeof c.imageId, `${c.id} 必須有卡圖`).toBe("string");
     const asset = assets.find((a) => a.id === c.imageId);
     expect(asset, `${c.id} 的 imageId ${c.imageId} 未登記在 card-assets.json`).toBeTruthy();
     expect(asset?.cardId, `${c.id} 的卡圖 cardId 不符`).toBe(c.id);
@@ -187,6 +195,45 @@ test("機會牌組為 20 張 active：卡圖引用、兩選項與效果值域完
       expect(risk, `${c.id}${o.id} 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
       expect(risk, `${c.id}${o.id} 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
     }
+  }
+});
+
+test("命運與備用卡效果逐張符合 spec 表", () => {
+  const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
+  const expected: Record<string, [number, number, number, number]> = {
+    "card-23-02": [2, 1, 0, -1],
+    "card-23-03": [2, 1, 0, 0],
+    "card-23-05": [2, 2, -1, 0],
+    "card-23-07": [1, 1, -1, 0],
+    "card-23-11": [1, 1, -1, 0],
+    "card-24-01": [2, 2, 0, -1],
+    "card-24-04": [1, 1, -1, 0],
+    "card-24-05": [2, 2, -1, 0],
+    "card-24-08": [2, 1, -1, 0],
+    "card-24-10": [2, 1, -1, 0],
+    "card-24-11": [1, 1, 0, -1],
+    "card-25-04": [1, 1, 0, -1],
+    "card-25-06": [2, 1, 0, -1],
+    "card-25-08": [1, 1, 0, -1],
+    "card-25-09": [2, 1, -1, 0],
+    "card-26-02": [2, 2, 0, -1],
+    "card-26-03": [2, 1, 0, -1],
+    "card-26-08": [1, 2, -1, 0],
+    "card-26-09": [2, 1, 0, -1],
+    "card-ever-01": [1, 1, 0, -1],
+    "card-23-08": [1, 1, -1, 0],
+    "card-25-02": [1, 1, -1, 0],
+    "card-26-05": [1, 1, -1, 0],
+    "card-26-07": [1, 1, 0, 0],
+  };
+  expect(Object.keys(expected), "效果表必須覆蓋 24 張命運與備用卡").toHaveLength(24);
+  for (const [id, [ag, ar, bg, br]] of Object.entries(expected)) {
+    const card = cs.find((c) => c.id === id);
+    expect(card, `${id} 不在卡池`).toBeTruthy();
+    const options = card?.options as { id: string; effect: { gpu?: number; risk?: number } }[];
+    expect(options, `${id} 選項`).toHaveLength(2);
+    expect(options[0].effect, `${id} A 效果`).toEqual({ gpu: ag, risk: ar });
+    expect(options[1].effect, `${id} B 效果`).toEqual({ gpu: bg, risk: br });
   }
 });
 

@@ -6,10 +6,11 @@
 
 ## 目前狀態
 
-- 20 張機會卡使用本專案原創 SVG 示意圖，`kind: "original"`、`rights: "original"`。
+- 44 張卡使用本專案原創 SVG 示意圖（20 機會、20 命運、4 備用），
+  `kind: "original"`、`rights: "original"`。
 - 每筆登記仍保留 `sourceUrl`、`publishedAt` 與 `credit`，記錄事實依據的報導，
   但**不代表**該媒體授權或背書本專案插畫。
-- `credit` 一律寫明「本專案原創示意圖，依〈媒體〉報導繪製」，不捏造攝影者、
+- `credit` 一律寫明「本專案原創示意圖，依〈來源〉繪製」，不捏造攝影者、
   不把插畫標成新聞照。
 - 尚未使用公開報導照片、網路迷因圖或 AI 生成圖；若未來加入，必須在
   `card-assets.json` 逐張登記類型、出處、日期、credit、rights 與 alt。

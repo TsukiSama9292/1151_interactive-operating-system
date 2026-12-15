@@ -89,9 +89,9 @@ Draco 模型需要解碼器；檔案複製自 three.js 範例（Draco 專案，A
 ## 卡牌圖片（原創示意）
 
 卡牌圖片不屬於 CC0 的 3D manifest，另見 `src/data/card-assets.json` 與
-`docs/legal/card-image-rights.md`。目前 20 張機會卡皆為本專案原創 SVG
-示意圖（`kind: "original"`、`rights: "original"`），由
-`scripts/gen_card_art.py` 產生，單張約 3–5KB、長邊 1200px；每筆仍登記
-事實依據的來源 URL、發布日期、`note` 與「依報導繪製」的 credit，但不主張媒體授權。
+`docs/legal/card-image-rights.md`。目前 44 張卡（20 機會、20 命運、4 備用）
+皆為本專案原創 SVG 示意圖（`kind: "original"`、`rights: "original"`），由
+`scripts/gen_card_art.py` 產生，單張約 2.8–4.6KB、長邊 1200px；每筆仍登記
+事實依據的來源 URL、發布日期、`note` 與「依〈來源〉繪製」的 credit，但不主張媒體授權。
 若未來改用報導照片或迷因圖，必須逐張登記 `classroom-use` 權利與出處，
 且 repo 公開時替換或移除。

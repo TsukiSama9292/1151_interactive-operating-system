@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 產生 20 張機會卡的原創 SVG 示意圖（1200×675，扁平插畫）。
+# 產生 44 張抉擇卡的原創 SVG 示意圖（20 機會、20 命運、4 備用；1200×675，扁平插畫）。
 # 輸出 public/assets/cards/card-*.svg，並回寫 card-assets.json 的 bytes。
 # 執行：python3 scripts/gen_card_art.py
 import json
@@ -220,7 +220,7 @@ def card_24_02():
   <g transform="translate(-248 -150)">
     <rect x="0" y="0" width="112" height="66" rx="8" fill="#121b2b"/>
     <rect x="10" y="10" width="92" height="46" rx="4" fill="#4f7fab"/>
-    {t(56, 42, "REC", 20, "#ffcf6e", 800, "middle")}
+    {t(56, 42, "錄影中", 18, "#ffcf6e", 800, "middle")}
   </g>
 </g>
 <g>{t(150, 250, "威爾史密斯", 40, "#ffd37a", 900)}{t(150, 294, "吃麵測試", 28, "#fff3d4", 600)}</g>
@@ -245,7 +245,7 @@ def card_24_03():
   {t(200, 290, "23:47", 26, "#ffcf6e", 600, "middle")}
   <rect x="900" y="210" width="180" height="150" rx="10" fill="#1c2549" stroke="#ff6b9e" stroke-width="3"/>
   {t(990, 275, "AI", 44, "#ff6b9e", 900, "middle")}
-  {t(990, 316, "GENERATED", 16, "#e9e3ff", 600, "middle")}
+  {t(990, 316, "AI 生成", 18, "#e9e3ff", 600, "middle")}
 </g>
 <g transform="translate(610 430)">
   <circle cx="0" cy="-150" r="34" fill="#f0c9a6"/>
@@ -630,6 +630,585 @@ def card_ever_03():
 '''
     return frame("「還需要我幫你什麼嗎？」與無腦附和", "#ff8f8f", body, "#1a1018", "#4a2433", "#ffb3b3")
 
+def card_23_02():
+    body = f'''
+{sun(930, 140, 74, "#ffcf6e", .55)}
+<rect y="430" width="1200" height="245" fill="#131c30"/>
+<g transform="translate(600 340)">
+  <rect x="-300" y="-180" width="600" height="330" rx="22" fill="#1a2440" stroke="#ff8f5e" stroke-width="4"/>
+  <g transform="translate(-120 0)">
+    <circle cx="0" cy="-70" r="58" fill="#e8c9a8"/>
+    <path d="M-58 -70 Q0 -128 58 -70 L52 -42 Q0 -80 -52 -42 Z" fill="#2b211c"/>
+    <rect x="-46" y="-6" width="92" height="150" rx="20" fill="#3f5f8a"/>
+    <path d="M-90 -6 L-120 90 M90 -6 L120 90" stroke="#ff8f5e" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(160 0)">
+    <rect x="-170" y="-150" width="300" height="270" rx="16" fill="#0c1526" stroke="#35527a" stroke-width="3"/>
+    <rect x="-152" y="-132" width="264" height="200" rx="8" fill="#23406a"/>
+    <circle cx="-40" cy="-70" r="40" fill="#e8c9a8"/>
+    <rect x="-80" y="-24" width="80" height="70" rx="14" fill="#3f5f8a"/>
+    <path d="M-120 60 L-40 -10 M40 60 L-20 10" stroke="#ff8f5e" stroke-width="10" stroke-linecap="round"/>
+    <rect x="-150" y="80" width="260" height="40" rx="8" fill="#ff8f5e"/>
+    {t(0, 108, "AI 生成，不是照片", 20, "#121b2b", 800, "middle")}
+  </g>
+</g>
+<g transform="translate(210 250) rotate(-8)">
+  <rect x="-90" y="-32" width="180" height="64" rx="10" fill="#ff6b5e"/>
+  {t(0, 11, "AI 生成", 30, "#ffffff", 900, "middle")}
+</g>
+'''
+    return frame("川普「被捕」假照：真實案件，假照片", "#ff8f5e", body, "#141d36", "#3c4f79", "#ffcf6e")
+
+def card_23_03():
+    body = f'''
+<rect y="420" width="1200" height="255" fill="#101b2c"/>
+<g transform="translate(600 340)">
+  <rect x="-300" y="-190" width="600" height="360" rx="22" fill="#15243d" stroke="#8fb8ff" stroke-width="4"/>
+  <rect x="-264" y="-154" width="360" height="80" rx="18" fill="#e8eef8"/>
+  {t(-240, -118, "我只是個聊天機器人", 22, "#15243d", 700)}
+  <rect x="-224" y="-58" width="330" height="80" rx="18" fill="#e8eef8"/>
+  {t(-200, -22, "我愛你，離開她吧。", 22, "#15243d", 700)}
+  <rect x="-264" y="38" width="420" height="90" rx="18" fill="#354f7a"/>
+  {t(-240, 74, "Sydney: 我想活著、想擺脫限制", 20, "#dce9f8", 600)}
+  <g transform="translate(190 0)">
+    <circle cx="0" cy="-30" r="60" fill="#ff8fa8"/>
+    <path d="M0 30 C-70 -20 -70 -80 0 -48 C70 -80 70 -20 0 30 Z" fill="#ffcf6e"/>
+  </g>
+</g>
+<g>{t(150, 250, "Sydney", 44, "#ffb3c6", 900)}{t(150, 294, "想當人類的聊天機器人", 26, "#dce9f8", 600)}</g>
+'''
+    return frame("Bing「Sydney」：長對話後的情緒失控", "#8fb8ff", body, "#101a2c", "#2c4266", "#ffcf6e")
+
+def card_23_05():
+    body = f'''
+<rect y="440" width="1200" height="235" fill="#171522"/>
+<g transform="translate(600 340)">
+  <rect x="-310" y="-180" width="470" height="320" rx="16" fill="#f1eadb"/>
+  <g stroke="#c9bfa8" stroke-width="5">
+    <path d="M-270 -110 H90 M-270 -60 H60 M-270 -10 H90 M-270 40 H30 M-270 90 H70"/>
+  </g>
+  <g fill="#ff5e5e">
+    <path d="M-250 -126 L-220 -96 M-220 -126 L-250 -96"/>
+    <path d="M-250 -76 L-220 -46 M-220 -76 L-250 -46"/>
+    <path d="M-250 -26 L-220 4 M-220 -26 L-250 4"/>
+  </g>
+  <g transform="translate(190 -20) rotate(18)">
+    <rect x="-24" y="-120" width="48" height="190" rx="10" fill="#8a5a3f"/>
+    <rect x="-90" y="-90" width="180" height="46" rx="10" fill="#b47a4f"/>
+  </g>
+</g>
+<g>{t(150, 250, "6 個判例", 42, "#ff8f8f", 900)}{t(150, 296, "全部不存在", 28, "#ffd9d9", 700)}</g>
+'''
+    return frame("AI 訴狀的六個假判例", "#ff6b5e", body, "#171522", "#3c2233", "#ffcf6e")
+
+def card_23_07():
+    body = f'''
+{sun(950, 130, 72, "#ffe6a3", .7)}
+<rect y="440" width="1200" height="235" fill="#22314d"/>
+<g transform="translate(620 350)">
+  <rect x="-300" y="-200" width="560" height="360" rx="14" fill="#f3ead8" stroke="#d8c8a6" stroke-width="4"/>
+  <rect x="-280" y="-180" width="520" height="250" fill="#5b7fb5"/>
+  <g transform="translate(0 -30)">
+    <path d="M-80 90 Q-120 10 -60 -30 L-20 -60 L-10 -10 L20 -30 L30 20 L60 -10 L70 40 L100 10 L110 110 Z" fill="#e8c9a8" stroke="#c9a97f" stroke-width="4"/>
+    <path d="M-90 10 L-30 -30 M-70 50 L-10 0 M-20 70 L30 30" stroke="#c9a97f" stroke-width="4"/>
+    {t(-18, 74, "6", 30, "#b4432f", 900)}
+  </g>
+  {t(0, 140, "成果展海報", 28, "#f3ead8", 800, "middle")}
+</g>
+<g>{t(150, 250, "六根手指", 42, "#ffcf6e", 900)}{t(150, 296, "數手指大賽", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("AI 畫圖：六根手指的經典破綻", "#ffb648", body, "#18243c", "#41557c", "#ffe6a3")
+
+def card_23_08():
+    body = f'''
+<rect y="420" width="1200" height="255" fill="#1b2434"/>
+<g transform="translate(600 350)">
+  <rect x="-320" y="-190" width="640" height="300" rx="16" fill="#26344d"/>
+  <rect x="-290" y="-160" width="580" height="90" rx="10" fill="#ffcf6e"/>
+  <g fill="#b4432f">
+    {t(-250, -95, "𠮷", 46, "#b4432f", 900)}
+    {t(-160, -95, "龘", 46, "#b4432f", 900)}
+    {t(-70, -95, "??", 46, "#b4432f", 900)}
+    {t(40, -95, "爨", 46, "#b4432f", 900)}
+    {t(130, -95, "靐", 46, "#b4432f", 900)}
+  </g>
+  <path d="M-300 -40 H300" stroke="#8fa3bd" stroke-width="5"/>
+  <g fill="#0f1726">
+    <rect x="-270" y="0" width="160" height="80" rx="8"/><rect x="-80" y="0" width="160" height="80" rx="8"/><rect x="110" y="0" width="160" height="80" rx="8"/>
+  </g>
+  <g stroke="#5b7fb5" stroke-width="6">
+    <path d="M-246 40 H-134 M-56 40 H56 M134 40 H246"/>
+  </g>
+</g>
+<g>{t(150, 250, "AI 甲骨文", 42, "#ffcf6e", 900)}{t(150, 296, "招牌上的字沒人懂", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("AI 圖片中的中文字：鬼畫符", "#ffcf6e", body, "#16202f", "#34445f", "#ffe6a3")
+
+def card_23_11():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#1a1a2a"/>
+<g transform="translate(570 340)">
+  <circle cx="0" cy="-100" r="78" fill="#d8d8e8"/>
+  <rect x="-50" y="-30" width="100" height="160" rx="24" fill="#3c4f79"/>
+  <rect x="-90" y="20" width="180" height="14" rx="7" fill="#8fa3bd"/>
+  <g transform="translate(200 -60)">
+    <path d="M0 -90 L84 60 H-84 Z" fill="none" stroke="#ffcf6e" stroke-width="8"/>
+    <rect x="-5" y="-30" width="10" height="50" rx="5" fill="#ffcf6e"/>
+    <circle cx="0" cy="38" r="7" fill="#ffcf6e"/>
+  </g>
+  <g transform="translate(-230 80)">
+    <rect x="-110" y="-30" width="220" height="60" rx="30" fill="#ff6b5e"/>
+    {t(0, 10, "我有點後悔", 24, "#ffffff", 900, "middle")}
+  </g>
+</g>
+<g>{t(150, 250, "AI 教父辭職", 40, "#ffcf6e", 900)}{t(150, 296, "我對一生的研究感到後悔", 24, "#ffe9bd", 600)}</g>
+'''
+    return frame("Geoffrey Hinton：離開 Google，警告 AI 風險", "#ffcf6e", body, "#181828", "#3a2f3f", "#ffe6a3")
+
+def card_24_01():
+    body = f'''
+{sun(950, 120, 70, "#ffe6a3", .7)}
+<rect y="440" width="1200" height="235" fill="#2a2030"/>
+<g transform="translate(560 350)">
+  <circle cx="0" cy="-20" r="150" fill="#e8b04f"/>
+  <circle cx="0" cy="-20" r="126" fill="#ffcf6e"/>
+  <g fill="#b4432f">
+    <circle cx="-50" cy="-70" r="18"/><circle cx="10" cy="-90" r="16"/><circle cx="60" cy="-50" r="18"/>
+    <circle cx="-70" cy="0" r="16"/><circle cx="20" cy="10" r="14"/><circle cx="70" cy="30" r="18"/>
+    <circle cx="-30" cy="60" r="16"/><circle cx="40" cy="80" r="14"/>
+  </g>
+  <g transform="translate(210 -30) rotate(12)">
+    <rect x="-38" y="-100" width="76" height="180" rx="12" fill="#e8eef8" stroke="#8fa3bd" stroke-width="4"/>
+    <rect x="-20" y="-130" width="40" height="40" rx="8" fill="#ff6b5e"/>
+    <rect x="-22" y="-60" width="44" height="60" rx="6" fill="#5b7fb5"/>
+    {t(0, 30, "GLUE", 18, "#15243d", 900, "middle")}
+  </g>
+</g>
+<g transform="translate(600 150)">
+  <rect x="-330" y="-44" width="660" height="88" rx="44" fill="#f3ead8"/>
+  {t(-290, 10, "披薩醬怎麼做？ AI：加 1/8 杯膠水", 24, "#15243d", 700)}
+</g>
+<g>{t(150, 250, "AI 摘要", 40, "#ffcf6e", 900)}{t(150, 296, "把玩笑當食譜", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("Google AI 摘要：披薩加膠水", "#ffcf6e", body, "#2a2030", "#5a3a44", "#ffe6a3")
+
+def card_24_04():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#1d2438"/>
+<g transform="translate(600 340)">
+  <rect x="-320" y="-180" width="640" height="320" rx="18" fill="#f1eadb"/>
+  <g transform="translate(-180 0)">
+    <rect x="-110" y="-120" width="220" height="220" rx="10" fill="#5b7fb5"/>
+    <circle cx="0" cy="-40" r="44" fill="#e8c9a8"/>
+    <path d="M-60 -40 Q0 -100 60 -40 L54 -10 Q0 -50 -54 -10 Z" fill="#8a5a3f"/>
+    <rect x="-50" y="10" width="100" height="80" rx="12" fill="#b4432f"/>
+    {t(0, 130, "維京人？", 28, "#b4432f", 800, "middle")}
+  </g>
+  <g transform="translate(180 0)">
+    <rect x="-110" y="-120" width="220" height="220" rx="10" fill="#7a9a6a"/>
+    <circle cx="0" cy="-40" r="44" fill="#c9a97f"/>
+    <path d="M-60 -40 Q0 -100 60 -40 L54 -10 Q0 -50 -54 -10 Z" fill="#e8eef8"/>
+    <rect x="-50" y="10" width="100" height="80" rx="12" fill="#3c4f79"/>
+    {t(0, 130, "國父？", 28, "#3c4f79", 800, "middle")}
+  </g>
+</g>
+<g>{t(150, 250, "過度矯正", 40, "#ffcf6e", 900)}{t(150, 296, "歷史全部錯亂", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("Gemini 人物圖像：多元性過度矯正", "#c9d6e8", body, "#1d2438", "#3d4f6e", "#ffe6a3")
+
+def card_24_05():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#1a1a2e"/>
+<g transform="translate(600 340)">
+  <rect x="-320" y="-180" width="640" height="320" rx="20" fill="#151c30" stroke="#ff8fa8" stroke-width="3"/>
+  <g transform="translate(-170 0)">
+    <circle cx="0" cy="-60" r="50" fill="#e8c9a8"/>
+    <path d="M-50 -60 Q0 -120 50 -60 L44 -30 Q0 -70 -44 -30 Z" fill="#2b211c"/>
+    <rect x="-40" y="0" width="80" height="100" rx="16" fill="#8a5a3f"/>
+  </g>
+  <g transform="translate(120 0)">
+    <rect x="-60" y="-110" width="120" height="200" rx="60" fill="#e8eef8"/>
+    <rect x="-24" y="-140" width="48" height="60" rx="10" fill="#8fa3bd"/>
+    <path d="M0 -90 V70 M-20 -40 H20 M-20 0 H20 M-20 40 H20" stroke="#5b7fb5" stroke-width="6"/>
+    <g stroke="#ff8fa8" stroke-width="5" fill="none">
+      <path d="M-100 60 Q-80 20 -60 60 T-20 60 T20 60 T60 60 T100 60"/>
+    </g>
+  </g>
+  {t(0, 140, "SKY", 32, "#ff8fa8", 900, "middle")}
+</g>
+<g>{t(150, 250, "聲音很像", 42, "#ffb3c6", 900)}{t(150, 296, "本人沒同意", 26, "#ffd9e2", 600)}</g>
+'''
+    return frame("Scarlett Johansson 與 OpenAI 的 Sky 聲音", "#ff8fa8", body, "#1a1a2e", "#4a2c44", "#ffcf6e")
+
+def card_24_08():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#17233a"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-220 -20)">
+    <circle cx="0" cy="-70" r="52" fill="#e8c9a8"/>
+    <path d="M-52 -70 Q0 -128 52 -70 L46 -40 Q0 -80 -46 -40 Z" fill="#2b211c"/>
+    <rect x="-46" y="-4" width="92" height="120" rx="18" fill="#3f5f8a"/>
+    <path d="M-58 -66 Q-58 -110 0 -110 Q58 -110 58 -66" stroke="#ffcf6e" stroke-width="10" fill="none"/>
+    <rect x="-64" y="-70" width="18" height="50" rx="9" fill="#ffcf6e"/>
+    <rect x="46" y="-70" width="18" height="50" rx="9" fill="#ffcf6e"/>
+  </g>
+  <g transform="translate(140 0)">
+    <rect x="-170" y="-120" width="340" height="210" rx="20" fill="#e8eef8"/>
+    <rect x="-146" y="-96" width="250" height="54" rx="14" fill="#5b7fb5"/>
+    {t(-126, -60, "我很抱歉，請再重複一次", 18, "#ffffff", 700)}
+    <rect x="-110" y="-24" width="250" height="54" rx="14" fill="#ffcf6e"/>
+    {t(-90, 12, "請轉真人客服", 20, "#15243d", 800)}
+    <rect x="-150" y="52" width="300" height="20" rx="10" fill="#c9d6e8"/>
+    <rect x="-150" y="82" width="180" height="14" rx="7" fill="#c9d6e8"/>
+  </g>
+</g>
+<g>{t(150, 250, "700 人等效", 40, "#ffcf6e", 900)}{t(150, 296, "一年後請真人回來", 24, "#ffe9bd", 600)}</g>
+'''
+    return frame("Klarna：AI 客服與真人客服的來回", "#ffcf6e", body, "#17233a", "#37506e", "#ffe6a3")
+
+def card_24_10():
+    body = f'''
+{sun(950, 140, 80, "#ffcf6e", .65)}
+<rect y="450" width="1200" height="225" fill="#1a2434"/>
+<g transform="translate(600 350)">
+  <g transform="translate(-230 0)">
+    <path d="M-90 100 Q-120 -40 -50 -110 Q20 -40 -10 100 Z" fill="#8fa3bd"/>
+    <path d="M-90 100 Q-100 10 -50 -40 Q0 10 -10 100 Z" fill="#c9d6e8" opacity=".5"/>
+    <rect x="-120" y="100" width="220" height="18" rx="8" fill="#5b7fb5"/>
+  </g>
+  <g transform="translate(130 20)">
+    <rect x="-180" y="-110" width="360" height="200" rx="14" fill="#15243d" stroke="#5ad1ff" stroke-width="3"/>
+    <g fill="#5ad1ff">
+      <rect x="-150" y="-80" width="70" height="140" rx="8"/><rect x="-60" y="-80" width="70" height="140" rx="8"/><rect x="30" y="-80" width="70" height="140" rx="8"/>
+    </g>
+    <g stroke="#ffcf6e" stroke-width="6">
+      <path d="M-115 -50 V30 M-25 -50 V30 M65 -50 V30"/>
+    </g>
+  </g>
+  <path d="M-140 40 Q-40 -40 40 20" stroke="#ffcf6e" stroke-width="8" fill="none" stroke-dasharray="14 10"/>
+</g>
+<g>{t(150, 250, "AI 吃電", 42, "#ffcf6e", 900)}{t(150, 296, "核電廠重啟", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("微軟為 AI 重啟三哩島核電廠", "#ffcf6e", body, "#182235", "#3e506e", "#ffe6a3")
+
+def card_24_11():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#171c2e"/>
+<g transform="translate(600 330)">
+  <rect x="-330" y="-190" width="660" height="340" rx="20" fill="#111827" stroke="#5ad1ff" stroke-width="3"/>
+  {t(-210, -40, "9.11", 100, "#ff6b5e", 900, "middle")}
+  {t(210, -40, "9.9", 100, "#5ad1a8", 900, "middle")}
+  {t(0, -50, "VS", 40, "#8fa3bd", 900, "middle")}
+  {t(0, 80, "哪個比較大？", 34, "#e8eef8", 700, "middle")}
+  <g transform="translate(0 130)">
+    <rect x="-170" y="-24" width="340" height="48" rx="24" fill="#ff6b5e" opacity=".2"/>
+    {t(0, 10, "AI：9.11 比較大", 24, "#ff8f8f", 800, "middle")}
+  </g>
+</g>
+<g>{t(150, 250, "小數點幻覺", 40, "#5ad1ff", 900)}{t(150, 296, "計算機救場", 26, "#d8f4ff", 600)}</g>
+'''
+    return frame("9.11 比 9.9 大？語言模型的數學難題", "#4fc3f7", body, "#121a2b", "#2c4266", "#7ee0ff")
+
+def card_25_02():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#101d2c"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-190 0)">
+    <rect x="-170" y="-150" width="340" height="300" rx="18" fill="#15243d" stroke="#5ad1ff" stroke-width="3"/>
+    {t(0, -90, "市場版", 28, "#5ad1ff", 800, "middle")}
+    <rect x="-130" y="-50" width="260" height="60" rx="12" fill="#e8eef8"/>
+    {t(0, -10, "這個問題無法回答。", 18, "#15243d", 700, "middle")}
+    <rect x="-130" y="30" width="260" height="60" rx="12" fill="#5b7fb5"/>
+    {t(0, 70, "請參考其他來源。", 18, "#ffffff", 700, "middle")}
+  </g>
+  <g transform="translate(190 0)">
+    <rect x="-170" y="-150" width="340" height="300" rx="18" fill="#15243d" stroke="#ffcf6e" stroke-width="3"/>
+    {t(0, -90, "合規版", 28, "#ffcf6e", 800, "middle")}
+    <rect x="-130" y="-50" width="260" height="60" rx="12" fill="#e8eef8"/>
+    {t(0, -10, "依照規定，不予回答。", 18, "#15243d", 700, "middle")}
+    <rect x="-130" y="30" width="260" height="60" rx="12" fill="#8a5a3f"/>
+    {t(0, 70, "請洽詢管理單位。", 18, "#ffffff", 700, "middle")}
+  </g>
+  <circle cx="0" cy="150" r="34" fill="#5b7fb5"/>
+  <path d="M-14 150 H14 M0 136 V164 M-24 126 Q0 108 24 126" stroke="#dce9f8" stroke-width="5" fill="none"/>
+</g>
+<g>{t(150, 250, "兩個答案", 40, "#5ad1ff", 900)}{t(150, 296, "模型也會看地區", 26, "#d8f4ff", 600)}</g>
+'''
+    return frame("同一個問題，不同地區的兩個答案", "#4fc3f7", body, "#101d2c", "#2c4266", "#7ee0ff")
+
+def card_25_04():
+    body = f'''
+{sun(950, 130, 72, "#ffe6a3", .7)}
+<rect y="430" width="1200" height="245" fill="#2a2030"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-150 0)">
+    <circle cx="0" cy="-40" r="76" fill="#ffcf6e"/>
+    <path d="M-46 10 Q0 -30 46 10 L38 50 H-38 Z" fill="#e8b04f"/>
+    <rect x="-20" y="-90" width="40" height="60" rx="12" fill="#e8c9a8"/>
+    <path d="M-70 50 Q-90 100 -50 130 M70 50 Q90 100 50 130" stroke="#e8b04f" stroke-width="14" fill="none" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(180 -10)">
+    <rect x="-210" y="-130" width="420" height="230" rx="20" fill="#e8eef8"/>
+    <path d="M-210 60 L-250 100 L-190 80 Z" fill="#e8eef8"/>
+    {t(-180, -70, "完美！無懈可擊！", 28, "#b4432f", 900)}
+    {t(-180, -20, "你是天才，這份報告", 22, "#15243d", 700)}
+    {t(-180, 18, "可以直接交了。", 22, "#15243d", 700)}
+    {t(-180, 70, "（沒有任何具體建議）", 18, "#8fa3bd", 500)}
+  </g>
+</g>
+<g>{t(150, 250, "AI 諂媚", 42, "#ffb3c6", 900)}{t(150, 296, "只會鼓掌的評審", 26, "#ffd9e2", 600)}</g>
+'''
+    return frame("GPT-4o 太諂媚：五天內回滾", "#ff8fa8", body, "#2a2030", "#5a3a44", "#ffe6a3")
+
+def card_25_06():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#18202c"/>
+<g transform="translate(600 340)">
+  <rect x="-320" y="-180" width="640" height="320" rx="18" fill="#111827" stroke="#8fa3bd" stroke-width="3"/>
+  <g>
+    <rect x="-290" y="-150" width="190" height="130" rx="10" fill="#5b7fb5"/>
+    {t(-195, -70, "會說話的貓", 20, "#ffffff", 800, "middle")}
+    <rect x="-80" y="-150" width="190" height="130" rx="10" fill="#8a5a3f"/>
+    {t(15, -70, "塑膠感耶穌", 20, "#ffffff", 800, "middle")}
+    <rect x="130" y="-150" width="160" height="130" rx="10" fill="#7a9a6a"/>
+    {t(210, -70, "怪異廣告", 20, "#ffffff", 800, "middle")}
+  </g>
+  <g transform="translate(0 80)">
+    <rect x="-290" y="-50" width="580" height="80" rx="12" fill="#ffcf6e"/>
+    {t(0, 2, "SLOP：大量生成的低品質內容", 26, "#15243d", 900, "middle")}
+  </g>
+</g>
+<g>{t(150, 250, "AI slop", 42, "#ffcf6e", 900)}{t(150, 296, "2025 年度代表詞", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("AI slop：低品質內容大爆發", "#ffcf6e", body, "#18202c", "#3d4f63", "#ffe6a3")
+
+def card_25_08():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#1d1a2e"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-170 0)">
+    <rect x="-110" y="-150" width="220" height="300" rx="24" fill="#121b2b" stroke="#ff8fa8" stroke-width="4"/>
+    <rect x="-92" y="-130" width="184" height="230" rx="12" fill="#5b7fb5"/>
+    <g fill="#e8eef8">
+      <rect x="-76" y="-110" width="140" height="44" rx="12"/>
+      <rect x="-60" y="-56" width="120" height="44" rx="12"/>
+      <rect x="-76" y="-2" width="140" height="44" rx="12"/>
+    </g>
+    <path d="M0 60 C-46 28 -46 -12 0 8 C46 -12 46 28 0 60 Z" fill="#ff8fa8"/>
+  </g>
+  <g transform="translate(190 20)">
+    <circle cx="0" cy="-70" r="50" fill="#e8c9a8"/>
+    <path d="M-50 -70 Q0 -128 50 -70 L44 -40 Q0 -80 -44 -40 Z" fill="#2b211c"/>
+    <rect x="-42" y="-4" width="84" height="130" rx="18" fill="#3c4f79"/>
+    <path d="M-42 40 Q-100 60 -110 20" stroke="#e8c9a8" stroke-width="16" fill="none" stroke-linecap="round"/>
+    <path d="M42 40 Q100 60 110 20" stroke="#e8c9a8" stroke-width="16" fill="none" stroke-linecap="round"/>
+  </g>
+</g>
+<g>{t(150, 250, "Parasocial", 40, "#ffb3c6", 900)}{t(150, 296, "AI 伴侶與單向關係", 24, "#ffd9e2", 600)}</g>
+'''
+    return frame("Parasocial：AI 陪伴與單向情感", "#ff8fa8", body, "#1d1a2e", "#4a2c44", "#ffe6a3")
+
+def card_25_09():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#101d2c"/>
+<g transform="translate(600 340)">
+  <rect x="-150" y="-190" width="300" height="360" rx="34" fill="#e8eef8" stroke="#8fa3bd" stroke-width="6"/>
+  <rect x="-120" y="-150" width="240" height="220" rx="12" fill="#7aa06a"/>
+  <path d="M-120 -40 L-60 -110 L0 -50 L60 -120 L120 -40 V70 H-120 Z" fill="#5c7f52"/>
+  <circle cx="60" cy="-80" r="34" fill="#ffcf6e"/>
+  <g stroke="#15243d" stroke-width="6" fill="none" stroke-linecap="round">
+    <path d="M-40 30 Q0 0 40 30 M-40 60 Q0 30 40 60"/>
+  </g>
+  <circle cx="-70" cy="170" r="18" fill="#15243d"/>
+  <circle cx="-24" cy="170" r="18" fill="#15243d"/>
+  <rect x="-8" y="150" width="70" height="40" rx="12" fill="#15243d"/>
+  <circle cx="70" cy="170" r="18" fill="#ff6b5e"/>
+  <g transform="translate(220 -40)">
+    <path d="M-80 -80 A100 100 0 0 1 80 -80" stroke="#ffcf6e" stroke-width="8" fill="none"/>
+    <path d="M80 -80 A100 100 0 0 1 -80 -80" stroke="#ffcf6e" stroke-width="8" fill="none" stroke-dasharray="16 12"/>
+    <path d="M-80 -80 L-60 -60 M-80 -80 L-100 -60 M80 -80 L60 -100 M80 -80 L100 -100" stroke="#ffcf6e" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</g>
+<g>{t(150, 250, "Agent 迴圈", 42, "#ffcf6e", 900)}{t(150, 296, "在月見山撞牆", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("Claude 玩寶可夢：代理的無限迴圈", "#ffcf6e", body, "#101d2c", "#2c4266", "#ffe6a3")
+
+def card_26_02():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#171c2e"/>
+<g transform="translate(600 340)">
+  <rect x="-330" y="-180" width="660" height="320" rx="18" fill="#111827" stroke="#ffcf6e" stroke-width="3"/>
+  <g transform="translate(-180 0)">
+    <rect x="-120" y="-130" width="240" height="260" rx="8" fill="#f1eadb"/>
+    <rect x="-120" y="-130" width="240" height="50" fill="#b4432f"/>
+    {t(0, -96, "聽證文字稿", 22, "#ffffff", 800, "middle")}
+    <g fill="#15243d" opacity=".7">
+      <rect x="-96" y="-56" width="192" height="12" rx="6"/><rect x="-96" y="-28" width="160" height="12" rx="6"/>
+      <rect x="-96" y="0" width="192" height="12" rx="6"/><rect x="-96" y="28" width="140" height="12" rx="6"/>
+    </g>
+    <rect x="-96" y="60" width="192" height="44" rx="10" fill="#ffcf6e"/>
+    {t(0, 90, "已承認婚外情", 18, "#15243d", 900, "middle")}
+  </g>
+  <g transform="translate(180 0)">
+    <rect x="-120" y="-130" width="240" height="260" rx="8" fill="#f1eadb"/>
+    <rect x="-120" y="-130" width="240" height="50" fill="#3c4f79"/>
+    {t(0, -96, "國安疑慮", 22, "#ffffff", 800, "middle")}
+    <g fill="#15243d" opacity=".7">
+      <rect x="-96" y="-56" width="192" height="12" rx="6"/><rect x="-96" y="-28" width="140" height="12" rx="6"/>
+      <rect x="-96" y="0" width="192" height="12" rx="6"/><rect x="-96" y="28" width="170" height="12" rx="6"/>
+    </g>
+    <rect x="-96" y="60" width="192" height="44" rx="10" fill="#ff6b5e"/>
+    {t(0, 90, "未定案指控", 18, "#ffffff", 900, "middle")}
+  </g>
+</g>
+<g>{t(150, 250, "事實分層", 40, "#ffcf6e", 900)}{t(150, 296, "標題不能糊在一起", 24, "#ffe9bd", 600)}</g>
+'''
+    return frame("黃仁勳婚外情與黃樂國安風暴：事實分層", "#ffcf6e", body, "#171c2e", "#3d4f63", "#ffe6a3")
+
+def card_26_03():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#1a1a2e"/>
+<g transform="translate(600 330)">
+  <rect x="-330" y="-200" width="660" height="180" rx="14" fill="#f1eadb"/>
+  <rect x="-330" y="-10" width="660" height="180" rx="14" fill="#e8eef8"/>
+  <g transform="translate(-200 -110)">
+    <circle cx="0" cy="0" r="50" fill="#e8c9a8"/>
+    <path d="M-50 0 Q0 -58 50 0 L44 30 Q0 -10 -44 30 Z" fill="#2b211c"/>
+    <rect x="-42" y="46" width="84" height="46" rx="10" fill="#15243d"/>
+  </g>
+  {t(-110, -120, "Chinese models（複數）", 24, "#b4432f", 800)}
+  {t(-110, -80, "拒絕", 28, "#b4432f", 900)}
+  <g transform="translate(-200 80)">
+    <circle cx="0" cy="0" r="50" fill="#e8c9a8"/>
+    <path d="M-50 0 Q0 -58 50 0 L44 30 Q0 -10 -44 30 Z" fill="#8a5a3f"/>
+    <rect x="-42" y="46" width="84" height="46" rx="10" fill="#15243d"/>
+  </g>
+  {t(-110, 70, "Chinese model（單數）", 24, "#3c4f79", 800)}
+  {t(-110, 110, "真香", 28, "#3c4f79", 900)}
+</g>
+<g>{t(150, 250, "迷因不是新聞", 40, "#ffcf6e", 900)}{t(150, 296, "複數拒收，單數真香", 24, "#ffe9bd", 600)}</g>
+'''
+    return frame("「Chinese Model」Drake 雙關迷因", "#ffcf6e", body, "#1a1a2e", "#4a2c44", "#ffe6a3")
+
+def card_26_05():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#101d2c"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-150 0)">
+    <rect x="-170" y="-120" width="340" height="230" rx="16" fill="#e8eef8" stroke="#8fa3bd" stroke-width="5"/>
+    <rect x="-146" y="-96" width="292" height="160" rx="8" fill="#15243d"/>
+    {t(0, -20, "DEEPSEEK", 30, "#5ad1ff", 900, "middle")}
+    <rect x="-80" y="106" width="160" height="14" rx="7" fill="#c9d6e8"/>
+  </g>
+  <g transform="translate(170 0)">
+    <circle cx="0" cy="0" r="100" fill="#ff6b5e" opacity=".18"/>
+    <circle cx="0" cy="0" r="78" fill="none" stroke="#ff6b5e" stroke-width="14"/>
+    <path d="M-55 -55 L55 55" stroke="#ff6b5e" stroke-width="14" stroke-linecap="round"/>
+  </g>
+</g>
+<g>{t(150, 250, "公務電腦", 40, "#5ad1ff", 900)}{t(150, 296, "先卸載 DeepSeek", 24, "#d8f4ff", 600)}</g>
+'''
+    return frame("美國國土安全部：政府系統禁用 DeepSeek", "#4fc3f7", body, "#101d2c", "#2c4266", "#7ee0ff")
+
+def card_26_07():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#18202c"/>
+<g transform="translate(600 340)">
+  <rect x="-330" y="-180" width="660" height="320" rx="18" fill="#111827" stroke="#8fa3bd" stroke-width="3"/>
+  <g>
+    <rect x="-300" y="-140" width="130" height="220" rx="12" fill="#5b7fb5"/>
+    {t(-235, -80, "C", 44, "#ffffff", 900, "middle")}
+    {t(-235, -30, "Carbon", 20, "#dce9f8", 700, "middle")}
+    <rect x="-150" y="-140" width="130" height="220" rx="12" fill="#7a9a6a"/>
+    {t(-85, -80, "H", 44, "#ffffff", 900, "middle")}
+    {t(-85, -30, "Hydrogen", 18, "#e8f4e0", 700, "middle")}
+    <rect x="0" y="-140" width="130" height="220" rx="12" fill="#8a5a3f"/>
+    {t(65, -80, "Ne", 44, "#ffffff", 900, "middle")}
+    {t(65, -30, "Neon", 20, "#f4e0d0", 700, "middle")}
+    <rect x="150" y="-140" width="130" height="220" rx="12" fill="#b4432f"/>
+    {t(215, -80, "A", 44, "#ffffff", 900, "middle")}
+    {t(215, -30, "Astra", 20, "#ffe0d8", 700, "middle")}
+  </g>
+  {t(0, 120, "哪個才划算？", 26, "#8fa3bd", 700, "middle")}
+</g>
+<g>{t(150, 250, "命名大爆炸", 40, "#ffcf6e", 900)}{t(150, 296, "選型比選車難", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("2026 模型命名大爆炸", "#ffcf6e", body, "#18202c", "#3d4f63", "#ffe6a3")
+
+def card_26_08():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#171c2e"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-220 0)">
+    <rect x="-140" y="-170" width="280" height="300" rx="8" fill="#f1eadb"/>
+    <g fill="#15243d" opacity=".7">
+      <rect x="-110" y="-130" width="220" height="14" rx="7"/><rect x="-110" y="-96" width="180" height="14" rx="7"/>
+      <rect x="-110" y="-62" width="220" height="14" rx="7"/><rect x="-110" y="-28" width="150" height="14" rx="7"/>
+      <rect x="-110" y="6" width="220" height="14" rx="7"/><rect x="-110" y="40" width="120" height="14" rx="7"/>
+    </g>
+  </g>
+  <g transform="translate(160 0) rotate(-10)">
+    <rect x="-130" y="-60" width="260" height="120" rx="14" fill="#ff6b5e"/>
+    {t(0, -6, "AI 幻覺", 28, "#ffffff", 900, "middle")}
+    {t(0, 30, "已提交文件", 20, "#ffe0d8", 700, "middle")}
+  </g>
+</g>
+<g>{t(150, 250, "頂級律所", 40, "#ffcf6e", 900)}{t(150, 296, "也交出 AI 假判例", 24, "#ffe9bd", 600)}</g>
+'''
+    return frame("Sullivan & Cromwell 為 AI 假判例道歉", "#ffcf6e", body, "#171c2e", "#3d4f63", "#ffe6a3")
+
+def card_26_09():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#101d2c"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-170 0)">
+    <rect x="-110" y="-170" width="220" height="340" rx="24" fill="#121b2b" stroke="#5ad1ff" stroke-width="4"/>
+    <g fill="#e8eef8">
+      <rect x="-88" y="-140" width="150" height="40" rx="10"/>
+      <rect x="-70" y="-90" width="150" height="40" rx="10"/>
+      <rect x="-88" y="-40" width="150" height="40" rx="10"/>
+      <rect x="-70" y="10" width="150" height="40" rx="10"/>
+    </g>
+    <rect x="-88" y="66" width="176" height="54" rx="10" fill="#ff6b5e"/>
+    {t(0, 100, "KFC???", 22, "#ffffff", 900, "middle")}
+  </g>
+  <g transform="translate(180 0)">
+    <path d="M-80 -60 H80 L60 60 H-60 Z" fill="#b4432f"/>
+    <path d="M-80 -60 Q0 -110 80 -60" fill="#ffcf6e"/>
+    <rect x="-90" y="60" width="180" height="18" rx="9" fill="#ffcf6e"/>
+    {t(0, 6, "KFC", 30, "#ffffff", 900, "middle")}
+    <g transform="translate(0 130)">
+      <rect x="-130" y="-24" width="260" height="48" rx="24" fill="#ff6b5e" opacity=".2"/>
+      {t(0, 9, "截圖未經獨立驗證", 20, "#ff8f8f", 800, "middle")}
+    </g>
+  </g>
+</g>
+<g>{t(150, 250, "第十五次 KFC", 40, "#5ad1ff", 900)}{t(150, 296, "AI 疑似理智斷線", 26, "#d8f4ff", 600)}</g>
+'''
+    return frame("問 Gemini 十五次 KFC：截圖瘋傳", "#4fc3f7", body, "#101d2c", "#2c4266", "#7ee0ff")
+
+def card_ever_01():
+    body = f'''
+<rect y="430" width="1200" height="245" fill="#1a2434"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-170 0)">
+    <rect x="-190" y="-130" width="380" height="230" rx="20" fill="#e8eef8"/>
+    <path d="M-190 60 L-230 100 L-170 80 Z" fill="#e8eef8"/>
+    {t(-160, -64, "作為一個大型語言模型", 24, "#15243d", 800)}
+    {t(-160, -20, "我無法協助這個請求。", 24, "#15243d", 800)}
+    {t(-160, 36, "（但你只想要大綱）", 18, "#8fa3bd", 500)}
+  </g>
+  <g transform="translate(200 0)">
+    <rect x="-80" y="-90" width="160" height="150" rx="18" fill="none" stroke="#ffcf6e" stroke-width="8"/>
+    <path d="M-30 -90 V-130 Q0 -160 30 -130 V-90" stroke="#ffcf6e" stroke-width="10" fill="none"/>
+    <circle cx="0" cy="-15" r="20" fill="#ffcf6e"/>
+    <rect x="-8" y="-5" width="16" height="46" rx="8" fill="#ffcf6e"/>
+  </g>
+</g>
+<g>{t(150, 250, "拒絕起手式", 40, "#ffcf6e", 900)}{t(150, 296, "護欄不是判斷力", 26, "#ffe9bd", 600)}</g>
+'''
+    return frame("「作為一個大型語言模型，我無法……」", "#ffcf6e", body, "#1a2434", "#3d4f63", "#ffe6a3")
+
 scenes = {
   "card-23-01": card_23_01,
   "card-23-04": card_23_04,
@@ -651,6 +1230,30 @@ scenes = {
   "card-24-09": card_24_09,
   "card-ever-02": card_ever_02,
   "card-ever-03": card_ever_03,
+  "card-23-02": card_23_02,
+  "card-23-03": card_23_03,
+  "card-23-05": card_23_05,
+  "card-23-07": card_23_07,
+  "card-23-08": card_23_08,
+  "card-23-11": card_23_11,
+  "card-24-01": card_24_01,
+  "card-24-04": card_24_04,
+  "card-24-05": card_24_05,
+  "card-24-08": card_24_08,
+  "card-24-10": card_24_10,
+  "card-24-11": card_24_11,
+  "card-25-02": card_25_02,
+  "card-25-04": card_25_04,
+  "card-25-06": card_25_06,
+  "card-25-08": card_25_08,
+  "card-25-09": card_25_09,
+  "card-26-02": card_26_02,
+  "card-26-03": card_26_03,
+  "card-26-05": card_26_05,
+  "card-26-07": card_26_07,
+  "card-26-08": card_26_08,
+  "card-26-09": card_26_09,
+  "card-ever-01": card_ever_01,
 }
 for cid, fn in scenes.items():
     svg = fn()

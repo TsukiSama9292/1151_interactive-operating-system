@@ -155,7 +155,7 @@
 - **網路梗／卡面角度**：「菜單上的字只有 AI 看得懂」「清朝皇帝御賜 ChatGPT」。可結合台灣街景招牌情境。
 - **可玩抉擇（草案）**：A）用 AI 生成的招牌圖當正式宣傳（風險＋1）；B）人工重做文字（花時間但安全）；C）保留亂碼當迷因（需要說明）。
 - **圖片素材**：可自製 AI 生成亂碼招牌圖（🤖 明確標示）；若用網路流傳圖要記來源。
-- **來源**：現象觀察整理（[部落格範例](https://mobdome.com/blog/hi-dream-o1-image-review)、[Reddit 討論](https://www.reddit.com/r/ChatGPT/comments/1bhxixc/where_did_this_random_text_come_from_in_this_ai/)）
+- **來源**：[華視新聞：AI 畫台灣街景，招牌文字是意義不明的亂碼](https://news.cts.com.tw/cts/local/202304/202304132165425.html)（2023-04-13）、[TechCrunch：Why is AI so bad at spelling?](https://techcrunch.com/2024/03/21/why-is-ai-so-bad-at-spelling)
 - **備註**：這是文化觀察不是單一新聞事件；卡面事實欄用「現象描述」而非「某年某月某公司」。
 
 ### 23-09｜黃仁勳的皮衣與夜市：Jensanity「仁來瘋」
@@ -447,7 +447,7 @@
 - **網路梗／卡面角度**：可用「科技媒體小編標題大戰」切入：同一件事要怎麼下標，才不會把「已承認婚外情」和「疑似間諜」糊成同一句？標題可酸（例如「皮衣教父的國會加演場」），但內文要把事實層級切開。
 - **可玩抉擇（草案）**：A）「黃仁勳出軌中國間諜，晶片機密外洩！」（流量＋GPU、風險＋1，且把指控寫成事實）；B）「黃仁勳承認婚外情，國會關切輝達與中國關係」（查證穩健）；C）只報婚外情不談國安（規避風險但漏重要脈絡）。
 - **圖片素材**：黃仁勳國會作證／公開場合新聞照、黃樂公開新聞照（標註媒體與日期；僅課堂展示，避開私密或未經同意內容）。不要使用露骨或偷拍圖。
-- **來源**：[香港 01 聽證文字稿報導](https://hk01.com/%E5%8D%B3%E6%99%82%E5%9C%8B%E9%9A%9B/60418590/%E9%BB%83%E4%BB%81%E5%8B%B3%E5%87%BA%E8%BB%8C-%E6%89%BF%E8%AA%8D%E4%B8%BB%E5%8B%95%E5%90%91%E9%BB%83%E6%A8%82%E7%A4%BA%E5%A5%BD-%E5%85%B6%E4%B8%AD2%E6%AC%A1%E5%81%B7%E6%83%85%E7%99%BC%E7%94%9F%E5%9C%A8%E4%B8%8A%E6%B5%B7%E5%8C%97%E4%BA%AC)、[AGI Hunt 事件整理](https://agihunt.info/en/e/1a1be0f4451107eb06f6581f2d3)
+- **來源**：[香港 01 聽證文字稿報導](https://hk01.com/%E5%8D%B3%E6%99%82%E5%9C%8B%E9%9A%9B/60418590/%E9%BB%83%E4%BB%81%E5%8B%B3%E5%87%BA%E8%BB%8C-%E6%89%BF%E8%AA%8D%E4%B8%BB%E5%8B%95%E5%90%91%E9%BB%83%E6%A8%82%E7%A4%BA%E5%A5%BD-%E5%85%B6%E4%B8%AD2%E6%AC%A1%E5%81%B7%E6%83%85%E7%99%BC%E7%94%9F%E5%9C%A8%E4%B8%8A%E6%B5%B7%E5%8C%97%E4%BA%AC)、[美國眾院外交事務委員會：253 頁聽證文字稿發布](https://foreignaffairs.house.gov/news/press-releases/chairmen-mast-and-moolenaar-release-complete-transcript-of-jensen-huang-transcribed-interview)（2026-12-04）
 - **備註**：這題敏感度高，使用者已同意放入；寫卡時避開露骨細節、不攻擊家人，重點放在公開聽證、新聞標題倫理與晶片國安政策。另可設計「你覺得這會影響輝達的政府關係嗎」的討論提示。
 
 ### 26-03｜「Chinese Model」Drake 雙關迷因：模型、模特兒，傻傻分不清楚

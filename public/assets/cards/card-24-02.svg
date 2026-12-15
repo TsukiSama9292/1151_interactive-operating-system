@@ -35,7 +35,7 @@
   <g transform="translate(-248 -150)">
     <rect x="0" y="0" width="112" height="66" rx="8" fill="#121b2b"/>
     <rect x="10" y="10" width="92" height="46" rx="4" fill="#4f7fab"/>
-    <text x="56" y="42" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="800" fill="#ffcf6e" text-anchor="middle" opacity="1.0" letter-spacing="0">REC</text>
+    <text x="56" y="42" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="18" font-weight="800" fill="#ffcf6e" text-anchor="middle" opacity="1.0" letter-spacing="0">錄影中</text>
   </g>
 </g>
 <g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="40" font-weight="900" fill="#ffd37a" text-anchor="start" opacity="1.0" letter-spacing="0">威爾史密斯</text><text x="150" y="294" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="600" fill="#fff3d4" text-anchor="start" opacity="1.0" letter-spacing="0">吃麵測試</text></g>

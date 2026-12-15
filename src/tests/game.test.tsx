@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
 import CardPanel from "../components/CardPanel";
+import { cardArt } from "../lib/card-assets";
 import { board, cards, config, questions } from "../lib/data";
 import { PHASE, attachBoard, createGame } from "../lib/core";
 import * as storage from "../lib/storage";
@@ -264,6 +265,37 @@ test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", as
   expect(within(dialog).getByText(/討論：/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("命運卡面板：卡圖、事實層級與 credit 都看得到", () => {
+  const card = cards.cards.find((c) => c.deck === "fate" && c.status === "active" && c.imageId) as Card;
+  render(<CardPanel card={card} deck="fate" onChoose={() => {}} />);
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText("命運卡")).toBeTruthy();
+  const img = dialog.querySelector(".card-art img");
+  expect(img?.getAttribute("src")).toBe(cardArt(card)?.path);
+  expect(within(dialog).getByText(/^圖：本專案原創示意圖/)).toBeTruthy();
+  expect(within(dialog).getByText("✅ 已查證")).toBeTruthy();
+});
+
+test("完整流程：踩到命運格抽卡，顯示卡圖、事實徽章與 credit", async () => {
+  render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
+  // 命運格在 15；手動選格走核心函式，不需要攝影機。
+  fireEvent.click(screen.getByRole("button", { name: /移動到命運，格位 15/ }));
+
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("命運卡")).toBeTruthy();
+  const img = dialog.querySelector(".card-art img");
+  expect(img?.getAttribute("src")).toMatch(/^\/assets\/cards\/card-.+\.svg$/);
+  expect(within(dialog).getByText(/^圖：本專案原創示意圖/)).toBeTruthy();
+  expect(dialog.querySelector(".fact-badge")).toBeTruthy();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: /^B．/ }));
+  expect(dialog.querySelector(".card-choice-made")?.textContent).toMatch(/^你選了 B．/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(currentPlayerName()).toBe("玩家 2");
 });
 
 test("卡牌面板：卡圖載入失敗時退回替代圖並保留 credit", () => {

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171c2e"/><stop offset="1" stop-color="#3d4f63"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf6e" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf6e" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<rect y="430" width="1200" height="245" fill="#171c2e"/>
+<g transform="translate(600 340)">
+  <g transform="translate(-220 0)">
+    <rect x="-140" y="-170" width="280" height="300" rx="8" fill="#f1eadb"/>
+    <g fill="#15243d" opacity=".7">
+      <rect x="-110" y="-130" width="220" height="14" rx="7"/><rect x="-110" y="-96" width="180" height="14" rx="7"/>
+      <rect x="-110" y="-62" width="220" height="14" rx="7"/><rect x="-110" y="-28" width="150" height="14" rx="7"/>
+      <rect x="-110" y="6" width="220" height="14" rx="7"/><rect x="-110" y="40" width="120" height="14" rx="7"/>
+    </g>
+  </g>
+  <g transform="translate(160 0) rotate(-10)">
+    <rect x="-130" y="-60" width="260" height="120" rx="14" fill="#ff6b5e"/>
+    <text x="0" y="-6" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="900" fill="#ffffff" text-anchor="middle" opacity="1.0" letter-spacing="0">AI 幻覺</text>
+    <text x="0" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="700" fill="#ffe0d8" text-anchor="middle" opacity="1.0" letter-spacing="0">已提交文件</text>
+  </g>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="40" font-weight="900" fill="#ffcf6e" text-anchor="start" opacity="1.0" letter-spacing="0">頂級律所</text><text x="150" y="296" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="24" font-weight="600" fill="#ffe9bd" text-anchor="start" opacity="1.0" letter-spacing="0">也交出 AI 假判例</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#ffcf6e"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">Sullivan &amp; Cromwell 為 AI 假判例道歉</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#ffcf6e"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>
