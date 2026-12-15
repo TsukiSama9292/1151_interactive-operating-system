@@ -85,3 +85,13 @@ Draco 模型需要解碼器；檔案複製自 three.js 範例（Draco 專案，A
 若未來新增 Kenney、Quaternius、KayKit 或 Poly Haven 素材，必須把檔案放進 repo，
 並在本表與 `src/data/assets.json` 補上名稱、作者、授權、URL 與下載日期；不得只連到外部網站。
 每個使用的模型都要有來源、授權與日期。
+
+## 卡牌圖片（原創示意）
+
+卡牌圖片不屬於 CC0 的 3D manifest，另見 `src/data/card-assets.json` 與
+`docs/legal/card-image-rights.md`。目前 20 張機會卡皆為本專案原創 SVG
+示意圖（`kind: "original"`、`rights: "original"`），由
+`scripts/gen_card_art.py` 產生，單張約 3–5KB、長邊 1200px；每筆仍登記
+事實依據的來源 URL、發布日期、`note` 與「依報導繪製」的 credit，但不主張媒體授權。
+若未來改用報導照片或迷因圖，必須逐張登記 `classroom-use` 權利與出處，
+且 repo 公開時替換或移除。

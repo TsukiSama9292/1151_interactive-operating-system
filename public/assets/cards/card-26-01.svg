@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101828"/><stop offset="1" stop-color="#33405c"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc857" stop-opacity=".55"/><stop offset="1" stop-color="#ffc857" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<circle cx="940" cy="140" r="78" fill="#ffcf6e" opacity="0.8"/>
+<g transform="translate(600 350)">
+  <rect x="-300" y="-170" width="600" height="330" rx="22" fill="#151c2e" stroke="#ffcf6e" stroke-width="3"/>
+  <g transform="translate(-130 0)">
+    <rect x="-150" y="-80" width="300" height="130" rx="10" fill="#1f6b4f"/>
+    <g fill="#ffcf6e">
+      <rect x="-128" y="-58" width="20" height="86" rx="4"/><rect x="-96" y="-58" width="20" height="86" rx="4"/>
+      <rect x="-64" y="-58" width="20" height="86" rx="4"/><rect x="-32" y="-58" width="20" height="86" rx="4"/>
+      <rect x="0" y="-58" width="20" height="86" rx="4"/><rect x="32" y="-58" width="20" height="86" rx="4"/>
+      <rect x="64" y="-58" width="20" height="86" rx="4"/><rect x="96" y="-58" width="20" height="86" rx="4"/>
+    </g>
+    <path d="M-150 -80 H150 M-150 50 H150" stroke="#0d3f2d" stroke-width="8"/>
+    <rect x="-60" y="62" width="120" height="16" rx="8" fill="#ffcf6e"/>
+  </g>
+  <g transform="translate(170 -60)">
+    <rect x="-150" y="-50" width="300" height="100" rx="50" fill="#e8eef8"/>
+    <text x="0" y="12" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="900" fill="#151c2e" text-anchor="middle" opacity="2" letter-spacing="0">RAM ALTMAN</text>
+  </g>
+  <g transform="translate(170 80)">
+    <rect x="-150" y="-30" width="300" height="60" rx="30" fill="#ffcf6e" opacity=".15"/>
+    <text x="0" y="8" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="22" font-weight="700" fill="#ffcf6e" text-anchor="middle" opacity="1.0" letter-spacing="0">我希望大家有很多 RAM</text>
+  </g>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="40" font-weight="900" fill="#ffcf6e" text-anchor="start" opacity="1.0" letter-spacing="0">Ram Altman</text><text x="150" y="294" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="600" fill="#fff3d4" text-anchor="start" opacity="1.0" letter-spacing="0">記憶體風波</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#ffc857"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">Altman 記憶體風波與「Ram Altman」</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#ffc857"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>

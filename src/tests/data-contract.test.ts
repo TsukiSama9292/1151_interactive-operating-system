@@ -1,8 +1,9 @@
-// 資料契約（工單 01）：20 格棋盤、30 題矩陣、16 卡效果白名單、舊欄位移除。
+// 資料契約：20 格棋盤、30 題矩陣、44 張抉擇卡（20 機會／20 命運／4 備用）、卡圖引用。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { arucoMarkers, board, cards, config, questions, vision } from "../lib/data";
+import cardAssetsJson from "../data/card-assets.json";
 
 test("board 為 6x6 外圈 20 格，index 順序與 spec 第 2 節一致", () => {
   const b = board as unknown as { size: number; tiles: Record<string, unknown>[] };
@@ -100,11 +101,11 @@ test("questions 30 題通過 level/topic 矩陣與基本完整性", () => {
 });
 
 test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可查", () => {
-  // 工單 01 先放 4 張樣本卡（機會 2＋命運 2）；工單 02／03 再擴充為 44 張。
+  // 工單 02 先完成 20 張機會卡；工單 03 再補 20 張命運與 4 張備用。
   const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
-  expect(cs.length).toBeGreaterThanOrEqual(4);
+  expect(cs.length).toBeGreaterThanOrEqual(22);
   expect(new Set(cs.map((c) => c.id)).size).toBe(cs.length);
-  expect(cs.filter((c) => c.deck === "chance").length).toBeGreaterThanOrEqual(2);
+  expect(cs.filter((c) => c.deck === "chance").length).toBeGreaterThanOrEqual(20);
   expect(cs.filter((c) => c.deck === "fate").length).toBeGreaterThanOrEqual(2);
 
   const levels = new Set(["verified", "meme", "unsettled", "ai-generated"]);
@@ -136,8 +137,10 @@ test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可
         expect(["gpu", "risk"], `${c.id}${o.id} 不允許效果鍵 ${k}`).toContain(k);
         expect(Number.isInteger(v), `${c.id}${o.id} ${k} 必須是整數`).toBe(true);
       }
-      expect(Math.abs(effect.gpu ?? 0), `${c.id}${o.id} GPU 值域`).toBeLessThanOrEqual(3);
-      expect(Math.abs(effect.risk ?? 0), `${c.id}${o.id} 風險值域`).toBeLessThanOrEqual(config.cardRiskMax);
+      expect(effect.gpu ?? 0, `${c.id}${o.id} GPU 下限`).toBeGreaterThanOrEqual(config.cardGpuMin);
+      expect(effect.gpu ?? 0, `${c.id}${o.id} GPU 上限`).toBeLessThanOrEqual(config.cardGpuMax);
+      expect(effect.risk ?? 0, `${c.id}${o.id} 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
+      expect(effect.risk ?? 0, `${c.id}${o.id} 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
     }
 
     const reveal = c.reveal as Record<string, unknown>;
@@ -150,6 +153,39 @@ test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可
       expect(String(source.name ?? "").trim().length, `${c.id} source.name`).toBeGreaterThan(0);
       expect(String(source.url ?? ""), `${c.id} source.url`).toMatch(/^https?:\/\//);
       expect(String(source.date ?? "").trim().length, `${c.id} source.date`).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("機會牌組為 20 張 active：卡圖引用、兩選項與效果值域完整", () => {
+  const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
+  const assets = (cardAssetsJson as unknown as { assets: Record<string, unknown>[] }).assets;
+  const chance = cs.filter((c) => c.deck === "chance");
+  expect(chance).toHaveLength(20);
+  expect(chance.every((c) => c.status === "active")).toBe(true);
+  expect(new Set(chance.map((c) => c.id)).size).toBe(20);
+
+  for (const c of chance) {
+    // 本工單要求 20 張機會卡都有卡圖；缺圖 fallback 留給其他牌組或授權異動。
+    expect(typeof c.imageId, `${c.id} 機會卡必須有卡圖`).toBe("string");
+    const asset = assets.find((a) => a.id === c.imageId);
+    expect(asset, `${c.id} 的 imageId ${c.imageId} 未登記在 card-assets.json`).toBeTruthy();
+    expect(asset?.cardId, `${c.id} 的卡圖 cardId 不符`).toBe(c.id);
+    // 卡圖的來源必須是卡片來源之一，避免 cards.json 與 manifest 各自維護到漂移。
+    const sourceUrls = new Set(
+      (c.reveal as { sources: { url: string }[] }).sources.map((s) => s.url),
+    );
+    expect(sourceUrls.has(String(asset?.sourceUrl)), `${c.id} 卡圖來源不在卡片來源清單`).toBe(true);
+
+    const options = c.options as { id: string; effect: { gpu?: number; risk?: number } }[];
+    expect(options, `${c.id} 必須剛好兩個選項`).toHaveLength(2);
+    for (const o of options) {
+      const gpu = o.effect.gpu ?? 0;
+      const risk = o.effect.risk ?? 0;
+      expect(gpu, `${c.id}${o.id} GPU 下限`).toBeGreaterThanOrEqual(config.cardGpuMin);
+      expect(gpu, `${c.id}${o.id} GPU 上限`).toBeLessThanOrEqual(config.cardGpuMax);
+      expect(risk, `${c.id}${o.id} 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
+      expect(risk, `${c.id}${o.id} 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
     }
   }
 });

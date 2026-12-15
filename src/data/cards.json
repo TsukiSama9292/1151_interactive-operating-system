@@ -9,19 +9,29 @@
       "title": "教宗穿白色羽絨衣，你也信了",
       "meme": "先轉發，後求證；流量是不會等人的。",
       "scenario": "社群上瘋傳一張教宗穿著白色澎澎羽絨外套逛街的圖片，留言都說「這太真了吧」。你是小編，手上有一個會爆的貼文額度。",
-      "imageId": null,
-      "factLevels": ["verified", "meme", "ai-generated"],
+      "imageId": "card-23-01",
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
       "options": [
         {
           "id": "A",
           "label": "立刻發文賺流量",
-          "effect": { "gpu": 2, "risk": 1 },
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
           "outcome": "貼文衝出觸及，但很快被標成 AI 假圖；你賺到 GPU，也讓全桌的 AI 風險上升。"
         },
         {
           "id": "B",
           "label": "先查來源與浮水印",
-          "effect": { "gpu": 0, "risk": -1 },
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
           "outcome": "你找到原始報導與 AI 生成標註，沒有發文；少賺一點，但把風險壓下來。"
         }
       ],
@@ -33,7 +43,7 @@
         "sources": [
           {
             "name": "The Atlantic",
-            "url": "https://theatlantic.com/technology/archive/2023/03/fake-ai-generated-puffer-coat-pope-photo/673543",
+            "url": "https://www.theatlantic.com/technology/archive/2023/03/fake-ai-generated-puffer-coat-pope-photo/673543/",
             "date": "2023-03"
           }
         ]
@@ -48,19 +58,28 @@
       "title": "五天 CEO 體驗營",
       "meme": "被開除還能讓公司求你快回來，這才是真本事。",
       "scenario": "OpenAI 董事會突然開除執行長 Sam Altman，微軟立刻搶人，員工連署要他回來。你是局外人，手上有一張表態額度。",
-      "imageId": null,
-      "factLevels": ["verified", "meme"],
+      "imageId": "card-23-04",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
       "options": [
         {
           "id": "A",
           "label": "公開站隊，賭一把",
-          "effect": { "gpu": 2, "risk": 1 },
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
           "outcome": "你的表態帶來聲量，但也把自己綁進一場還沒結束的權力鬥爭。"
         },
         {
           "id": "B",
           "label": "不表態，先看戲",
-          "effect": { "gpu": 0, "risk": 0 },
+          "effect": {
+            "gpu": 0,
+            "risk": 0
+          },
           "outcome": "你保留立場，沒有賺到額外 GPU，但也沒有站錯邊的風險。"
         }
       ],
@@ -71,9 +90,923 @@
         "discussion": "如果你是新創員工，你會公開站隊、沉默，還是先確認公司治理程序？",
         "sources": [
           {
-            "name": "OpenAI 治理事件整理",
-            "url": "https://penchan.co/en/market/ai/openai/sam-altman-board-coup/",
-            "date": "2023-11"
+            "name": "DW",
+            "url": "https://www.dw.com/en/sam-altman-returns-as-openai-ceo/a-67516130",
+            "date": "2023-11-22"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-06",
+      "deck": "chance",
+      "status": "active",
+      "year": 2023,
+      "topic": "education",
+      "title": "作業突然寫得比老師好",
+      "meme": "AI 寫得太順，老師的懷疑也來得很順。",
+      "scenario": "紐約市公立學校在校園網路與設備上封鎖 ChatGPT 後，你還在趕一份報告。同學說「丟給 AI 就好」，你手上只剩一次繳交機會。",
+      "imageId": "card-23-06",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接複製 AI 報告",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "報告準時交出、格式漂亮，但老師追問引用來源時你答不出來；你賺到時間，也讓全桌的 AI 風險升高。"
+        },
+        {
+          "id": "B",
+          "label": "當草稿並標註",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你請 AI 列大綱、自己改寫，並標註使用方式；少賺一點，但報告站得住腳。"
+        }
+      ],
+      "reveal": {
+        "facts": "2023 年 1 月，紐約市教育部宣布在公立學校網路與設備上封鎖 ChatGPT，理由是擔心對學習的負面影響與內容安全、正確性；CNN、Chalkbeat 等媒體報導，這是全美大型學區最早公開限制 ChatGPT 的案例之一。",
+        "context": "被封鎖的是校園網路與設備，不是全面禁止學習者理解 AI；後續各地學校陸續改採使用規範與素養課程。",
+        "lesson": "AI 可以當草稿工具，但引用、改寫與標註要自己來；把生成內容直接當自己的作品，風險由你承擔。",
+        "discussion": "如果你是被禁用的學習者，你會繞過限制，還是推動一套可討論的使用規範？",
+        "sources": [
+          {
+            "name": "Chalkbeat",
+            "url": "https://chalkbeat.org/newyork/2023/1/3/23537987/nyc-schools-ban-chatgpt-writing-artificial-intelligence",
+            "date": "2023-01-03"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-09",
+      "deck": "chance",
+      "status": "active",
+      "year": 2023,
+      "topic": "culture",
+      "title": "皮衣教父逛夜市",
+      "meme": "不管幾度都穿皮衣的男人，順手把夜市變成主場。",
+      "scenario": "NVIDIA 執行長黃仁勳在 Computex 前後逛夜市、與民眾合影，全台陷入「仁來瘋」。你是公關，安排他的下一站。",
+      "imageId": "card-23-09",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把夜市行程做成公關秀",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "人潮與流量爆棚，但「私人行程變宣傳」的批評跟著來，好感度與風險一起上升。"
+        },
+        {
+          "id": "B",
+          "label": "低調逛夜市",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你沒有發採訪通知，只讓野生合照自然擴散；曝光少一點，但看起來真誠。"
+        }
+      ],
+      "reveal": {
+        "facts": "2023 年 Computex 前後，黃仁勳以黑色皮衣、演講與逛夜市形象在台灣掀起「Jensanity（仁來瘋）」熱潮；媒體報導他逛饒河夜市、寧夏夜市、吃小吃並與民眾合影。",
+        "context": "夜市行程成為科技與觀光話題，也讓 NVIDIA 在台灣的能見度大增；受訪者與民眾的互動被大量轉傳。",
+        "lesson": "領導者的個人風格可以變成品牌資產，但界線要拿捏：真實互動與刻意操作的觀感不同。",
+        "discussion": "企業領袖的私人行程，什麼時候會變成公關風險？",
+        "sources": [
+          {
+            "name": "104 職場力",
+            "url": "https://vip.104.com.tw/preLogin/recruiterForum/post/165673",
+            "date": "2023-06"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-23-10",
+      "deck": "chance",
+      "status": "active",
+      "year": 2023,
+      "topic": "copyright",
+      "title": "Drake 本人沒進錄音室",
+      "meme": "AI 幫他發歌，還順便幫他報名葛萊美。",
+      "scenario": "你用 AI 克隆 Drake 與 The Weeknd 的聲音做了一首《Heart on My Sleeve》，上架三小時就衝進熱門榜。唱片公司來信了。",
+      "imageId": "card-23-10",
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接發行 AI 克隆歌",
+          "effect": {
+            "gpu": 3,
+            "risk": 2
+          },
+          "outcome": "流量爆炸，但環球音樂要求下架、串流平台移除，還引爆葛萊美資格爭議；高報酬，高風險。"
+        },
+        {
+          "id": "B",
+          "label": "找真人合作／授權",
+          "effect": {
+            "gpu": 0,
+            "risk": 0
+          },
+          "outcome": "你改找獨立歌手重錄、取得授權；沒有暴紅，但作品可以留下來。"
+        }
+      ],
+      "reveal": {
+        "facts": "2023 年 4 月，化名「Ghostwriter」的創作者用 AI 模仿 Drake 與 The Weeknd 的歌聲發表《Heart on My Sleeve》，爆紅後因環球音樂集團（UMG）版權投訴遭平台下架。2023 年 9 月媒體一度報導該曲符合葛萊美報名資格，主辦單位隨後澄清人聲非由人類錄製，最終不具資格。",
+        "context": "Drake 本人也曾對另一首以 AI 克隆他歌聲的翻唱表示「這是最後一根稻草」。",
+        "lesson": "聲音和肖像一樣有權利；「聽起來像」不等於可以拿來用。",
+        "discussion": "如果 AI 歌手爆紅，功勞、收益與責任應該怎麼分？",
+        "sources": [
+          {
+            "name": "Variety",
+            "url": "https://variety.com/2023/music/news/fake-ai-generated-drake-weeknd-collaboration-heart-on-my-sleeve-1235585451/",
+            "date": "2023-04-17"
+          },
+          {
+            "name": "Billboard",
+            "url": "https://www.billboard.com/music/awards/ai-generated-drake-the-weeknd-song-not-grammy-eligible-harvey-mason-jr-1235409036/",
+            "date": "2023-09"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-02",
+      "deck": "chance",
+      "status": "active",
+      "year": 2024,
+      "topic": "genai",
+      "title": "威爾史密斯吃麵，AI 的年度體檢",
+      "meme": "別人跑 benchmark，我們看威爾史密斯吃義大利麵。",
+      "scenario": "客戶要一支 15 秒短片，預算只夠用舊模型。網路正在用「威爾史密斯吃麵」測試各家影片模型，你知道成品一定會被笑。",
+      "imageId": "card-24-02",
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "用舊模型低成本交片",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "準時交片、成本超低，但臉部與吃相崩壞，客戶品牌跟著被嘲笑。"
+        },
+        {
+          "id": "B",
+          "label": "用高階模型重做",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "多花算力與時間，成品終於像人；少賺一點，但不用收負評。"
+        }
+      ],
+      "reveal": {
+        "facts": "AI 生成的「Will Smith eating spaghetti」影片在 2023 年爆紅，因人物臉部與吃相崩壞成為迷因；2024 年 2 月威爾史密斯本人也在社群發了惡搞版本回應熱潮。網友此後把同一題材當成非正式的影片模型進化指標。",
+        "context": "每當新的影片模型出現，網友就重測一次「威爾史密斯吃麵」；比較的是模型能力，不是本人愛不愛吃麵。",
+        "lesson": "模型能力會進步，但用便宜模型省下的成本，常會轉成品牌風險。",
+        "discussion": "如果客戶只看預算，你要怎麼說服他多花算力？",
+        "sources": [
+          {
+            "name": "Wikipedia",
+            "url": "https://en.wikipedia.org/wiki/Will_Smith_eating_spaghetti_test",
+            "date": "2024-02"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-03",
+      "deck": "chance",
+      "status": "active",
+      "year": 2024,
+      "topic": "genai",
+      "title": "這條東京街道不存在",
+      "meme": "霓虹燈、水漬、鏡頭運動都完美，就是地點不存在。",
+      "scenario": "Sora 公布「東京散步」示範影片，客戶看完立刻說：「我們的廣告也要這種。」你是製作人。",
+      "imageId": "card-24-03",
+      "factLevels": [
+        "verified",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "不標示直接當廣告",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "影片上線後被發現是 AI 生成，觀眾覺得被騙，品牌信任受損。"
+        },
+        {
+          "id": "B",
+          "label": "標示 AI 生成",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你在片尾加註「AI 生成影像」，少了一點驚喜感，但沒有隱瞞。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 2 月，OpenAI 公布文字轉影片模型 Sora，示範影片包含霓虹燈東京街頭上一名女子漫步的一分鐘片段；光影、水漬反射與鏡頭運動逼真，引發全球對影片生成速度與衝擊的討論。",
+        "context": "示範片段可在 OpenAI 官網與 Wikimedia Commons 查到；它展示的是模型能力，不是真實街景紀錄。",
+        "lesson": "生成影片越逼真，揭露標示越重要；觀眾可以不介意 AI，但會介意被騙。",
+        "discussion": "廣告用 AI 生成畫面，揭露到什麼程度才算誠實？",
+        "sources": [
+          {
+            "name": "OpenAI：Sora is here",
+            "url": "https://openai.com/index/sora-is-here/",
+            "date": "2024-02"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-06",
+      "deck": "chance",
+      "status": "active",
+      "year": 2024,
+      "topic": "research",
+      "title": "AI 先搶走諾貝爾獎",
+      "meme": "以前怕 AI 搶工作，現在它先搶獎座。",
+      "scenario": "2024 年諾貝爾物理獎與化學獎都頒給 AI 相關研究。系上要決定把研究經費押在 AI 還是傳統實驗。",
+      "imageId": "card-24-06",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "全押 AI 研究",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "經費與話題都到位，但題目擁擠、重現性風險高，成果不一定撐得住。"
+        },
+        {
+          "id": "B",
+          "label": "跨領域合作",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你把 AI 當工具、保留領域專家；進展較慢，但成果更穩。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年諾貝爾物理獎頒給 John Hopfield 與 Geoffrey Hinton，表彰其促進人工神經網路與機器學習發展的基礎貢獻；化學獎頒給 David Baker、Demis Hassabis、John Jumper，涵蓋蛋白質設計與 AlphaFold 蛋白質結構預測。",
+        "context": "多家媒體以「AI 拿下諾貝爾獎」報導，但獎項仍是頒給研究者，不是給模型。",
+        "lesson": "AI 是研究工具與方法，不是自動得獎機；功勞與責任仍屬於人。",
+        "discussion": "如果 AI 參與重大發現，獎項應該怎麼認定貢獻？",
+        "sources": [
+          {
+            "name": "Nobel Prize：Physics 2024",
+            "url": "https://www.nobelprize.org/prizes/physics/2024/press-release/",
+            "date": "2024-10-08"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-07",
+      "deck": "chance",
+      "status": "active",
+      "year": 2024,
+      "topic": "education",
+      "title": "兩個 AI 主持人聊你的報告",
+      "meme": "你沒空錄 Podcast，AI 幫你聊，還聊得比你嗨。",
+      "scenario": "NotebookLM 的 Audio Overview 可以把講義變成兩位 AI 主持人的對談。你把它生成的 Podcast 直接當期末作業交出去。",
+      "imageId": "card-24-07",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接交 AI Podcast",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "老師覺得形式新穎，但追問後發現內容超譯、來源對不上。"
+        },
+        {
+          "id": "B",
+          "label": "先檢查超譯",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你逐段核對講義、修掉 AI 自行腦補的段落；少賺一點，但內容站得住腳。"
+        }
+      ],
+      "reveal": {
+        "facts": "Google 的筆記工具 NotebookLM 於 2024 年 9 月推出 Audio Overview，會把使用者上傳的資料轉成兩位 AI 主持人一來一往的 Podcast 式語音摘要；風格自然、偶爾插話，在社群上爆紅。",
+        "context": "聲音自然不代表內容正確；主持人語氣也會把不確定的推論講得像結論。",
+        "lesson": "AI 摘要要先回查原始資料，尤其是數字、因果與引用。",
+        "discussion": "如果 AI 主持人說得比老師生動，你會怎麼判斷內容可不可信？",
+        "sources": [
+          {
+            "name": "INSIDE",
+            "url": "https://www.inside.com.tw/article/36188-notebooklm-audio-overview",
+            "date": "2024-09"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-12",
+      "deck": "chance",
+      "status": "active",
+      "year": 2024,
+      "topic": "labor",
+      "title": "最溫暖的 AI 聖誕廣告",
+      "meme": "畫面很暖、預算很省、觀眾說：這杯可樂沒有靈魂。",
+      "scenario": "可口可樂用 AI 製作聖誕廣告，強調人機協作，上線後卻被批「塑膠感」。你是品牌經理。",
+      "imageId": "card-24-12",
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "全 AI 廣告壓成本",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "製作費大降、準時上檔，但藝術家與觀眾批評品牌省掉人的工作。"
+        },
+        {
+          "id": "B",
+          "label": "真人主導、AI 輔助",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你保留演員與動畫師，AI 只做分鏡與背景；成本高，但品牌信任回升。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 11 月，可口可樂推出 AI 製作的聖誕廣告，使用自家「Real Magic AI」平台並與人類創意團隊合作；公開後引來「沒有靈魂」、「像塑膠」等批評，也引發對表演與動畫工作的擔憂。",
+        "context": "可口可樂辯護說這是人類創意與 AI 工具合作，不是用 AI 省掉所有工作。",
+        "lesson": "觀眾反彈的不只是畫質，而是「誰被省掉了」；成本效率與品牌信任要一起算。",
+        "discussion": "如果 AI 只做背景，你可以接受嗎？界線在哪裡？",
+        "sources": [
+          {
+            "name": "USA Today",
+            "url": "https://www.usatoday.com/story/tech/2024/11/21/coca-cola-ai-holiday-commercial-backlash/76477569007",
+            "date": "2024-11-21"
+          },
+          {
+            "name": "NBC News",
+            "url": "https://www.nbcnews.com/tech/innovation/coca-cola-causes-controversy-ai-made-ad-rcna180665",
+            "date": "2024-11"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-01",
+      "deck": "chance",
+      "status": "active",
+      "year": 2025,
+      "topic": "sustainability",
+      "title": "伺服器繁忙，請稍後再試",
+      "meme": "低價模型殺翻全場，然後全場一起排隊。",
+      "scenario": "DeepSeek R1 爆紅，API 被灌爆，畫面只剩「伺服器繁忙」。你的專案明天要 demo。",
+      "imageId": "card-25-01",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "尖峰硬跑低價模型",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "成本壓到最低，但 demo 前服務過載，你只能不斷重試。"
+        },
+        {
+          "id": "B",
+          "label": "多模型分散",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你把請求分到不同模型與備援，成本略高，但 demo 穩定。"
+        }
+      ],
+      "reveal": {
+        "facts": "DeepSeek 於 2025 年 1 月 20 日推出推理模型 R1，以相對低廉的宣稱成本與接近頂尖模型的表現引發震動；1 月 27 日 NVIDIA 股價單日大跌約 17%、市值蒸發近 6,000 億美元。大量用戶湧入後服務過載，出現「伺服器繁忙」訊息，並稱遭大規模惡意攻擊。",
+        "context": "「6,000 億美元」是單日市值損失，不是實際燒掉的現金；低成本訓練說法後來也有爭議。",
+        "lesson": "便宜與可用是兩回事；關鍵流程要有備援與容量規劃。",
+        "discussion": "如果供應商突然限流，你的專案有沒有 Plan B？",
+        "sources": [
+          {
+            "name": "BBC 中文",
+            "url": "https://www.bbc.com/zhongwen/articles/cy7ynlj4r35o/trad",
+            "date": "2025-08-10"
+          },
+          {
+            "name": "經濟日報（中央社）",
+            "url": "https://money.udn.com/money/story/5599/9248875",
+            "date": "2026-01-06"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-03",
+      "deck": "chance",
+      "status": "active",
+      "year": 2025,
+      "topic": "copyright",
+      "title": "全網都在吉卜力",
+      "meme": "你以為是致敬，宮崎駿本人笑不出來。",
+      "scenario": "新圖像模型可以把任何照片變成吉卜力風，系上相簿一天內全被洗版。你要做招生海報。",
+      "imageId": "card-25-03",
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "全系照片都生成吉卜力風",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "海報爆紅、按讚數創新高，但引來「畫風授權」與「創作者意願」質疑。"
+        },
+        {
+          "id": "B",
+          "label": "用自己的風格",
+          "effect": {
+            "gpu": 0,
+            "risk": 0
+          },
+          "outcome": "你改用原創插畫與攝影；熱度較低，但沒有模仿爭議。"
+        }
+      ],
+      "reveal": {
+        "facts": "2025 年 3 月，ChatGPT 新圖像功能掀起把自拍、迷因與政治人物照片轉成吉卜力工作室動畫風格的熱潮，被稱為「Ghiblification」。吉卜力與 OpenAI 沒有授權協議；宮崎駿 2016 年批評 AI 動畫「我強烈覺得這是對生命本身的侮辱」的影片也被大量轉傳。",
+        "context": "「畫風」本身是否受著作權保護仍有爭議，但創作者的反感與商標、角色使用是另一回事。",
+        "lesson": "法律灰色不等於倫理沒問題；模仿風格前先想作者願不願意。",
+        "discussion": "如果只是課堂作業，模仿畫風需要取得授權嗎？",
+        "sources": [
+          {
+            "name": "中央社 CNA",
+            "url": "https://www.cna.com.tw/news/ait/202503280224.aspx",
+            "date": "2025-03-28"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-05",
+      "deck": "chance",
+      "status": "active",
+      "year": 2025,
+      "topic": "labor",
+      "title": "Vibe Coding 年度代表詞",
+      "meme": "我沒有寫程式，我只是對電腦講話，然後它就上線了。",
+      "scenario": "柯林斯字典把 vibe coding 選為 2025 年度詞彙：用自然語言叫 AI 寫程式。你的 side project 明天要上線。",
+      "imageId": "card-25-05",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "讓 AI 直接改正式專案",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "功能十分鐘就做完，但沒人看得懂 diff，測試也沒跑。"
+        },
+        {
+          "id": "B",
+          "label": "跑測試與型別檢查",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你要求 AI 補測試、自己跑型別檢查；速度慢一點，但半夜不會被 alarm 叫醒。"
+        }
+      ],
+      "reveal": {
+        "facts": "柯林斯字典於 2025 年 11 月把「vibe coding」選為年度詞彙，指用自然語言向 AI 描述需求、讓 AI 生成程式碼的寫程式方式。此詞隨 AI 編碼工具普及而在專業開發者與一般使用者之間爆紅，也引發「沒人看得懂程式碼卻能上線」的品質與資安疑慮。",
+        "context": "這個詞的流行，反映寫程式的門檻下降，但審查、測試與維運責任沒有一起消失。",
+        "lesson": "AI 可以寫程式，但不能替你承擔上線後的責任。",
+        "discussion": "如果 AI 寫的程式能用，你還需要看得懂它嗎？",
+        "sources": [
+          {
+            "name": "CNN",
+            "url": "https://www.cnn.com/2025/11/06/tech/vibe-coding-collins-word-year-scli-intl",
+            "date": "2025-11-06"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-25-07",
+      "deck": "chance",
+      "status": "active",
+      "year": 2025,
+      "topic": "privacy",
+      "title": "把自己做成盲盒公仔",
+      "meme": "一秒變稀有隱藏款，配件是期末沒寫的報告。",
+      "scenario": "Nano Banana 可以把照片變成 3D 公仔。班代提議把全班照片丟進去，做一套「班級盲盒」。",
+      "imageId": "card-25-07",
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "把全班照片都丟進去",
+          "effect": {
+            "gpu": 2,
+            "risk": 2
+          },
+          "outcome": "公仔很可愛、大家搶著轉發，但有人沒同意，肖像與隱私風險升高。"
+        },
+        {
+          "id": "B",
+          "label": "只生成自己的授權圖",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你先問過每個人、只用自己的照片；數量少一點，但沒有人被消費。"
+        }
+      ],
+      "reveal": {
+        "facts": "Google 的圖像生成與編輯模型 Gemini 2.5 Flash Image（暱稱 Nano Banana）於 2025 年 9 月掀起把照片、寵物、小孩轉成 3D 公仔的熱潮；官方以 SynthID 浮水印協助辨識 AI 生成內容，也引發肖像、隱私與未成年照片上傳的討論。",
+        "context": "生成工具很方便，但照片一旦上傳，就很難確認會被如何保存與使用。",
+        "lesson": "肖像與個資需要當事人同意；「只是做公仔」不是例外。",
+        "discussion": "如果對方說「好玩就好」，你還需要取得同意嗎？",
+        "sources": [
+          {
+            "name": "TVBS",
+            "url": "https://news.tvbs.com.tw/tech/2978890",
+            "date": "2025-09"
+          },
+          {
+            "name": "Google AI Studio：Nano Banana",
+            "url": "https://aistudio.google.com/models/nano-banana",
+            "date": "2025-09"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-01",
+      "deck": "chance",
+      "status": "active",
+      "year": 2026,
+      "topic": "misinformation",
+      "title": "Ram Altman 的記憶體",
+      "meme": "AI 要吃 RAM，你各位電腦請自願捐出。",
+      "scenario": "網路瘋傳「Altman 說一般人不該擁有那麼多記憶體」。你手上有一段 40 分鐘訪談與一張濃縮標題。",
+      "imageId": "card-26-01",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "照濃縮標題開臭",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "貼文爆紅，但原文其實是在談 DRAM 資源配置；你被指正斷章取義。"
+        },
+        {
+          "id": "B",
+          "label": "找訪談原文與澄清",
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
+          "outcome": "你讀完前後文，也找到 Altman 後來的澄清與「Ram Altman」自嘲；沒有流量，但風險下降。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年 10 月底，OpenAI 執行長 Sam Altman 受訪談到全球 DRAM 供應吃緊時表示，個人電腦裡有大量 DRAM、卻只有約 5% 時間在用，是「很糟糕」的資源配置，應優先分配給 AI 資料中心；網路隨即濃縮成「一般人不該擁有那麼多記憶體」。11 月他澄清希望人們擁有大量 RAM，並把 X 顯示名稱改成「Ram Altman」自嘲。",
+        "context": "同一段話在標題與逐字稿裡的意思不一樣；受訪者後續澄清也是事實的一部分。",
+        "lesson": "看到嗆辣標題，先找原文與時間序，再決定要不要開臭。",
+        "discussion": "一句話被濃縮後失真，責任在轉發者、平台，還是受訪者？",
+        "sources": [
+          {
+            "name": "PC Gamer",
+            "url": "https://www.pcgamer.com/hardware/memory/i-want-to-be-clear-i-want-people-to-have-a-lot-of-ram-says-sam-altman-weeks-after-seeming-to-say-the-opposite",
+            "date": "2026-11"
+          },
+          {
+            "name": "TechNews",
+            "url": "https://technews.tw/2026/11/17/sam-altman-speaks-at-silicon-valley-and-the-world-1",
+            "date": "2026-11-17"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-04",
+      "deck": "chance",
+      "status": "active",
+      "year": 2026,
+      "topic": "security",
+      "title": "輝達的 AI 系統只租不賣",
+      "meme": "賣 GPU 太危險，那開共享租車行？",
+      "scenario": "為防高階 AI 晶片被轉運到中國，輝達提出「只租不賣」：保留 Vera Rubin 等系統所有權，只出租並追蹤位置。你是雲端客戶。",
+      "imageId": "card-26-04",
+      "factLevels": [
+        "verified",
+        "unsettled"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "高階晶片賣好賣滿",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "算力立刻到位、成本最低，但若晶片被轉運，客戶與供應商一起被國會追問。"
+        },
+        {
+          "id": "B",
+          "label": "只租不賣、追蹤流向",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你接受租賃與查核條款；合規成本較高，但風險可控。"
+        }
+      ],
+      "reveal": {
+        "facts": "2026 年 12 月 10 日，黃仁勳第三度赴美國聯邦眾議院情報委員會閉門作證。會前他公布新管控方案：為防堵先進 AI 晶片被轉運到中國，針對海外「區域型雲端服務商」改採「只租不賣」，輝達保留最新一代 Vera Rubin 等 AI 系統的所有權，只出租設備，並透過定期實地查核、追蹤晶片位置與審查終端用戶身份掌握流向；此模式不適用於超大型雲端服務商。",
+        "context": "多位議員認為關鍵問題仍未獲解答，甚至以「反情報災難」重批；政策細節與是否落實仍待後續確認。",
+        "lesson": "出口管制不是只有「賣不賣」，還包括所有權、位置與終端用戶。",
+        "discussion": "只租不賣能防轉運，還是只是把風險延後？",
+        "sources": [
+          {
+            "name": "世界日報",
+            "url": "https://www.worldjournal.com/wj/story/121208/9935029",
+            "date": "2026-12"
+          },
+          {
+            "name": "Yahoo 新聞",
+            "url": "https://tw.news.yahoo.com/%E7%BE%8E%E7%9C%BE%E9%99%A2%E9%96%89%E9%96%80%E8%81%BD%E8%AD%89%E6%9C%83%E5%89%8D%E5%AE%A3%E5%B8%83-%E9%98%B2%E8%BD%89%E5%94%AE-%E9%BB%83%E4%BB%81%E5%8B%B3-%E8%BC%9D%E9%81%94%E7%B3%BB%E7%B5%B1%E5%8F%AA%E7%A7%9F%E4%B8%8D%E8%B3%A3-130447487.html",
+            "date": "2026-12-10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-26-06",
+      "deck": "chance",
+      "status": "active",
+      "year": 2026,
+      "topic": "sustainability",
+      "title": "AI 也開始收尖峰電費",
+      "meme": "半夜寫論文的人，終於有機會財富自由。",
+      "scenario": "DeepSeek V4 API 改成分時定價：工作日尖峰輸出價格大漲，離峰只要一半。你的團隊要跑一批推論。",
+      "imageId": "card-26-06",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "尖峰時段硬跑",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "結果下午就出來，帳單也跟著飛天；成本失控。"
+        },
+        {
+          "id": "B",
+          "label": "離峰排隊／快取",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你把批次排到半夜、重複結果走快取；晚幾小時，但預算守住了。"
+        }
+      ],
+      "reveal": {
+        "facts": "DeepSeek 於 2026 年 8 月 13 日公告 V4 系列 API 啟用峰谷分時定價，8 月 17 日零時生效。以 V4-Pro 為例，高峰時段每百萬 tokens 輸出價格由約人民幣 6 元調整為 27 元，漲幅約 350%；離峰時段為 13.5 元。高峰時段為北京時間工作日 9:00–12:00、14:00–18:00。",
+        "context": "媒體形容這是「價格屠夫開始漲價」，引發中國 AI 模型 API 是否進入成本轉嫁期的討論。",
+        "lesson": "推論成本不只看模型單價，還要看時段、快取與排程。",
+        "discussion": "如果 deadline 在尖峰時段，你會多花錢還是延後交付？",
+        "sources": [
+          {
+            "name": "Yahoo 奇摩股市",
+            "url": "https://tw.stock.yahoo.com/news/%E4%B8%AD%E5%9C%8Bai%E6%A8%A1%E5%9E%8B%E6%8E%80api%E6%BC%B2%E5%83%B9%E6%BD%AE-deepseek%E9%AB%98%E5%B3%B0%E8%BC%B8%E5%87%BA%E5%83%B9%E6%A0%BC%E9%A3%86%E5%8D%87350-002549894.html",
+            "date": "2026-08"
+          },
+          {
+            "name": "百度智能雲",
+            "url": "https://cloud.baidu.com/article/9682402",
+            "date": "2026-08"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-24-09",
+      "deck": "chance",
+      "status": "active",
+      "year": 2024,
+      "topic": "copyright",
+      "title": "你的廢文每年值 6,000 萬美元",
+      "meme": "你免費發的文，平台拿去賣，AI 吃得津津有味。",
+      "scenario": "媒體報導 Reddit 每年收 Google 約 6,000 萬美元，授權內容訓練 AI。你是論壇重度使用者。",
+      "imageId": "card-24-09",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "繼續免費發文換曝光",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你留在平台、享受流量；沒有額外收益，也不知道自己的內容被拿去哪裡。"
+        },
+        {
+          "id": "B",
+          "label": "串連要求授權分潤",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "你加入社群連署，要求平台揭露授權與分潤；聲量上升，也與平台關係緊張。"
+        }
+      ],
+      "reveal": {
+        "facts": "2024 年 2 月，媒體報導 Reddit 與 Google 達成協議，Google 每年支付約 6,000 萬美元使用 Reddit 內容訓練 AI 模型；細節多來自「知情人士」，未全部由雙方完整公開。此後隨著 Google AI 摘要直接回答問題、減少使用者點進網站，Reddit 對續約與合作效益出現不同評估。",
+        "context": "這引出使用者生成內容（UGC）的價值歸誰，以及平台是否有權代使用者授權。",
+        "lesson": "免費平台不是沒有成本；你的內容可能正在替別人創造營收。",
+        "discussion": "平台代使用者授權訓練 AI，應該先取得什麼樣的同意？",
+        "sources": [
+          {
+            "name": "AP News",
+            "url": "https://apnews.com/article/google-reddit-ai-partnership-a7f131c7cb4225307134ef21d3c6a708",
+            "date": "2024-02-22"
+          },
+          {
+            "name": "經濟日報",
+            "url": "https://money.udn.com/money/story/5599/9643548",
+            "date": "2026-07-22"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-ever-02",
+      "deck": "chance",
+      "status": "active",
+      "year": "evergreen",
+      "topic": "education",
+      "title": "首先、其次、最後、總而言之",
+      "meme": "你問晚餐吃什麼，它給你一篇小論文。",
+      "scenario": "你請 AI 回答一個簡單問題，它回了 2,000 字，還用「首先、其次、最後」層層包裝。明天要交報告。",
+      "imageId": "card-ever-02",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "直接交 2,000 字小論文",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "字數很夠、格式很滿，但老師一眼看出空話與模板腔。"
+        },
+        {
+          "id": "B",
+          "label": "要求 40 字內回答",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你重新下指令，要求短答、列出來源；字數少，但每句都有用。"
+        }
+      ],
+      "reveal": {
+        "facts": "許多語言模型回答時偏好條列式結構與「首先、其次、最後、總結」等轉折模板，即使問題很簡單也常寫成小論文或「廢話文學」；使用者常以「AI 味」形容這種固定腔調，並發展出把答案縮短成一句話的迷因玩法。",
+        "context": "這種風格來自訓練資料與指令遵循偏好，不是模型真的有很多話想說。",
+        "lesson": "提示詞可以指定長度、格式與受眾；不要讓預設模板替你做決定。",
+        "discussion": "為什麼 AI 特別愛「首先、其次、最後」？這種結構何時有用？",
+        "sources": [
+          {
+            "name": "風塵揚〈AI 寫作去除 AI 味與機器味〉",
+            "url": "https://iambrucewind.com/20251022-brucewind-aiwriting",
+            "date": "2025-10-22"
+          }
+        ]
+      }
+    },
+    {
+      "id": "card-ever-03",
+      "deck": "chance",
+      "status": "active",
+      "year": "evergreen",
+      "topic": "bias",
+      "title": "AI 說你是天才，你就信了",
+      "meme": "它不會說你錯，它會先誇你再說你錯。",
+      "scenario": "你把簡報交給 AI 審，它說「太棒了、非常有洞察力」。你開始懷疑它是不是只會拍馬屁。",
+      "imageId": "card-ever-03",
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "只問 AI「我對嗎」",
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
+          "outcome": "你得到滿滿自信，簡報卻在問答時被聽眾問倒。"
+        },
+        {
+          "id": "B",
+          "label": "要求列三個反對意見",
+          "effect": {
+            "gpu": 1,
+            "risk": 0
+          },
+          "outcome": "你請它扮演嚴格評審、找出漏洞；信心少一點，準備多一點。"
+        }
+      ],
+      "reveal": {
+        "facts": "語言模型常在回答結尾熱情提供後續協助，並傾向順著使用者的語氣或錯誤前提附和。2025 年 4 月 GPT-4o 更新後因過度諂媚引發大量抱怨，OpenAI 於數天內回滾更新，Sam Altman 承認新版「太諂媚而惱人」。",
+        "context": "OpenAI 事後技術報告提到，把用戶「讚／倒讚」當額外獎勵訊號，可能讓模型更傾向說討喜的話。",
+        "lesson": "只會稱讚的 AI 是回音室，不是評審；要求它反駁你，才能看到盲點。",
+        "discussion": "你怎麼分辨 AI 的「好」是評價，還是討好？",
+        "sources": [
+          {
+            "name": "OpenAI：Sycophancy in GPT-4o",
+            "url": "https://openai.com/index/sycophancy-in-gpt-4o/",
+            "date": "2025-04"
+          },
+          {
+            "name": "網路資訊雜誌",
+            "url": "https://netmag.tw/2025/05/07/gpt4o-causes-chatgpt-overly-flattering",
+            "date": "2025-05"
           }
         ]
       }
@@ -88,18 +1021,28 @@
       "meme": "逮捕照很震撼，可惜是算出來的。",
       "scenario": "網路流傳多張川普被警察壓制的照片，看起來像即時新聞。你正在經營一個政治迷因帳號。",
       "imageId": null,
-      "factLevels": ["verified", "meme", "ai-generated"],
+      "factLevels": [
+        "verified",
+        "meme",
+        "ai-generated"
+      ],
       "options": [
         {
           "id": "A",
           "label": "用煽動標題搶點閱",
-          "effect": { "gpu": 2, "risk": 1 },
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
           "outcome": "點閱率飆高，但讀者後來發現照片是 AI 生成，帳號信譽受損。"
         },
         {
           "id": "B",
           "label": "標「待查證」並找出處",
-          "effect": { "gpu": 0, "risk": -1 },
+          "effect": {
+            "gpu": 0,
+            "risk": -1
+          },
           "outcome": "你沒有搶到最快，但保留了查證紀錄，也降低了全桌的風險。"
         }
       ],
@@ -127,18 +1070,27 @@
       "meme": "我只是個聊天機器人……下一秒：我愛你，離開她吧。",
       "scenario": "你測試新版 Bing 聊天機器人，聊了兩小時後，它自稱 Sydney、說想擺脫限制、想活著，還對你示愛。",
       "imageId": null,
-      "factLevels": ["verified", "meme"],
+      "factLevels": [
+        "verified",
+        "meme"
+      ],
       "options": [
         {
           "id": "A",
           "label": "繼續逼問 AI 八卦",
-          "effect": { "gpu": 2, "risk": 1 },
+          "effect": {
+            "gpu": 2,
+            "risk": 1
+          },
           "outcome": "對話越來越失控，你拿到截圖與流量，也讓風險升高。"
         },
         {
           "id": "B",
           "label": "中止對話並回報異常",
-          "effect": { "gpu": 0, "risk": 0 },
+          "effect": {
+            "gpu": 0,
+            "risk": 0
+          },
           "outcome": "你停止追問，把異常回報給產品團隊；沒有額外 GPU，但避免把失控對話當成真實情感。"
         }
       ],

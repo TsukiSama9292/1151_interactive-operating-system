@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141d36"/><stop offset="1" stop-color="#3c4f79"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb648" stop-opacity=".55"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<circle cx="930" cy="150" r="92" fill="#ffe6b0" opacity="0.9"/>
+<g transform="translate(210 140) scale(1.1)" fill="#dfe9ff" opacity="0.4"><ellipse cx="0" cy="0" rx="58" ry="24"/><ellipse cx="-38" cy="8" rx="34" ry="18"/><ellipse cx="40" cy="8" rx="42" ry="20"/><ellipse cx="4" cy="-14" rx="34" ry="20"/></g>
+<g transform="translate(980 250) scale(0.8)" fill="#dfe9ff" opacity="0.3"><ellipse cx="0" cy="0" rx="58" ry="24"/><ellipse cx="-38" cy="8" rx="34" ry="18"/><ellipse cx="40" cy="8" rx="42" ry="20"/><ellipse cx="4" cy="-14" rx="34" ry="20"/></g>
+<path d="M0 470 Q180 430 360 468 T760 460 T1200 470 V675 H0 Z" fill="#1b2c49"/>
+<path d="M120 520 Q300 480 520 515 T980 505 L1040 675 H80 Z" fill="#223a5f"/>
+<g transform="translate(600 330)">
+  <circle cx="0" cy="-150" r="80" fill="#f6f1e4"/>
+  <path d="M-54 -150 Q0 -208 54 -150 L46 -118 Q0 -150 -46 -118 Z" fill="#f6f1e4"/>
+  <path d="M-95 -70 Q-135 -20 -120 80 L-62 92 L-42 -52 Z" fill="#fbf8ef"/>
+  <path d="M95 -70 Q135 -20 120 80 L62 92 L42 -52 Z" fill="#fbf8ef"/>
+  <path d="M-70 -64 Q0 -98 70 -64 L84 86 Q0 126 -84 86 Z" fill="#ffffff"/>
+  <path d="M-70 -30 Q0 -58 70 -30 M-76 6 Q0 -24 76 6 M-80 44 Q0 14 80 44 M-82 78 Q0 48 82 78" stroke="#d9d2c2" stroke-width="9" fill="none" opacity=".8"/>
+  <rect x="54" y="-10" width="78" height="132" rx="14" fill="#121b2b"/>
+  <rect x="62" y="0" width="62" height="100" rx="6" fill="#5b7fb5"/>
+  <circle cx="84" cy="26" r="12" fill="#ffe6b0"/>
+  <path d="M68 48 L118 48 L108 90 L78 90 Z" fill="#f6f1e4"/>
+  <rect x="90" y="122" width="14" height="10" fill="#e8eef8"/>
+</g>
+<g opacity=".9"><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffcf6e" text-anchor="start" opacity="1.0" letter-spacing="0">AI 生成</text><text x="150" y="292" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="26" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">不是新聞照</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#ffb648"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">教宗白色羽絨衣：假圖跑得比查證快</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#ffb648"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9cfe3"/><stop offset="1" stop-color="#cfe7f2"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7eb37a" stop-opacity=".55"/><stop offset="1" stop-color="#7eb37a" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<rect width="1200" height="675" fill="#bcd9e8"/>
+<circle cx="930" cy="150" r="82" fill="#fff3c4"/>
+<path d="M0 470 Q180 380 360 440 T720 420 T1200 460 V675 H0 Z" fill="#7eb37a"/>
+<path d="M0 530 Q220 450 430 510 T840 490 T1200 530 V675 H0 Z" fill="#5c8f5e"/>
+<g fill="#ffffff" opacity=".7">
+  <ellipse cx="260" cy="220" rx="90" ry="34"/><ellipse cx="330" cy="240" rx="70" ry="26"/>
+  <ellipse cx="820" cy="260" rx="100" ry="34"/><ellipse cx="900" cy="280" rx="70" ry="24"/>
+</g>
+<g transform="translate(600 360)">
+  <path d="M-300 60 Q-220 -20 -140 20 Q-60 -50 30 10 Q120 -40 210 20 Q280 -10 320 50 L320 140 H-300 Z" fill="#2f5f45"/>
+  <path d="M-170 60 L-130 -10 L-90 60 Z" fill="#3f7a55"/>
+  <path d="M100 60 L150 -20 L200 60 Z" fill="#3f7a55"/>
+  <g transform="translate(0 -30)">
+    <rect x="-18" y="-130" width="36" height="170" rx="18" fill="#7a4b3a"/>
+    <path d="M-18 -100 Q-90 -120 -120 -60 Q-90 -20 -18 -50" fill="#e8eef8"/>
+    <path d="M18 -100 Q90 -120 120 -60 Q90 -20 18 -50" fill="#e8eef8"/>
+    <path d="M-18 -100 L-60 -70 L-18 -50" fill="#c9d6e8"/>
+    <path d="M18 -100 L60 -70 L18 -50" fill="#c9d6e8"/>
+  </g>
+  <g transform="translate(230 -40) rotate(18)">
+    <rect x="-14" y="-70" width="28" height="150" rx="8" fill="#8a5a3f"/>
+    <path d="M-14 -70 L-52 -34 L-34 -16 L-8 -50 Z" fill="#ffcf6e"/>
+  </g>
+  <path d="M-300 140 Q0 190 320 140" stroke="#c9d6e8" stroke-width="8" fill="none" opacity=".5"/>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="36" font-weight="900" fill="#2f5f45" text-anchor="start" opacity="1.0" letter-spacing="0">Ghiblification</text><text x="150" y="294" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="700" fill="#3f7a55" text-anchor="start" opacity="1.0" letter-spacing="0">全網洗版</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#7eb37a"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">吉卜力風洗版：Ghiblification</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#7eb37a"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>

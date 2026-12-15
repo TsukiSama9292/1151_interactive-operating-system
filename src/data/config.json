@@ -14,5 +14,8 @@
   "crisisSuccessGpu": 1,
   "crisisFailureGpu": -1,
   "crisisFailureRisk": 3,
+  "cardGpuMin": -3,
+  "cardGpuMax": 3,
+  "cardRiskMin": -1,
   "cardRiskMax": 2
 }

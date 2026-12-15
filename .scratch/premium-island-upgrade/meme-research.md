@@ -111,7 +111,7 @@
 - **網路梗／卡面角度**：「五天 CEO 體驗營」「被開除還能讓公司求你快回來」。可設計成權力／治理抉擇卡。
 - **可玩抉擇（草案）**：A）站隊董事會（風險高、若押錯扣 GPU）；B）站隊員工／微軟（穩定但要看風向）；C）兩邊都不表態（保守）。
 - **圖片素材**：Altman 公開活動或發表會新聞照（標註出處日期）。
-- **來源**：[Yahoo 奇摩新聞整理](https://tw.news.yahoo.com/%E9%BB%83%E4%BB%81%E5%8B%B34%E5%A4%A9%E9%9B%A2%E8%81%B75%E5%A4%A9%E5%9B%9E%E9%8D%8B-%E7%95%B6%E5%B9%B4openai%E7%99%BC%E7%94%9F%E9%81%8E-%E8%91%A3%E4%BA%8B%E6%9C%83%E6%85%98%E6%95%97-045219193.html)、[OpenAI 治理事件整理](https://penchan.co/en/market/ai/openai/sam-altman-board-coup/)
+- **來源**：[Yahoo 奇摩新聞整理](https://tw.news.yahoo.com/%E9%BB%83%E4%BB%81%E5%8B%B34%E5%A4%A9%E9%9B%A2%E8%81%B75%E5%A4%A9%E5%9B%9E%E9%8D%8B-%E7%95%B6%E5%B9%B4openai%E7%99%BC%E7%94%9F%E9%81%8E-%E8%91%A3%E4%BA%8B%E6%9C%83%E6%85%98%E6%95%97-045219193.html)、[DW：Sam Altman returns as OpenAI CEO](https://www.dw.com/en/sam-altman-returns-as-openai-ceo/a-67516130)
 - **備註**：與 2026 年黃仁勳國會聽證、Neon/Carbon 模型亂鬥可以串成「AI 權力肥皂劇」系列。
 
 ### 23-05｜律師用 ChatGPT 寫訴狀，六個判例全是假的
@@ -177,7 +177,7 @@
 - **網路梗／卡面角度**：「Drake 什麼都不用做就多了一首新歌，還能入圍葛萊美（並沒有）。」「AI 歌手：本人沒進錄音室，獎項資格先被撤銷。」
 - **可玩抉擇（草案）**：A）用 AI 克隆歌手聲音發單曲（流量＋GPU、風險＋1：下架與授權問題）；B）找真人合唱並公開使用 AI 製作伴奏（穩健）；C）只做不發行的密室 Demo（安全但沒粉）。
 - **圖片素材**：Ghostwriter 的公開頭像或歌曲封面（若可追溯）；Drake、The Weeknd 公開活動照片（標來源日期）。歌曲本身僅供課堂說明，不重新散布完整音檔。
-- **來源**：[The Verge：AI Drake song taken down](https://theverge.com/2023/4/17/23686423/ai-drake-the-weeknd-heart-on-my-sleeve-takedown-universal-music-group)、[Billboard：葛萊美初審通過](https://billboard.com/music/awards/ai-generated-drake-weeknd-song-grammy-submitted-1235407148)、[Billboard：最終不具資格](https://www.billboard.com/music/awards/ai-generated-drake-the-weeknd-song-not-grammy-eligible-harvey-mason-jr-1235409036/)
+- **來源**：[Variety：AI-Generated Fake Drake/Weeknd Collaboration](https://variety.com/2023/music/news/fake-ai-generated-drake-weeknd-collaboration-heart-on-my-sleeve-1235585451/)、[Billboard：葛萊美初審通過](https://billboard.com/music/awards/ai-generated-drake-weeknd-song-grammy-submitted-1235407148)、[Billboard：最終不具資格](https://www.billboard.com/music/awards/ai-generated-drake-the-weeknd-song-not-grammy-eligible-harvey-mason-jr-1235409036/)
 - **備註**：可與 24-05 Scarlett Johansson 聲音權並列，構成「AI 聲音權雙卡」。
 
 ### 23-11｜「AI 教父」Hinton 辭職示警：我對一生的研究感到後悔
@@ -289,7 +289,7 @@
 - **網路梗／卡面角度**：「你免費發的廢文，平台每年賣 6,000 萬美元。」「AI 吃了我的留言，還不付我錢。」
 - **可玩抉擇（草案）**：A）按讚轉貼換免費平台（風險小、報酬低）；B）發現自己的梗被拿去訓練並要求授權分潤（激進但風險高）；C）改用封閉社群（保守）。
 - **圖片素材**：Reddit 商標／Google 總部新聞照（標來源）；可自製「6,000 萬美元」數據圖卡。
-- **來源**：[聯合新聞網報導](https://money.udn.com/money/story/5599/9643548)、[36 氪評論](https://m.36kr.com/p/3913786107778183)
+- **來源**：[AP：Reddit strikes $60M deal](https://apnews.com/article/google-reddit-ai-partnership-a7f131c7cb4225307134ef21d3c6a708)、[經濟日報：AI 搜尋侵蝕導流](https://money.udn.com/money/story/5599/9643548)、[36 氪評論](https://m.36kr.com/p/3913786107778183)
 - **備註**：引出「使用者生成內容（UGC）的價值歸誰」這個 AI 時代核心問題。
 
 ### 24-10｜微軟為 AI 重啟三哩島核電廠：AI 吃電怪獸降臨
@@ -335,7 +335,7 @@
 - **網路梗／卡面角度**：「伺服器繁忙，請稍後再試（然後再也沒試成功）」「一邊說成本很低，一邊把 NVIDIA 股價打掉 6,000 億。」「伺服器繁忙」可做成遊戲中「算力塞車」效果的靈感。
 - **可玩抉擇（草案）**：A）大量湧入低價模型搶算力（省 GPU，但遇 503 風險）；B）分散使用多個模型（穩健）；C）押注 NVIDIA 股票（高風險）。
 - **圖片素材**：DeepSeek App 的「伺服器繁忙」截圖（可自製／公開報導截圖並標來源）、黃仁勳公開新聞照、NVIDIA 標誌／股價走勢圖（標資料來源）。
-- **來源**：[BBC 中文](https://bbc.com/zhongwen/articles/cy7ynlj4r35o/trad.amp)、[聯合新聞網](https://money.udn.com/money/story/5599/9248875)、[新浪財經](https://finance.sina.com.cn/wm/2025-01-28/doc-inehnsqi0406467.shtml)、[Jmaker 回顧](https://blog.jmaker.com.tw/deepseek-2026/)
+- **來源**：[BBC 中文（2025-08-10）](https://www.bbc.com/zhongwen/articles/cy7ynlj4r35o/trad)、[經濟日報（2026-01-06）](https://money.udn.com/money/story/5599/9248875)、[新浪財經](https://finance.sina.com.cn/wm/2025-01-28/doc-inehnsqi0406467.shtml)、[Jmaker 回顧](https://blog.jmaker.com.tw/deepseek-2026/)
 - **備註**：「6,000 億美元」是市場單日市值損失，不是實際燒掉的現金；低成本訓練說法後來也有爭議，卡面若提成本應寫「宣稱／外界報導」。
 
 ### 25-02｜DeepSeek 敏感詞測試：聊到天安門與台灣就換答案（課堂敏感，選用）
@@ -551,7 +551,7 @@
 - **網路梗／卡面角度**：「首先，你問我晚餐吃什麼；其次，這涉及飲食偏好；最後，總而言之，看你餓不餓。」「AI 的結論永遠是：綜上所述，我們應該繼續觀察。」
 - **可玩抉擇（草案）**：A）把 AI 產生的 2,000 字小論文直接交出去（風險＋1）；B）要求「40 字內回答，不要首先其次最後」（穩健）；C）把 AI 的話改編成牆上標語（創意）。
 - **圖片素材**：條列式簡報／長篇大論對話示意圖（自製）；可生成「總而言之」印章風格迷因（🤖 標示）。
-- **來源**：常見語言模型風格觀察（非單一事件）；後續可補實際對話截圖。
+- **來源**：[風塵揚：AI 寫作去除 AI 味與機器味](https://iambrucewind.com/20251022-brucewind-aiwriting)（2025-10-22，整理「首先、其次、最後」等模板腔）。
 - **備註**：可作為提示語調整的教學卡，讓玩家知道可以要求模型精簡。
 
 ### 常-03｜「還需要我幫你什麼嗎？」與無腦附和：AI 的討好型人格

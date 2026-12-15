@@ -136,6 +136,9 @@ export interface GameConfig {
   crisisSuccessGpu: number;
   crisisFailureGpu: number;
   crisisFailureRisk: number;
+  cardGpuMin: number;
+  cardGpuMax: number;
+  cardRiskMin: number;
   cardRiskMax: number;
 }
 

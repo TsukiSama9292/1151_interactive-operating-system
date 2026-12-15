@@ -3,11 +3,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
+import CardPanel from "../components/CardPanel";
 import { board, cards, config, questions } from "../lib/data";
 import { PHASE, attachBoard, createGame } from "../lib/core";
 import * as storage from "../lib/storage";
 import { snapshotOf } from "../lib/undo";
-import type { GameState, Player } from "../lib/types";
+import type { Card, GameState, Player } from "../lib/types";
 
 beforeEach(() => {
   localStorage.clear();
@@ -249,6 +250,10 @@ test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", as
   const dialog = await screen.findByRole("dialog");
   const options = within(dialog).getAllByRole("button", { name: /^[AB]．/ });
   expect(options).toHaveLength(2);
+  // 機會卡已有卡圖與 credit；卡圖載入失敗時才退回原創替代圖。
+  const art = dialog.querySelector(".card-art img");
+  expect(art?.getAttribute("src")).toMatch(/^\/assets\/cards\/card-/);
+  expect(within(dialog).getByText(/^圖：本專案原創示意圖/)).toBeTruthy();
   // 抉擇前不暴雷：事實與來源在選完後才揭示。
   expect(within(dialog).queryByText(/事實怎麼說/)).toBeNull();
 
@@ -259,6 +264,17 @@ test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", as
   expect(within(dialog).getByText(/討論：/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("卡牌面板：卡圖載入失敗時退回替代圖並保留 credit", () => {
+  const card = cards.cards.find((c) => c.imageId) as Card;
+  render(<CardPanel card={card} deck="chance" onChoose={() => {}} />);
+  const dialog = screen.getByRole("dialog");
+  const img = dialog.querySelector(".card-art img");
+  expect(img).toBeTruthy();
+  fireEvent.error(img as Element);
+  expect(dialog.querySelector(".card-art-fallback")).toBeTruthy();
+  expect(within(dialog).getByText(/^圖：本專案原創示意圖/)).toBeTruthy();
 });
 
 test("事件格：算力補給直接 +2 並換手", async () => {

@@ -19,6 +19,8 @@ export interface CardAsset {
   rights: CardAssetRights;
   alt: string;
   bytes: number;
+  /** 為何使用這張圖（例如公開 repo 改用原創示意），供權利稽核。 */
+  note: string;
 }
 
 const assets = (cardAssetsJson as unknown as { assets: CardAsset[] }).assets;

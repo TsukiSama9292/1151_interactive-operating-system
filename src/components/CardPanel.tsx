@@ -18,6 +18,14 @@ const FACT_LABELS: Record<string, string> = {
   "ai-generated": "🤖 AI 生成",
 };
 
+const KIND_LABELS: Record<string, string> = {
+  press: "新聞照片",
+  meme: "網路迷因",
+  screenshot: "介面截圖",
+  "ai-generated": "AI 生成",
+  original: "原創示意",
+};
+
 function effectText(option: CardOption): string {
   const e = option.effect ?? {};
   return `GPU ${e.gpu && e.gpu > 0 ? "+" : ""}${e.gpu ?? 0}・風險 ${e.risk && e.risk > 0 ? "+" : ""}${e.risk ?? 0}`;
@@ -68,13 +76,13 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
                 loading="lazy"
                 onError={() => setArtFailed(true)}
               />
-              <p className="card-credit">圖：{art.credit}（{art.kind}）</p>
+              <p className="card-credit">圖：{art.credit}（{KIND_LABELS[art.kind] ?? "原創示意"}）</p>
             </>
           ) : (
             <div className="card-art-fallback" role="img" aria-label={`${card.title} 的原創示意圖`}>
               <span aria-hidden="true">{deck === "chance" ? "🎲" : "🔮"}</span>
               <strong>{card.title}</strong>
-              <small>原創示意圖</small>
+              <small>{art ? `圖：${art.credit}` : "圖：本專案原創示意圖"}</small>
             </div>
           )}
         </div>

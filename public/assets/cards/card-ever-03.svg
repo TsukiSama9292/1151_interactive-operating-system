@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1018"/><stop offset="1" stop-color="#4a2433"/></linearGradient>
+  <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08101e" stop-opacity="0"/><stop offset="1" stop-color="#08101e" stop-opacity=".82"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff8f8f" stop-opacity=".55"/><stop offset="1" stop-color="#ff8f8f" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#sky)"/>
+
+<circle cx="930" cy="140" r="76" fill="#ff9e9e" opacity="0.7"/>
+<g transform="translate(600 350)">
+  <rect x="-300" y="-170" width="600" height="330" rx="22" fill="#1d1420" stroke="#ff8f8f" stroke-width="3"/>
+  <g transform="translate(-140 0)">
+    <rect x="-100" y="-120" width="200" height="240" rx="34" fill="#e8eef8"/>
+    <circle cx="-46" cy="-44" r="14" fill="#1d1420"/><circle cx="46" cy="-44" r="14" fill="#1d1420"/>
+    <path d="M-42 20 Q0 56 42 20" stroke="#1d1420" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="-56" y="74" width="112" height="18" rx="9" fill="#ff8f8f"/>
+  </g>
+  <g transform="translate(170 -70)">
+    <path d="M-140 -80 H80 Q120 -80 120 -40 V20 Q120 60 80 60 H-80 L-130 100 L-118 40 Q-120 40 -120 20 Z" fill="#fff3d4"/>
+    <text x="-96" y="-18" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="900" fill="#b4432f" text-anchor="start" opacity="1.0" letter-spacing="0">你太棒了！</text>
+    <text x="-96" y="22" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="700" fill="#7a3f45" text-anchor="start" opacity="1.0" letter-spacing="0">非常有洞察力</text>
+  </g>
+  <g transform="translate(200 110)">
+    <rect x="-120" y="-30" width="240" height="60" rx="30" fill="#1c3e3a"/>
+    <text x="-92" y="8" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="22" font-weight="700" fill="#5ad1a8" text-anchor="start" opacity="1.0" letter-spacing="0">反對意見？</text>
+    <text x="76" y="8" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="26" font-weight="900" fill="#ff8f8f" text-anchor="middle" opacity="1.0" letter-spacing="0">0</text>
+  </g>
+</g>
+<g><text x="150" y="250" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="40" font-weight="900" fill="#ff9e9e" text-anchor="start" opacity="1.0" letter-spacing="0">無腦附和</text><text x="150" y="294" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="28" font-weight="600" fill="#ffe0e0" text-anchor="start" opacity="1.0" letter-spacing="0">不是評審</text></g>
+
+<rect y="525" width="1200" height="150" fill="url(#scrim)"/>
+<rect x="42" y="579" width="10" height="46" rx="5" fill="#ff8f8f"/>
+<text x="68" y="615" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" opacity="1.0" letter-spacing="0">「還需要我幫你什麼嗎？」與無腦附和</text>
+<text x="68" y="649" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="500" fill="#c9d6e8" text-anchor="start" opacity="1.0" letter-spacing="0">AI 素養・時事抉擇卡</text>
+<g transform="translate(1148 587)">
+  <rect x="-210" y="0" width="210" height="46" rx="23" fill="#ffffff" opacity=".12"/>
+  <circle cx="-184" cy="23" r="7" fill="#ff8f8f"/>
+  <text x="-166" y="30" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="19" font-weight="600" fill="#e8eef8" text-anchor="start" opacity="1.0" letter-spacing="0">原創示意圖</text>
+</g>
+</svg>
