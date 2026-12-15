@@ -17,7 +17,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 
 ## GPU 結算（數值來自 config.json，不硬編）
 
-- 初始 3 GPU（1 茶籌 = 1 GPU）；經過或停留 GO 都不給 GPU。
+- 全場固定 30 GPU 銀行制（1 張紙片 = 1 GPU），初始每人 3 GPU；經過或停留 GO 都不給 GPU。
 - 題目答對 +1／+2／+3（基礎／進階／挑戰）、答錯 −1；事件格 +2／+2／+3／−2／暫停／入監。
 - 任一玩家 GPU 歸零 → 立即破產結束；勝負比 GPU → 答對題數 → 再同比並列。
 - 題目格固定 3 基礎／4 進階／3 挑戰，踩到才從同 level 未出過題庫抽題。

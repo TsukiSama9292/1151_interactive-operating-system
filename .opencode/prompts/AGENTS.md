@@ -33,8 +33,8 @@ scripts/           build-agents-md.sh、檢查腳本、git hooks
 
 ```bash
 pnpm install                 # 安裝依賴（唯一套件管理）
-pnpm dev                     # 本機開發伺服器（http://localhost:3000）
-pnpm build && pnpm start     # 正式建置與啟動
+pnpm dev                     # 本機開發伺服器（http://localhost:3100）
+pnpm build && pnpm start     # 正式建置與啟動（http://localhost:3100）
 pnpm test                    # Vitest 單元／元件測試
 pnpm e2e                     # Playwright 端到端測試
 pnpm typecheck && pnpm lint  # TypeScript／ESLint

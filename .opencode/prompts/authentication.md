@@ -5,7 +5,7 @@
 
 ## 攝影機（getUserMedia）
 
-- 只在使用者**主動點擊「啟動辨識」**時才呼叫 `getUserMedia`，
+- 只在使用者**主動點擊「開啟相機」**時才呼叫 `getUserMedia`，
   不在頁面載入或 SSR 時自動索取權限。
 - 相關程式必須是 client component（Next.js `'use client'`），不得在 server 端執行。
 - 權限被拒／裝置不存在時：顯示可理解的中文錯誤與補救指引

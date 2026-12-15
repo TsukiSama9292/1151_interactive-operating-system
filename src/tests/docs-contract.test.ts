@@ -16,13 +16,49 @@ test("README 同時寫清本機四件套與容器啟動指令", () => {
   expect(readme).toContain("E2E_BASE_URL=http://127.0.0.1:48080");
 });
 
-test("文件標示目前的 118 項測試，且無過期數字與舊限制", () => {
+test("本機 dev／start 固定 3100，且 lock 防護與文件一致", () => {
+  const pkg = JSON.parse(read("package.json")) as {
+    scripts: Record<string, string>;
+  };
+  expect(pkg.scripts.dev).toBe("node scripts/dev.mjs");
+  expect(pkg.scripts["dev:restart"]).toBe("node scripts/dev.mjs --restart");
+  expect(pkg.scripts["dev:stop"]).toBe("node scripts/dev.mjs --stop");
+  expect(pkg.scripts.start).toBe("node scripts/start.mjs");
+
+  // start 走 standalone 入口（與 Docker 相同）：先複製 static／public 再啟動，預設埠 3100。
+  const starter = read("scripts/start.mjs");
+  expect(starter).toContain(".next/standalone/server.js");
+  expect(starter).toContain('cpSync(".next/static"');
+  expect(starter).toContain('cpSync("public"');
+  expect(starter).toContain('"3100"');
+
+  const wrapper = read("scripts/dev.mjs");
+  expect(wrapper).toContain("const DEFAULT_PORT = 3100");
+  expect(wrapper).toContain(".next/dev/lock");
+  expect(wrapper).toContain("pnpm dev:restart");
+
+  for (const path of [
+    "playwright.config.ts",
+    "scripts/acceptance-shots.mjs",
+    "scripts/cv-demo/run.mjs",
+  ]) {
+    expect(read(path), `${path} 未指向本機 dev 3100`).toContain("127.0.0.1:3100");
+  }
+
+  for (const path of ["README.md", "docs/development/plan.md", "AGENTS.md"]) {
+    expect(read(path), `${path} 缺少本機 dev 3100`).toContain("3100");
+  }
+  expect(read("README.md")).toContain("pnpm run dev:restart");
+  expect(read("README.md")).toContain("pnpm start");
+});
+
+test("文件標示目前的 254 項測試，且無過期數字與舊限制", () => {
   for (const path of ["README.md", "docs/development/plan.md"]) {
     const text = read(path);
-    expect(text, `${path} 缺少目前的 118 項`).toContain("118 項");
-    expect(text, `${path} 仍有過期數字`).not.toContain("101 項");
-    expect(text, `${path} 缺少目前的 11 情境`).toContain("11 情境");
-    expect(text, `${path} 仍有過期情境數`).not.toContain("9 情境");
+    expect(text, `${path} 缺少目前的 254 項`).toContain("254 項");
+    expect(text, `${path} 仍有過期數字`).not.toContain("253 項");
+    expect(text, `${path} 缺少目前的 28 情境`).toContain("28 情境");
+    expect(text, `${path} 仍有過期情境數`).not.toContain("27 情境");
     expect(text, `${path} 仍有「真實多標記辨識尚未驗證」的舊說法`).not.toMatch(
       /真實多標記[^\n]*尚未[^\n]*驗證/
     );
@@ -42,6 +78,54 @@ test("README 如實區分虛擬已驗證與實體尚未驗證", () => {
   expect(readme).toContain("docs/development/cv-virtual-camera.md");
   expect(readme).toMatch(/實體印刷棋盤[^\n]*尚未[^\n]*驗證/);
   expect(readme).toContain("?fakeCv=1");
+});
+
+test("玩法、README 與設計文件不再出現退場詞彙", () => {
+  const paths = [
+    "README.md",
+    "docs/gameplay/rules.md",
+    "docs/development/plan.md",
+    "docs/design/mindmap.md",
+  ];
+  for (const path of paths) {
+    const text = read(path);
+    for (const stale of ["啟動辨識", "2D 主棋盤", "工程師", "設計師", "記者"]) {
+      expect(text, `${path} 仍有退場詞「${stale}」`).not.toContain(stale);
+    }
+  }
+});
+
+test("文件涵蓋 3D 主視角、小地圖、相機 AR 與列印素材頁", () => {
+  const readme = read("README.md");
+  const rules = read("docs/gameplay/rules.md");
+  for (const text of [readme, rules]) {
+    for (const term of ["3D", "小地圖", "2D", "開啟相機", "/print", "30 GPU"]) {
+      expect(text, `文件缺少「${term}」說明`).toContain(term);
+    }
+  }
+  expect(rules).toContain("40 mm");
+  expect(rules).toContain("30×30 mm");
+  expect(rules).toContain("ArUco 10～13");
+  expect(existsSync("docs/proposal/implementation-conflicts.md")).toBe(true);
+});
+
+test("README 的驗收截圖說法可追溯到檔案與產生方式", () => {
+  const readme = read("README.md");
+  expect(readme).toContain("docs/development/acceptance/");
+  for (const tag of ["1600x1000", "1024x768"]) {
+    for (const view of ["main", "quiz", "ar", "print"]) {
+      const path = `docs/development/acceptance/${view}-${tag}.png`;
+      expect(existsSync(path), `缺少驗收截圖 ${path}`).toBe(true);
+    }
+  }
+  expect(read("docs/development/acceptance/README.md")).toContain("origin.y4m");
+});
+
+test("素材授權清單涵蓋程式化素材、Three.js、OpenCV.js 與列印素材", () => {
+  const licenses = read("docs/legal/asset-licenses.md");
+  for (const term of ["Three.js", "OpenCV.js", "printables.ts", "board-layout.svg", "原創"]) {
+    expect(licenses, `授權清單缺少「${term}」`).toContain(term);
+  }
 });
 
 test("開發紀錄寫清容器指令、自訂埠與既有限制", () => {

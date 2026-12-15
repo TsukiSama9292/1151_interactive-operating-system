@@ -1,0 +1,59 @@
+// 列印素材的實體尺寸（mm）— 依 50cm 棋盤與 A4 紙張定案。
+// 元件、頁面與測試共用這一份，避免各自寫死數字或互相漂移。
+import { vision } from "./data";
+
+/** 棋盤大圖輸出邊長：50×50cm（見 docs/gameplay/rules.md）。 */
+export const BOARD_PRINT_MM = 500;
+/** src/assets/board-layout.svg 的 viewBox 邊長（990 單位＝500mm）。 */
+export const BOARD_LAYOUT_UNITS = 990;
+/** board-layout.svg 的格位磚面邊長（單位）。 */
+export const BOARD_TILE_UNITS = 124;
+
+function unitsToMm(units: number): number {
+  return Math.round((BOARD_PRINT_MM / BOARD_LAYOUT_UNITS) * units * 10) / 10;
+}
+
+/** 相鄰格位中心距（vision.cell＝130 單位）≈ 65.7mm。 */
+export const BOARD_CELL_PITCH_MM = unitsToMm(vision.cell);
+/** 格位磚面邊長 124 單位 ≈ 62.6mm。 */
+export const BOARD_TILE_MM = unitsToMm(BOARD_TILE_UNITS);
+
+// 玩家代表物：40mm 立方體，7mm 黏合舌；展開圖 174×134mm。
+export const PIECE_EDGE_MM = 40;
+export const PIECE_TAB_MM = 7;
+export const PIECE_NET_WIDTH_MM = PIECE_EDGE_MM * 4 + PIECE_TAB_MM * 2;
+export const PIECE_NET_HEIGHT_MM = PIECE_EDGE_MM * 3 + PIECE_TAB_MM * 2;
+
+// GPU 紙片：30mm 見方，A4 5×6＝30 張；整版 190×260mm，留 8mm 列印邊界。
+export const GPU_SHEET_COLUMNS = 5;
+export const GPU_SHEET_ROWS = 6;
+export const GPU_CHIP_MM = 30;
+export const GPU_SHEET_WIDTH_MM = 190;
+export const GPU_SHEET_HEIGHT_MM = 260;
+export const GPU_SHEET_COUNT = GPU_SHEET_COLUMNS * GPU_SHEET_ROWS;
+
+export interface GpuChipBox {
+  index: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+/** 5×6 晶片外框；格距扣除左右各 5mm，晶片再居中（最外緣距紙邊 8mm）。 */
+export function gpuChipBoxes(): GpuChipBox[] {
+  const marginX = 5;
+  const marginTop = 18;
+  const marginBottom = 5;
+  const cellW = (GPU_SHEET_WIDTH_MM - marginX * 2) / GPU_SHEET_COLUMNS;
+  const cellH = (GPU_SHEET_HEIGHT_MM - marginTop - marginBottom) / GPU_SHEET_ROWS;
+  return Array.from({ length: GPU_SHEET_COUNT }, (_, i) => {
+    const row = Math.floor(i / GPU_SHEET_COLUMNS);
+    const col = i % GPU_SHEET_COLUMNS;
+    return {
+      index: i + 1,
+      x: marginX + col * cellW + (cellW - GPU_CHIP_MM) / 2,
+      y: marginTop + row * cellH + (cellH - GPU_CHIP_MM) / 2,
+      size: GPU_CHIP_MM,
+    };
+  });
+}

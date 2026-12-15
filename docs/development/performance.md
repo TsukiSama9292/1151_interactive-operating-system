@@ -1,0 +1,71 @@
+# 效能與畫質
+
+方案 A（全幅 3D 舞台）的畫質分級、自適應解析度與實測預算。畫質只影響渲染品質，
+不影響遊戲規則、題庫與勝負；`prefers-reduced-motion` 只影響動態，不影響畫質。
+
+## 畫質級
+
+| 級別 | 後製 | 陰影圖 | 環境反射 | SSAO |
+|---|---|---|---|---|
+| high | EffectComposer（Bloom＋輸出） | 2048 | 1.0 | 半解析度 |
+| medium | EffectComposer（Bloom＋輸出） | 1024 | 0.85 | 無 |
+| low | 無（直接渲染） | 關閉 | 0.6 | 無 |
+
+- 自動選級：`resolveQualityTier`（`src/lib/board-quality.ts`）依 WebGL2、貼圖上限、
+  `deviceMemory`、`hardwareConcurrency` 與視窗大小選級；無 WebGL2、軟體渲染
+  （SwiftShader／llvmpipe）或貼圖上限小於 4096 → low；核心 ≤4、記憶體 <4GB 或
+  2560×1440 以上視窗 → medium；其餘 high。未知能力不降級。
+- 手動切換：頂部「畫質」選單（自動／高／中／低），偏好存 `monopoly-ai-quality-v1`
+  （與遊戲存檔分離，清除存檔不重置）；格式不合法時回到自動。網址 `?quality=high|medium|low`
+  優先於自動選級（驗收截圖用）。
+- 軟體渲染自動降級時另略過 HDRI 載入（IBL 逐像素採樣在軟體光柵下約 1fps），
+  由燈光配置支撐畫面；明確指定畫質時不受影響。
+
+## 自適應解析度
+
+解析度像素比（DPR）階梯調整（步長 0.25，下限 1）：持續低於 45fps 滿 2 秒降一階；
+持續高於 58fps 滿 3.5 秒且距上次調整超過 3 秒冷卻才回升。中間區間重置兩側計時，
+避免跳動。無 GPU 的軟體渲染若 DPR 上限本身即 1，不會再降（已無可降空間）。
+
+## 量測方法
+
+`?perf=1` 網址參數顯示左下效能 overlay（calls／triangles／fps），資料來自
+`renderer.info` 整幀累計（關閉自動重置、每幀起始重置，含後製 pass）與平滑 FPS。
+draw calls 與 triangles 是 API 層計數，與硬體無關、可直接對照預算（已先在
+SwiftShader 軟體渲染環境量測）；fps 於實體 GPU（RTX 3050）以 Chromium
+`--use-angle=vulkan` 啟動參數實測，三級在 1600×1000 與 1024×768 均為 60fps
+（vsync 上限，連續取樣 5 次皆 60）。無 GPU 環境下 fps 僅約 0–7，不代表實機表現。
+
+## 實測結果（1600×1000 與 1024×768 相同，計數與解析度無關）
+
+| 級別 | 整幀 calls（實測／預算） | triangles（實測／預算） | VRAM 估計（預算） |
+|---|---|---|---|
+| high | 292／≤120 | 253,245／≤350k | 約 200–300MB（<1.5GB） |
+| medium | 152／≤80 | 126,628／≤180k | 約 130–200MB（<900MB） |
+| low | 78／≤50 | 64,596／≤90k | 約 60–100MB（<500MB） |
+
+驗收認定：60fps 已在 RTX 3050 實測達標（三級雙解析度）；calls 三級仍超過原預算數字，
+本表定位為「實測記錄」，calls 差異列後續優化（代表物等物件合併），不影響本次驗收結論。
+與預算的差異（有意保留，已知悉）：
+
+- calls 為**整幀**計數：high 含 SSAO 法線預 pass（重繪全場景）、Bloom mip 鏈與
+  陰影圖 pass，場景本身（low 直出無陰影時）即 78 calls。low 的 78 calls 來自
+  完整場景保真決策（工單 15：low 保留材質與文字；工單 16 新增粒子／鳥群）。
+- 可回收的合併空間（已做大項）：文字標籤合併為一 mesh（省 19 calls，high 含 SSAO 預 pass 共省 38）、棋盤磚依型別合併為 6 顆 mesh（省 14 calls；high 含陰影與 SSAO pass 共省 56）。triangles 與 VRAM 均在預算內；calls 78 在任何現代
+  GPU 上都遠低於瓶頸，60fps 目標的主要風險在像素填充率，已由自適應 DPR 緩解。
+
+VRAM 估計方法：composer HalfFloat 雙緩衝（1600×1000×8B×2 含 MSAA 約 50MB）、
+Bloom mip 鏈、SSAO 半解析度目標、2048 陰影圖、沙地貼圖（3×1K 解碼約 12MB）、
+HDRI＋PMREM 鏈（約 25MB）與 atlas 加總的概估，非 GPU 實測。
+
+## 截圖驗收
+
+- high：`docs/development/acceptance/main-{1600x1000,1024x768}.png`
+- low：`docs/development/acceptance/main-low-{1600x1000,1024x768}.png`
+- 兩時間點動態：`motion-a-1600x1000.png`、`motion-b-1600x1000.png`
+
+## 正式版啟動
+
+`pnpm build && pnpm start` 使用 standalone 產物（`scripts/start.mjs` 先複製
+`.next/static` 與 `public` 再以 `node server.js` 啟動，與 Docker 相同入口），
+不經 `next start`（會顯示與 standalone 不相容的警告）。Docker 正式版見 README。

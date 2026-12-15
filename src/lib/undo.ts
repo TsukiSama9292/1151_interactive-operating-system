@@ -42,7 +42,7 @@ export function popSnapshot(stack: GameState[]): { state: GameState; rest: GameS
 // 允許的回合身分：目前回合（同 turnSeq），或剛結算完的上一個回合（turnSeq - 1），
 // 後者支撐「結算後、下一位擲骰前仍可撤回」；更舊的快照視為失效，避免跳回上一輪。
 export function undoStatus(stack: GameState[], state: GameState | null, animating: boolean): UndoAvailability {
-  if (animating) return { canUndo: false, reason: "特效播放中，請先跳過特效再撤回" };
+  if (animating) return { canUndo: false, reason: "動畫或特效播放中，請先跳過再撤回" };
   const top = stack[stack.length - 1];
   if (!top) return { canUndo: false, reason: "本回合沒有可撤回的步驟（換手後上一回合即封存）" };
   if (!state || (top.turnSeq !== state.turnSeq && top.turnSeq !== state.turnSeq - 1)) {

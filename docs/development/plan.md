@@ -19,10 +19,14 @@
 - [x] **遷移工單 06**：Playwright 五情境、文件同步、spec／工單 completed 並歸檔
 - [x] **CV 虛擬攝影機**：修正瀏覽器 OpenCV 載入、多標記讀取與影片播放停格；
       新增 `pnpm run demo:cv`，用 3D 棋盤＋假攝影機驗證真辨識與自動移動
+- [x] **全 3D 棋盤與相機 AR 改版**（11 張工單）：3D 主視角、骰子翻滾與自動走格、
+      小地圖與 2D 降級、全幅相機 AR、HUD／玻璃白面板、撤回、GPU 銀行制、
+      玩家 1–4 命名與 `/print` 列印素材頁
 
-> 註：以下為遷移階段歷史紀錄；20 格 GPU 版改版（工單 06）後棋盤為 6×6／20 格、初始 3 GPU，驗證數字見下。
+> 註：以上為歷史紀錄；現行棋盤為 6×6／20 格、全場 30 GPU 銀行制、每人初始 3 GPU，
+> 驗證數字見下。
 
-目前驗證：`pnpm run test` 118 項、`pnpm run e2e` 11 情境（含工具鏈首頁）、typecheck、lint、
+目前驗證：`pnpm run test` 254 項、`pnpm run e2e` 28 情境（含工具鏈首頁）、typecheck、lint、
 `pnpm run build`、`pre-commit run --all-files` 全綠。流程情境皆有明確的流程推進斷言與零 console 錯誤，
 失敗時非零退出。真辨識另以 `pnpm run demo:cv` 驗證（見下一節與
 [`cv-virtual-camera.md`](cv-virtual-camera.md)）。
@@ -40,17 +44,22 @@ docker compose down
 - `.env.example` 進版控、真正的 `.env` 不進版控；建置上下文也排除 `.env`。
 - 映像是多階段 `node:24-alpine`：建置期跑 `pnpm install --frozen-lockfile` 與 `pnpm build`，
   執行期只帶 standalone 輸出與靜態資源，不含 dev 依賴、測試框架或 Playwright。
-- 要對容器跑端到端驗證：`E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e`（已實跑 11/11 通過）。
+- 要對容器跑端到端驗證：`E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e`（已實跑 19/19 通過）。
 - 本機開發仍用 `pnpm run dev`／`run test`／`run e2e`／`run build`，與容器互不影響。
+  本機 dev 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個；同目錄的 dev lock
+  由 `pnpm run dev` 自動偵測，重啟用 `pnpm run dev:restart`、停止用 `pnpm run dev:stop`。
 
 ## 展示流程（建議）
 
-1. `pnpm install` 後執行 `pnpm run dev`，開啟 `http://localhost:3000`（Playwright 用 `127.0.0.1:3000`）；
+1. `pnpm install` 後執行 `pnpm run dev`，開啟 `http://localhost:3100`（Playwright 用 `127.0.0.1:3100`）；
    或用上面的 Docker 指令在 48080 展示。
-2. 印出 `src/assets/board-layout.svg`（50×50cm 大圖）與四張 `src/assets/piece-*.svg` 貼紙（霧面護貝）。
-3. 鏡頭固定在棋盤正上方；按「啟動辨識」授權攝影機。
-4. 擲骰後玩家在實體棋盤移動棋子；系統連續數幀確認換格後觸發事件並在畫面即時渲染 AR。
-5. 攝影機／WebGL 不可用時，直接用滑鼠或方向鍵＋Enter 選格，遊戲功能不打折。
+2. 從主畫面「列印素材」進入 `/print`，印出四張玩家代表物展開圖與 30 張 GPU 紙片整版；
+   棋盤另印 `src/assets/board-layout.svg`／`.pdf`（50×50 cm）。建議 A4、180–200 g/m² 卡紙，
+   列印選「實際大小（100%）」。
+3. 鏡頭固定在棋盤正上方；按「開啟相機」授權攝影機，全幅畫面會以四角 ArUco 錨定 AR 內容。
+4. 擲骰後 3D 代表物自動逐格前進；開著相機時把實體代表物放上骰子落點，系統連續數幀確認一致後
+   承認移動並觸發事件，AR 視圖同步顯示光環、GPU 牌與回合提示。
+5. 攝影機／WebGL 不可用時，直接用滑鼠、方向鍵＋Enter 或小地圖選格，遊戲功能不打折。
 
 ## 虛擬攝影機驗證（真辨識）
 

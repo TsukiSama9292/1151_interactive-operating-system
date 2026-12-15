@@ -15,9 +15,10 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
   const ranking = rankPlayers(state);
   const dialog = useDialogFocus();
   const byId = new Map(questions.map((q) => [q.id, q]));
+  // 直接看答案（revealed）只留作答歷史，不列入錯題（不給分也不扣分）。
   const mistakes = state.players.flatMap((player) =>
     player.stats.attempts
-      .filter((a) => !a.correct)
+      .filter((a) => !a.correct && !a.revealed)
       .map((a) => ({ player: player.name, ...a }))
   );
 
@@ -44,6 +45,7 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
           {state.players.map((player) => {
             const byTopic = new Map<string, { correct: number; total: number }>();
             for (const a of player.stats.attempts) {
+              if (a.revealed) continue;
               const topic = byId.get(a.questionId)?.topic ?? "未知";
               const entry = byTopic.get(topic) ?? { correct: 0, total: 0 };
               entry.total += 1;

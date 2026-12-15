@@ -1,8 +1,8 @@
 // 資料契約（工單 01）：20 格棋盤、30 題矩陣、16 卡效果白名單、舊欄位移除。
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { board, cards, config, questions, vision } from "../lib/data";
+import { arucoMarkers, board, cards, config, questions, vision } from "../lib/data";
 
 test("board 為 6x6 外圈 20 格，index 順序與 spec 第 2 節一致", () => {
   const b = board as unknown as { size: number; tiles: Record<string, unknown>[] };
@@ -141,12 +141,51 @@ test("資料檔與列印素材不含職業命名（玩家一律以編號稱呼�
     ...readdirSync(join(root, "src/data"))
       .filter((name) => name.endsWith(".json"))
       .map((name) => join(root, "src/data", name)),
-    ...["piece-10", "piece-11", "piece-12", "piece-13"].map((name) => join(root, "src/assets", `${name}.svg`)),
+    ...["piece-10", "piece-11", "piece-12", "piece-13"]
+      .map((name) => join(root, "src/assets", `${name}.svg`))
+      .filter((file) => existsSync(file)),
+    join(root, "src/app/print/page.tsx"),
+    join(root, "src/components/PieceNet.tsx"),
+    join(root, "src/components/GpuSheet.tsx"),
+    join(root, "src/components/PrintButton.tsx"),
+    join(root, "src/lib/printables.ts"),
   ];
   for (const file of files) {
     const raw = readFileSync(file, "utf-8");
     for (const word of forbidden) {
       expect(raw.includes(word), `${file} 不應出現「${word}」`).toBe(false);
     }
+  }
+});
+
+test("vision 的 refine 與 prefilter 參數集中在 vision.json", () => {
+  expect(vision.refine).toEqual({
+    minRepDistance: 10,
+    errorCorrectionRate: 3,
+    checkAllOrders: true,
+  });
+  expect(vision.prefilter).toEqual({
+    scale: 1.3,
+    bilateralD: 8,
+    bilateralSigmaColor: 60,
+    bilateralSigmaSpace: 60,
+    adaptiveThreshWinSizeMin: 3,
+    adaptiveThreshWinSizeMax: 23,
+    adaptiveThreshWinSizeStep: 4,
+    cooldownFrames: 4,
+  });
+});
+
+test("ArUco 玩家 ID 與視覺定位同源，且不與角標重疊", () => {
+  const markers = arucoMarkers as unknown as {
+    corners: number[];
+    players: number[];
+    patterns: Record<string, number[][]>;
+  };
+  expect(markers.players).toEqual(vision.playerIds);
+  expect(markers.corners).toEqual(vision.cornerIds);
+  for (const id of markers.players) {
+    expect(vision.cornerIds.includes(id), `玩家標記 ${id} 與角標重疊`).toBe(false);
+    expect(markers.patterns[String(id)], `缺少 ArUco ${id} 圖樣`).toBeDefined();
   }
 });

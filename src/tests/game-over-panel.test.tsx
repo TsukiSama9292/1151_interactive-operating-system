@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+// Vitest + Testing Library：遊戲結束面板的錯題回顧與主題表現派生（直接看答案不入統計）。
+import { describe, expect, test } from "vitest";
+import { render, screen } from "@testing-library/react";
+import GameOverPanel from "../components/GameOverPanel";
+import type { GameState, Question } from "../lib/types";
+
+const QUESTIONS = [
+  { id: "q-right", topic: "ai-basics", text: "答對的題目文字", answers: ["訓練"], explanation: "解一" },
+  { id: "q-wrong", topic: "ai-basics", text: "答錯的題目文字", answers: ["生成式 AI"], explanation: "解二" },
+  { id: "q-revealed", topic: "ai-basics", text: "直接看答案的題目文字", answers: ["分類"], explanation: "解三" },
+] as unknown as Question[];
+
+function stateWithAttempts(): GameState {
+  return {
+    phase: "GAME_OVER",
+    players: [{
+      id: "p1",
+      name: "玩家 1",
+      gpu: 5,
+      position: 0,
+      skipTurns: 0,
+      stats: {
+        correct: 1,
+        wrong: 1,
+        topics: { "ai-basics": 1 },
+        wrongIds: ["q-wrong"],
+        attempts: [
+          { questionId: "q-right", given: "訓練", correct: true },
+          { questionId: "q-wrong", given: "不知道", correct: false },
+          { questionId: "q-revealed", given: "", correct: false, revealed: true },
+        ],
+      },
+    }],
+    bank: 25,
+    winnerIds: ["p1"],
+  } as unknown as GameState;
+}
+
+describe("遊戲結束面板：直接看答案不計入錯題與主題分母", () => {
+  test("錯題回顧只列真正答錯者；主題表現分母排除 revealed", () => {
+    render(<GameOverPanel state={stateWithAttempts()} questions={QUESTIONS} onClose={() => {}} />);
+    expect(screen.getByText(/答錯的題目文字/)).toBeTruthy();
+    expect(screen.queryByText(/直接看答案的題目文字/)).toBeNull();
+    expect(screen.getByText(/ai-basics 1\/2/)).toBeTruthy();
+    expect(screen.queryByText(/ai-basics 1\/3/)).toBeNull();
+  });
+});

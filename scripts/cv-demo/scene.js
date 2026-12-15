@@ -49,7 +49,7 @@ scene.background = new THREE.Color(0xcfc8ba);
 
 const camera = new THREE.PerspectiveCamera(38, WIDTH / HEIGHT, 10, 6000);
 const ELEVATION = THREE.MathUtils.degToRad(intParam("tilt", 55));
-const DISTANCE = 1560;
+const DISTANCE = intParam("distance", 1560);
 
 // 與 src/lib/ui.ts 的 ringCell 相同：外圈 index → (row, col)，0 在右下、順時針。
 function ringCell(index, size) {
@@ -112,6 +112,8 @@ const loader = new THREE.TextureLoader();
 const textureOptions = (texture) => {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
   return texture;
 };
 

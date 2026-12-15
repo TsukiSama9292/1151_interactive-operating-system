@@ -11,12 +11,13 @@
 | `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
-| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻 |
+| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
+| `src/data/assets.json` | 3D 素材 manifest：id、kind、path、作者、授權、來源、bytes、用途（經 `src/lib/assets.ts` 依 id 讀取，契約測試核對檔案與授權清單） |
 
 規則：
 
-- **程式碼不得硬編遊戲數值**；一律從上述 JSON 讀取（TypeScript `import`）。
+- **程式碼不得硬編遊戲數值**；一律從上表 JSON 讀取（遊戲資料經 `src/lib/data.ts`、二值素材 manifest 經 `src/lib/assets.ts` 依 id 取用，不硬編路徑）。
 - 每筆資料要有穩定的 `id`（字串），程式以 id 引用，不用陣列索引。
 - `answer` 比對採「去除首尾空白＋全形半形正規化＋不區分大小寫」，
   多重正確答案放 `answers: []` 陣列。
@@ -27,6 +28,8 @@
 
 - 主存檔 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
 - 撤回快照 key：`monopoly-ai-undo-v2`；內容為最多 12 筆的狀態快照陣列。
+- 畫質偏好 key：`monopoly-ai-quality-v1`（與遊戲存檔分離）；結構 `{ mode: "auto" | "high" | "medium" | "low" }`，
+  格式不合法時回 `auto`；清除存檔不重置此偏好。
 - 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；

@@ -40,8 +40,8 @@ scripts/           build-agents-md.sh、檢查腳本、git hooks
 
 ```bash
 pnpm install                 # 安裝依賴（唯一套件管理）
-pnpm dev                     # 本機開發伺服器（http://localhost:3000）
-pnpm build && pnpm start     # 正式建置與啟動
+pnpm dev                     # 本機開發伺服器（http://localhost:3100）
+pnpm build && pnpm start     # 正式建置與啟動（http://localhost:3100）
 pnpm test                    # Vitest 單元／元件測試
 pnpm e2e                     # Playwright 端到端測試
 pnpm typecheck && pnpm lint  # TypeScript／ESLint
@@ -138,12 +138,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
-| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻 |
+| `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
+| `src/data/assets.json` | 3D 素材 manifest：id、kind、path、作者、授權、來源、bytes、用途（經 `src/lib/assets.ts` 依 id 讀取，契約測試核對檔案與授權清單） |
 
 規則：
 
-- **程式碼不得硬編遊戲數值**；一律從上述 JSON 讀取（TypeScript `import`）。
+- **程式碼不得硬編遊戲數值**；一律從上表 JSON 讀取（遊戲資料經 `src/lib/data.ts`、二值素材 manifest 經 `src/lib/assets.ts` 依 id 取用，不硬編路徑）。
 - 每筆資料要有穩定的 `id`（字串），程式以 id 引用，不用陣列索引。
 - `answer` 比對採「去除首尾空白＋全形半形正規化＋不區分大小寫」，
   多重正確答案放 `answers: []` 陣列。
@@ -154,6 +155,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - 主存檔 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
 - 撤回快照 key：`monopoly-ai-undo-v2`；內容為最多 12 筆的狀態快照陣列。
+- 畫質偏好 key：`monopoly-ai-quality-v1`（與遊戲存檔分離）；結構 `{ mode: "auto" | "high" | "medium" | "low" }`，
+  格式不合法時回 `auto`；清除存檔不重置此偏好。
 - 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
@@ -177,7 +180,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## 攝影機（getUserMedia）
 
-- 只在使用者**主動點擊「啟動辨識」**時才呼叫 `getUserMedia`，
+- 只在使用者**主動點擊「開啟相機」**時才呼叫 `getUserMedia`，
   不在頁面載入或 SSR 時自動索取權限。
 - 相關程式必須是 client component（Next.js `'use client'`），不得在 server 端執行。
 - 權限被拒／裝置不存在時：顯示可理解的中文錯誤與補救指引
@@ -218,8 +221,10 @@ pre-commit run --all-files
 ## 開發與建置
 
 ```bash
-pnpm dev                 # 開發伺服器：http://localhost:3000
-pnpm build && pnpm start # 建置與正式啟動
+pnpm dev                 # 開發伺服器：http://localhost:3100
+pnpm dev:restart         # 停止既有 dev server 後重新啟動
+pnpm dev:stop            # 只停止 dev server
+pnpm build && pnpm start # 建置與正式啟動（http://localhost:3100）
 pnpm test                # Vitest（單元＋元件）
 pnpm e2e                 # Playwright 端到端
 pnpm typecheck           # tsc --noEmit
@@ -228,7 +233,11 @@ pnpm lint                # ESLint
 
 - Next.js 無 build 步驟以外的打包指令；不用 vite CLI、webpack CLI。
 - 首次跑 E2E 需 `pnpm exec playwright install chromium`。
-- 本機 3000 埠給 Next.js；被佔用時用 `pnpm dev -- -p 3001`。
+- 本機 dev 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個。
+  Next.js 16 的 dev lock 以專案目錄為單位
+  （`.next/dev/lock`），同目錄同時只能有一個 dev server；`pnpm dev` 已有
+  lock 偵測，重複執行會提示既有 server，要重啟用 `pnpm dev:restart`，
+  不要直接再開第二個 `next dev`。臨時換埠用 `DEV_PORT=3101 pnpm dev`。
 
 ## 文件
 
@@ -308,7 +317,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 
 ## GPU 結算（數值來自 config.json，不硬編）
 
-- 初始 3 GPU（1 茶籌 = 1 GPU）；經過或停留 GO 都不給 GPU。
+- 全場固定 30 GPU 銀行制（1 張紙片 = 1 GPU），初始每人 3 GPU；經過或停留 GO 都不給 GPU。
 - 題目答對 +1／+2／+3（基礎／進階／挑戰）、答錯 −1；事件格 +2／+2／+3／−2／暫停／入監。
 - 任一玩家 GPU 歸零 → 立即破產結束；勝負比 GPU → 答對題數 → 再同比並列。
 - 題目格固定 3 基礎／4 進階／3 挑戰，踩到才從同 level 未出過題庫抽題。
@@ -431,8 +440,15 @@ Hard-won pitfalls. Internalize these before touching related code.
 - **先配置 hooks 再動檔**：`sh scripts/git-hooks/install.sh`。
   沒裝 pre-commit 就 commit，等於沒有任何閘門。
 - 唯一套件管理是 **pnpm**；不要混用 npm／yarn 或手動塞 vendor 檔。
-- Next.js 用 `pnpm dev`（localhost:3000）；不要再開 `python3 -m http.server`。
+  （唯一例外：Draco 解碼器三檔在 `public/assets/vendor/draco/`，自 three.js 範例複製並進版控，
+  保證離線與容器執行期無 CDN 依賴；授權見 `docs/legal/asset-licenses.md`。新增其他 vendor 檔須比照記錄。）
+- Next.js 用 `pnpm dev`（localhost:3100）；不要再開 `python3 -m http.server`。
+- 同一個專案目錄只能有一個 `next dev`（`.next/dev/lock`，與埠號無關）。
+  重複啟動會 exit 1；用 `pnpm dev:restart` 重啟、`pnpm dev:stop` 停止。
+- `pnpm dev` 與 `pnpm start` 都固定 `3100`，同一時間只能跑一個。
 - `pnpm build` 會改寫 `tsconfig.json` 的 `include`（加 `.next/dev/types`），屬正常。
+- `next dev` 會把 `next-env.d.ts` 的 import 指向 `.next/dev/types`，`next build`
+  會改回 `.next/types`；兩者都是生成物，不要手改。
 - 套件 peer 衝突：Next 16 的 ESLint 外掛與 TypeScript 7／ESLint 10 不相容，
   用 TypeScript 5.9／ESLint 9。
 

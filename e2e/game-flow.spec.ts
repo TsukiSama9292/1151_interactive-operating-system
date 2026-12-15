@@ -1,6 +1,7 @@
 // Playwright E2E：20 格版情境，硬斷言（不吞錯）、失敗非零退出
 import { expect, test, type Page } from "@playwright/test";
 import configData from "../src/data/config.json" with { type: "json" };
+import { CAMERA_DEFAULTS } from "../src/lib/board-space";
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -11,14 +12,35 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+// 等 3D 素材（HDRI 的 PMREM 轉換在閒置時執行）就緒再操作；
+// 未就緒時轉換可能在走格窗口期間阻塞主執行緒，吞掉後續操作。
+async function waitForBoardAssets(page: Page) {
+  // 以 expect.poll 在 driver 側輪詢頁面狀態：假時鐘（freezeClock）凍結頁面內 rAF／timer 時，
+  // waitForFunction 的頁面內輪詢永不執行，driver 側輪詢不受影響。
+  await expect.poll(async () => page.evaluate(() => {
+    const stage = document.querySelector("[data-testid='board-3d']");
+    if (stage !== null) return stage.getAttribute("data-assets") !== "loading";
+    // 無 WebGL 降級不渲染 3D 元件，看到 2D 模式說明即視為就緒。
+    return document.querySelector(".fallback-note") !== null;
+  }), { timeout: 30000 }).toBe(true);
+}
+
 async function freshGame(page: Page, url = "/") {
   await page.goto(url);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await waitForBoardAssets(page);
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
 }
 
-// 結算目前面板：答題送出（答錯即結算）、抽卡按知道了；遊戲結束面板直接返回。
+async function freezeClock(page: Page) {
+  // 建立鏡頭只有 2 秒，假時鐘要先安裝並立即暫停，載入與截圖才不會吃掉開場。
+  const frozen = new Date("2026-01-01T00:00:00Z");
+  await page.clock.install({ time: frozen });
+  await page.clock.pauseAt(frozen);
+}
+
+// 結算目前面板：答題先看結果再按「繼續」、抽卡按知道了；遊戲結束面板直接返回。
 async function resolveModal(page: Page) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -27,15 +49,44 @@ async function resolveModal(page: Page) {
   if (await dialog.getByLabel("你的答案").count()) {
     await dialog.getByLabel("你的答案").fill("不需要的答案");
     await dialog.getByRole("button", { name: "送出答案" }).click();
+    await dialog.getByRole("button", { name: "繼續" }).click();
   } else {
     await dialog.getByRole("button", { name: "知道了" }).click();
   }
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15000 });
+}
+
+async function pickTile(page: Page, index: number) {
+  // 以 page.evaluate 在頁面內查格位按鈕（3D 在鍵盤選單、2D 在棋盤格內），等 enabled 後
+  // 同一任務內聚焦並 click：locator 操作與獨立 Enter 往返在軟體渲染＋trace 快照下
+  // 會吃光走格窗口（約 1.7 秒）；click() 觸發與 Enter 相同的按鈕激活路徑（onClick）。
+  await page.evaluate(async (tileIndex) => {
+    const deadline = Date.now() + 8000;
+    const findButton = (): HTMLElement | undefined => {
+      const scope = document.querySelector('nav[aria-label="格位鍵盤選單"]') ?? document.querySelector(".board");
+      const pattern = new RegExp(`格位 ${tileIndex}(，|$|\\s)`);
+      return [...(scope?.querySelectorAll('button, [role="button"]') ?? [])].find((button) =>
+        pattern.test(button.getAttribute("aria-label") ?? "") || pattern.test(button.textContent.trim())
+      ) as HTMLElement | undefined;
+    };
+    const isEnabled = (element: HTMLElement) =>
+      !(element as HTMLButtonElement).disabled && element.getAttribute("aria-disabled") !== "true";
+    while (true) {
+      const button = findButton();
+      if (button && isEnabled(button)) {
+        button.focus();
+        button.click();
+        return;
+      }
+      if (Date.now() > deadline) throw new Error("格位按鈕在 8 秒內未啟用（畫面未進到 MOVING 階段？）");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }, index);
 }
 
 async function playQuizTile(page: Page, index = 1) {
   await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: new RegExp(`移動到題目・基礎，格位 ${index}，`) }).click();
+  await pickTile(page, index);
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
@@ -83,12 +134,26 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
   })()));
   await page.reload();
   if (expectRollEnabled) {
+    await waitForBoardAssets(page);
     await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   }
 }
 
 async function readSave(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}"));
+}
+
+// 固定第一顆骰為 1（seed 42、rngIndex 14）：從 GO 出發自動走到格 1（題目・基礎）。
+async function seedRollOne(page: Page) {
+  await seedState(page, (state) => {
+    state.players = [
+      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] } },
+    ];
+    state.turnIndex = 0;
+    state.rngSeed = 42;
+    state.rngIndex = 14;
+  });
 }
 
 // 經 UI 人數選擇開局後，再以確定性答題/移動推進到破產；斷言明確勝者與錯題四欄。
@@ -134,6 +199,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   const expectedAnswer = level1Answer(qtext);
   await quiz.getByLabel("你的答案").fill("不知道");
   await quiz.getByRole("button", { name: "送出答案" }).click();
+  await expect(quiz.getByText(/答錯了/)).toBeVisible();
+  await quiz.getByRole("button", { name: "繼續" }).click();
 
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible();
   // 明確勝者：玩家 2（5 GPU）應居首且含獎盃；4 人局其餘同分者同列並列，首先顯示全部並列姓名
@@ -160,39 +227,145 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
 test("假 CV 全流程：擲骰→自動移動→事件結算→換手→存檔", async ({ page }) => {
   const errors = watchErrors(page);
   await freshGame(page, "/?fakeCv=1");
-  await page.getByRole("button", { name: "啟動辨識" }).click();
-  await expect(page.getByRole("button", { name: "關閉辨識" })).toBeVisible();
+  await page.getByRole("button", { name: "開啟相機" }).click();
+  await expect(page.getByRole("button", { name: "關閉相機" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "相機畫面" })).toBeVisible();
+  await expect(page.getByText(/畫面只在這台裝置處理/)).toBeVisible();
+  await expect(page.locator("video[aria-label='相機即時畫面']")).toBeVisible();
+  // 玩家介面不出現影像技術名詞。
+  await expect(page.locator("body")).not.toContainText(/ArUco|OpenCV/);
 
   await page.getByRole("button", { name: "擲骰" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await resolveModal(page);
 
-  await expect(page.getByText(/（目前回合）/)).toBeVisible();
+  await expect(page.locator('.player[aria-current="true"]')).toContainText("玩家 2");
   expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v2"))).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test("無攝影機：滑鼠點格與方向鍵＋Enter 都能完成移動", async ({ page }) => {
+test("擲骰後自動走格並開啟題目面板（不需再點格位）", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await expect(page.getByRole("button", { name: "跳過動畫" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible({ timeout: 8000 });
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(saved.dice);
+  expect(errors).toEqual([]);
+});
+
+test("跳過動畫：立即到位並開啟同一格面板", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  // 動畫期間撤回不可用且畫面說明原因（工單 16）：等待與點擊在頁面內一次完成，
+  // 逐次 Playwright 往返會超過走格動畫窗口。
+  await page.evaluate(async () => {
+    const deadline = Date.now() + 5000;
+    const findButton = (label: string) =>
+      [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === label);
+    while (Date.now() < deadline) {
+      const undo = findButton("撤回");
+      const skip = findButton("跳過動畫");
+      const reason = document.querySelector("#undo-reason")?.textContent ?? "";
+      if (undo?.disabled && reason.includes("動畫或特效播放中") && skip) {
+        skip.click();
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error("動畫期間未進入撤回禁用狀態");
+  });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("button", { name: "跳過動畫" })).toHaveCount(0);
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(saved.dice);
+  expect(errors).toEqual([]);
+});
+
+test("減少動態：骰子與代表物直接到位，不顯示跳過動畫", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("button", { name: "跳過動畫" })).toHaveCount(0);
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(saved.dice);
+  expect(errors).toEqual([]);
+});
+
+test("無相機：顯示中文指引，滑鼠點格與方向鍵＋Enter 都能完成移動", async ({ page }) => {
+  test.setTimeout(90000);
   const errors = watchErrors(page);
   await freshGame(page);
 
   await page.context().clearPermissions();
-  await page.getByRole("button", { name: "啟動辨識" }).click();
-  await expect(page.getByText(/不支援攝影機|請允許攝影機/).first()).toBeVisible();
+  await page.getByRole("button", { name: "開啟相機" }).click();
+  await expect(
+    page.locator(".hint-line").filter({ hasText: /不支援相機|找不到可用的相機|相機權限被拒絕/ }).first()
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "開啟相機" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("region", { name: "相機畫面" })).toHaveCount(0);
 
   await playQuizTile(page);
   await resolveModal(page);
 
   await page.getByRole("button", { name: "擲骰" }).click();
-  const tile = page.getByRole("button", { name: /格位 3，/ });
-  await tile.focus();
-  await page.keyboard.press("Enter");
+  await pickTile(page, 3);
   await expect(page.getByRole("dialog")).toBeVisible();
   await resolveModal(page);
   expect(errors).toEqual([]);
 });
 
-test("無 WebGL：停用 3D 疊合但仍可完整操作一回合", async ({ page }) => {
+test("小地圖：點格位只移動相機，不改遊戲狀態", async ({ page }) => {
+  const errors = watchErrors(page);
+  await freshGame(page);
+  const canvas = page.locator("canvas[aria-label^='3D 棋盤']");
+  await expect(canvas).toBeVisible();
+  const beforeView = await canvas.screenshot();
+  const before = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v2"));
+
+  await page.getByRole("button", { name: /檢視 題目・進階，格位 3/ }).click();
+  await page.waitForTimeout(700);
+  // 相機真的飛到該格：同一張畫布的前後畫面必須不同。
+  expect((await canvas.screenshot()).equals(beforeView)).toBe(false);
+
+  const after = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v2"));
+  expect(after).toBe(before);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/在 GO/).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("小地圖：移動階段點骰子落點才移動代表物", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  // dice=3，落點格 3；點小地圖落點即完成移動，其他格位只會移動相機。
+  // 頁面內等 MOVING 後同任務點擊：locator 點擊的可操作性等待會讓走格先完成並開對話框攔截點擊。
+  await page.evaluate(async () => {
+    const deadline = Date.now() + 8000;
+    while (true) {
+      const phase = JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}").phase;
+      const cell = document.querySelector<HTMLButtonElement>('.minimap button[data-index="3"]');
+      if (phase === "MOVING" && cell) {
+        cell.click();
+        return;
+      }
+      if (Date.now() > deadline) throw new Error("移動階段未及時點到落點");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const saved = await readSave(page);
+  expect(saved.players[0].position).toBe(3);
+  expect(errors).toEqual([]);
+});
+
+test("無 WebGL：2D 降級可抽卡、撤回並完成一整局", async ({ page }) => {
   const errors = watchErrors(page);
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
@@ -203,26 +376,57 @@ test("無 WebGL：停用 3D 疊合但仍可完整操作一回合", async ({ page
   });
   await freshGame(page);
 
-  await playQuizTile(page);
-  await resolveModal(page);
+  await expect(page.getByText(/2D 模式/)).toBeVisible();
+  await expect(page.locator("[data-testid=board-3d]")).toHaveCount(0);
 
-  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  // 抽卡：手動選機會格，關閉後再撤回一次，確認降級模式仍有完整卡牌與撤回。
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await pickTile(page, 5);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "知道了" }).click();
+  await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
+  await page.getByRole("button", { name: "撤回" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "知道了" }).click();
+  await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
+
+  await playToBankruptcy(page, 2);
   expect(errors).toEqual([]);
 });
 
 test("偏好減少動態效果：特效有圖示＋文字且可跳過", async ({ page }) => {
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await freshGame(page);
+  await seedRollOne(page);
 
-  await playQuizTile(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
   await dialog.getByLabel("你的答案").fill("不知道");
   await dialog.getByRole("button", { name: "送出答案" }).click();
-
-  await expect(page.getByRole("button", { name: "跳過特效" })).toBeVisible();
+  await expect(dialog.getByText(/答錯了/)).toBeVisible();
+  // 特效在按「繼續」結算時才觸發且時限僅 500ms：點擊前先在頁面內裝 MutationObserver
+  // 捕捉瞬態出現，事後輪詢在慢速環境會錯過（CDP 往返本身就超過時限）。
+  await page.evaluate(() => {
+    const win = window as unknown as { __fxSeen?: boolean };
+    win.__fxSeen = false;
+    const check = () => {
+      if ([...document.querySelectorAll("button")].some((item) => item.textContent?.trim() === "跳過特效")) {
+        win.__fxSeen = true;
+      }
+    };
+    check();
+    new MutationObserver(check).observe(document.body, { childList: true, subtree: true });
+  });
+  await dialog.getByRole("button", { name: "繼續" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fxSeen?: boolean }).__fxSeen === true), { timeout: 10000 }).toBe(true);
   await expect(page.getByText(/答錯/).first()).toBeVisible();
-  await page.getByRole("button", { name: "跳過特效" }).click();
+  await page.evaluate(() => {
+    const button = Array.from(document.querySelectorAll("button"))
+      .find((item) => item.textContent?.trim() === "跳過特效");
+    button?.click();
+  });
   await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -233,7 +437,7 @@ test("暫停：經停機維護格觸發後輪到該玩家時出現「跳過本�
   // 擲骰後手動落在停機維護格 4 → 該玩家 skipTurns=1，回合先換到下一位；
   // 下一回合回到該玩家時應顯示暫停並可「跳過本回合」。
   await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: /停機維護，格位 4/ }).click();
+  await pickTile(page, 4);
   await expect(page.locator(".banner")).toContainText("停機維護：暫停 1 回合");
   const afterEvent = await readSave(page);
   const skippedIdx = afterEvent.players.findIndex((p: { skipTurns: number }) => p.skipTurns > 0);
@@ -244,7 +448,7 @@ test("暫停：經停機維護格觸發後輪到該玩家時出現「跳過本�
     const saved = await readSave(page);
     if (saved.turnIndex === skippedIdx) break;
     await page.getByRole("button", { name: "擲骰" }).click();
-    await page.getByRole("button", { name: /算力補給，格位 2/ }).click();
+    await pickTile(page, 2);
   }
   await expect(page.getByText(new RegExp(`${skippedName} 暫停一回合`))).toBeVisible();
   await expect(page.getByRole("button", { name: "擲骰" })).toBeDisabled();
@@ -256,10 +460,11 @@ test("暫停：經停機維護格觸發後輪到該玩家時出現「跳過本�
 });
 
 test("入監：違規訓練移到監獄格，下一輪暫停並可跳過", async ({ page }) => {
+  test.setTimeout(90000);
   const errors = watchErrors(page);
   await freshGame(page);
   await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: /違規訓練，格位 14/ }).click();
+  await pickTile(page, 14);
   await expect(page.getByText(/進入監獄並暫停/)).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v2") ?? "{}"));
   const jailedIdx = saved.players.findIndex((p: { skipTurns: number }) => p.skipTurns > 0);
@@ -271,7 +476,7 @@ test("入監：違規訓練移到監獄格，下一輪暫停並可跳過", async
     const cur = await readSave(page);
     if (cur.turnIndex === jailedIdx) break;
     await page.getByRole("button", { name: "擲骰" }).click();
-    await page.getByRole("button", { name: /算力補給，格位 2/ }).click();
+    await pickTile(page, 2);
   }
   await expect(page.getByText(new RegExp(`${jailedName} 暫停一回合`))).toBeVisible();
   await page.getByRole("button", { name: "跳過本回合" }).click();
@@ -297,7 +502,7 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   });
   await page.goto("/?fakeCvTile=2");
   await page.reload();
-  await page.getByRole("button", { name: "啟動辨識" }).click();
+  await page.getByRole("button", { name: "開啟相機" }).click();
   await page.getByRole("button", { name: "擲骰" }).click();
   // 硬斷言：不一致提示出現、仍在 MOVING（擲骰 disabled）
   await expect(page.getByText(/與骰子落點不符，已忽略/)).toBeVisible({ timeout: 5000 });
@@ -318,7 +523,8 @@ test("撤回：結算後可回到答題前，重新整理後快照仍在", async
   await freshGame(page);
   await playQuizTile(page);
   await resolveModal(page);
-  await page.getByRole("button", { name: "跳過特效" }).click();
+  // 特效會在時限內自動消失；等它收尾再重新整理，避免和卸載中的按鈕競態。
+  await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
 
   // 重新整理：快照與主存檔分開存放，兩者都應存活。
   await page.reload();
@@ -331,20 +537,240 @@ test("撤回：結算後可回到答題前，重新整理後快照仍在", async
 });
 
 test("完整局（2 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
+  test.setTimeout(120000);
   const errors = watchErrors(page);
   await playToBankruptcy(page, 2);
   expect(errors).toEqual([]);
 });
 
 test("完整局（4 人）：經人數選擇開局、答題推進到破產，勝者與錯題回顧明確", async ({ page }) => {
+  test.setTimeout(120000);
   const errors = watchErrors(page);
   await playToBankruptcy(page, 4);
   expect(errors).toEqual([]);
 });
 
+test("TileNav：鍵盤聚焦時格位選單展開可見", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedRollOne(page);
+  await page.getByRole("button", { name: "擲骰" }).click();
+  // 等按鈕 enabled（MOVING 已提交）再聚焦；走 page.evaluate 避開 locator 可操作性等待吃掉走格窗口。
+  const expandedHeight = await page.evaluate(async () => {
+    const scope = document.querySelector('nav[aria-label="格位鍵盤選單"]');
+    const button = [...(scope?.querySelectorAll("button") ?? [])].find((candidate) =>
+      candidate.textContent.trim().endsWith("格位 1")
+    ) as HTMLButtonElement | undefined;
+    if (!button) throw new Error("找不到格位 1 按鈕");
+    const deadline = Date.now() + 8000;
+    while (button.disabled) {
+      if (Date.now() > deadline) throw new Error("格位按鈕在 8 秒內未啟用");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    button.focus();
+    // 同步量測：走格結束或對話框搶焦點後選單會收起，隔著往返量測會錯過展開瞬間。
+    return scope?.getBoundingClientRect().height ?? 0;
+  });
+  expect(expandedHeight, "聚焦後選單應展開").toBeGreaterThan(40);
+  expect(errors).toEqual([]);
+});
+
+test("畫質偏好：選擇後重載保留，壞值回到自動", async ({ page }) => {
+  const errors = watchErrors(page);
+  await freshGame(page);
+  await page.getByLabel("畫質").selectOption("low");
+  await expect(page.getByLabel("畫質")).toHaveValue("low");
+  await page.reload();
+  await expect(page.getByLabel("畫質")).toHaveValue("low");
+  await page.evaluate(() => localStorage.setItem("monopoly-ai-quality-v1", "壞掉的存檔內容"));
+  await page.reload();
+  await expect(page.getByLabel("畫質")).toHaveValue("auto");
+  expect(errors).toEqual([]);
+});
+
+// ---------- 工單 12：全幅舞台、浮層與建立鏡頭 ----------
+
+interface ElementBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+type Bounds = Pick<ElementBox, "left" | "top" | "right" | "bottom">;
+
+// 量測舞台與所有浮層的實際版面；中央 60% 必須留給棋盤本體。
+async function stageLayout(page: Page) {
+  return page.evaluate(() => {
+    const box = (node: Element | null) => {
+      if (!node) return null;
+      const rect = node.getBoundingClientRect();
+      return {
+        left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+        width: rect.width, height: rect.height,
+      };
+    };
+    const players = Array.from(document.querySelectorAll(".player")).map(box).filter(Boolean);
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      topbar: box(document.querySelector(".topbar")),
+      stage: box(document.querySelector(".stage")),
+      board3d: box(document.querySelector("[data-testid=board-3d]")),
+      turn: box(document.querySelector(".turn-banner")),
+      players,
+      minimap: box(document.querySelector(".minimap")),
+      action: box(document.querySelector(".action-zone")),
+      log: box(document.querySelector(".log-panel:not([hidden])")),
+      tools: box(document.querySelector(".board-tools")),
+    };
+  });
+}
+
+for (const viewport of [{ width: 1600, height: 1000 }, { width: 1024, height: 768 }]) {
+  test(`全幅舞台 ${viewport.width}×${viewport.height}：畫布鋪滿視窗，浮層不遮中央 60%`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize(viewport);
+    await freshGame(page);
+    await expect(page.locator("[data-testid=board-3d] canvas")).toBeVisible();
+    // 等建立鏡頭播完，量到的是玩家實際看到的定位。
+    await expect(page.getByRole("button", { name: "跳過開場" })).toHaveCount(0, { timeout: 8000 });
+
+    const layout = await stageLayout(page);
+    expect(layout.scrollWidth, "不得出現橫向捲動").toBe(viewport.width);
+    expect(layout.stage, "舞台必須存在").not.toBeNull();
+    expect(layout.topbar).not.toBeNull();
+    // 舞台從頂部列下緣起、鋪滿剩餘視窗；3D 畫布與舞台同尺寸。
+    expect(Math.round(layout.stage!.left)).toBe(0);
+    expect(Math.round(layout.stage!.width)).toBe(viewport.width);
+    expect(Math.round(layout.stage!.top)).toBe(Math.round(layout.topbar!.bottom));
+    expect(Math.round(layout.stage!.height)).toBe(Math.round(viewport.height - layout.topbar!.height));
+    expect(Math.round(layout.board3d!.width)).toBe(viewport.width);
+    expect(Math.round(layout.board3d!.height)).toBe(Math.round(layout.stage!.height));
+
+    // 中央 60% 是保留區：任何浮層都不得侵入，浮層也不能互相重疊。
+    const safe = {
+      left: viewport.width * 0.2, top: viewport.height * 0.2,
+      right: viewport.width * 0.8, bottom: viewport.height * 0.8,
+    };
+    const intersects = (a: Bounds, b: Bounds) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const overlays = [
+      layout.turn, ...layout.players, layout.minimap, layout.action, layout.log, layout.tools,
+    ].filter((item): item is ElementBox => item !== null);
+    expect(overlays.length, "至少要量到回合列、玩家卡與行動列").toBeGreaterThanOrEqual(3);
+    for (const overlay of overlays) {
+      expect(intersects(overlay, safe), `浮層侵入中央 60%：${JSON.stringify(overlay)}`).toBe(false);
+    }
+    // 浮層彼此也不得重疊（文字互相蓋住）。
+    for (const a of overlays) {
+      for (const b of overlays) {
+        if (a === b) continue;
+        expect(intersects(a, b), `浮層互相重疊：${JSON.stringify(a)} / ${JSON.stringify(b)}`).toBe(false);
+      }
+    }
+
+    // 事件紀錄在小螢幕預設收起；展開後同樣不得侵入保留區。
+    if (layout.log === null) {
+      await page.getByRole("button", { name: "展開事件紀錄" }).click();
+      await expect(page.locator(".log-panel:not([hidden])")).toBeVisible();
+      const opened = await stageLayout(page);
+      expect(opened.log).not.toBeNull();
+      expect(intersects(opened.log!, safe), `展開的事件紀錄侵入中央 60%：${JSON.stringify(opened.log)}`).toBe(false);
+      await page.getByRole("button", { name: "收起事件紀錄" }).click();
+      await expect(page.getByRole("button", { name: "展開事件紀錄" })).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("建立鏡頭：載入後播放，可點「跳過開場」立即定位", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  // 凍結頁面時鐘：開場只有 2 秒，慢載入或截圖時間不該讓斷言錯過它。
+  await freezeClock(page);
+  await freshGame(page);
+  const skip = page.getByRole("button", { name: "跳過開場" });
+  await expect(skip).toBeVisible();
+  const canvas = page.locator("[data-testid=board-3d] canvas");
+  await expect(canvas).toBeVisible();
+  // 先推進 120ms，讓畫布畫出開場中的畫面再截圖。
+  await page.clock.runFor(120);
+  const opening = await canvas.screenshot();
+  await skip.dispatchEvent("click");
+  await expect(skip).toHaveCount(0);
+  // 跳過後鏡頭真的換了位置：同一張畫布的畫面必須不同。
+  await page.clock.runFor(120);
+  expect((await canvas.screenshot()).equals(opening)).toBe(false);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("建立鏡頭：2 秒後自動交還操作，不需點跳過", async ({ page }) => {
+  // 假時鐘 runFor 會同步快轉每一幀 rAF，軟體渲染下單幀耗時使總時長遠超預設 30 秒。
+  test.setTimeout(90000);
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freezeClock(page);
+  await freshGame(page);
+  const skip = page.getByRole("button", { name: "跳過開場" });
+  await expect(skip).toBeVisible();
+  await page.clock.runFor(CAMERA_DEFAULTS.introDurationMs + 120);
+  await page.clock.resume();
+  await expect(skip).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("減少動態：不播建立鏡頭、不顯示跳過，直接定位", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshGame(page);
+  await expect(page.locator("[data-testid=board-3d] canvas")).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("button", { name: "跳過開場" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+async function waitForAssets(page: Page, status: "ready" | "fallback") {
+  // 素材在背景載入；遊戲從第一幀就可玩，測試等管線回報最終狀態。
+  await expect(page.locator("[data-testid=board-3d]")).toHaveAttribute("data-assets", status, {
+    timeout: 30_000,
+  });
+}
+
+test("3D 素材：全部載入後 data-assets=ready，進度提示消失", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshGame(page);
+  await waitForAssets(page, "ready");
+  await expect(page.locator(".board-assets")).toHaveCount(0);
+  await expect(page.locator("[data-testid=board-3d] canvas")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("3D 素材載入失敗：保留替代模型、顯示提示，仍可擲骰答題", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.route("**/assets/models/**", (route) => route.abort());
+  await freshGame(page);
+  await waitForAssets(page, "fallback");
+  await expect(page.getByText("部分 3D 素材未載入，已使用替代模型。")).toBeVisible();
+
+  await playQuizTile(page);
+  await resolveModal(page);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
+
+  // 模型請求被攔截，瀏覽器一定會留下網路錯誤；只要求沒有其他未處理的例外。
+  expect(errors.filter((message) => !message.includes("net::ERR_FAILED"))).toEqual([]);
+});
+
 test("離線操作：套件已本機安裝，斷網仍能完成一回合", async ({ page, context }) => {
   const errors = watchErrors(page);
   await freshGame(page);
+  // 先讓 3D 素材載完，才能證明斷網後遊戲本身不需再連網。
+  await waitForAssets(page, "ready");
   await context.setOffline(true);
 
   await playQuizTile(page);
