@@ -15,6 +15,7 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
   const ranking = rankPlayers(state);
   const dialog = useDialogFocus();
   const byId = new Map(questions.map((q) => [q.id, q]));
+  const crisisLines = (state.log ?? []).filter((line) => line.includes("合作危機"));
   // 直接看答案（revealed）只留作答歷史，不列入錯題（不給分也不扣分）。
   const mistakes = state.players.flatMap((player) =>
     player.stats.attempts
@@ -39,6 +40,21 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
             );
           })}
         </ol>
+
+        {state.players[0]?.stats.crises && (
+          <p className="crisis-summary">
+            全桌合作危機：觸發 {state.players[0].stats.crises.total} 次・成功 {state.players[0].stats.crises.success} 次
+          </p>
+        )}
+
+        {crisisLines.length > 0 && (
+          <>
+            <h3>合作危機紀錄</h3>
+            <ul className="log crisis-log">
+              {crisisLines.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
+            </ul>
+          </>
+        )}
 
         <h3>各主題表現（答對／總數）</h3>
         <ul className="log">

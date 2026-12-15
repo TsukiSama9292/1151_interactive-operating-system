@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { arucoMarkers, board, cards, config, questions, vision } from "../lib/data";
+import { arucoMarkers, board, cards, config, crises, questions, vision } from "../lib/data";
 import cardAssetsJson from "../data/card-assets.json";
 
 test("board 為 6x6 外圈 20 格，index 順序與 spec 第 2 節一致", () => {
@@ -242,6 +242,54 @@ test("config GPU 銀行：全場總量 30、每人初始 3、初始配置不超�
   expect(config.initialGPU).toBe(3);
   expect(config.initialGPU * config.playersMax).toBeLessThanOrEqual(config.gpuTotal);
   expect(config.undoDepth).toBe(12);
+});
+
+test("合作危機 6 個：三個選項、一個正確、圖片與關聯卡都存在", () => {
+  const list = (crises as unknown as { crises: Record<string, unknown>[] }).crises;
+  expect(list).toHaveLength(6);
+  expect(new Set(list.map((c) => c.id)).size).toBe(6);
+
+  const cardIds = new Set((cards as unknown as { cards: { id: string }[] }).cards.map((c) => c.id));
+  const assets = (cardAssetsJson as unknown as { assets: { id: string }[] }).assets;
+  const assetIds = new Set(assets.map((a) => a.id));
+
+  for (const c of list) {
+    expect(String(c.title ?? "").trim().length, `${c.id} title`).toBeGreaterThan(0);
+    expect(String(c.scenario ?? "").trim().length, `${c.id} scenario`).toBeGreaterThan(0);
+    expect(String(c.lesson ?? "").trim().length, `${c.id} lesson`).toBeGreaterThan(0);
+    expect(c.imageId === null || typeof c.imageId === "string", `${c.id} imageId 型別`).toBe(true);
+    if (typeof c.imageId === "string") {
+      expect(assetIds.has(c.imageId), `${c.id} 的 imageId ${c.imageId} 未登記`).toBe(true);
+    }
+    const related = c.relatedCardIds as string[];
+    expect(Array.isArray(related), `${c.id} relatedCardIds`).toBe(true);
+    for (const id of related) {
+      expect(cardIds.has(id), `${c.id} 關聯卡 ${id} 不在卡池`).toBe(true);
+    }
+
+    const options = c.options as { id: string; label: string; correct?: boolean; outcome: string }[];
+    expect(options, `${c.id} 必須剛好三個選項`).toHaveLength(3);
+    expect(options.map((o) => o.id), `${c.id} 選項 id`).toEqual(["A", "B", "C"]);
+    expect(options.filter((o) => o.correct === true), `${c.id} 必須剛好一個正確選項`).toHaveLength(1);
+    for (const o of options) {
+      expect(String(o.label ?? "").trim().length, `${c.id}${o.id} label`).toBeGreaterThan(0);
+      expect(String(o.outcome ?? "").trim().length, `${c.id}${o.id} outcome`).toBeGreaterThan(0);
+      expect(typeof o.correct, `${c.id}${o.id} correct 必須是布林`).toBe("boolean");
+    }
+  }
+  // 正確答案不能全落在同一個位置，否則玩家會學到「永遠選 B」。
+  const correctIds = list.map((c) => {
+    const options = c.options as { id: string; correct: boolean }[];
+    return options.find((o) => o.correct)!.id;
+  });
+  expect(new Set(correctIds)).toEqual(new Set(["A", "B", "C"]));
+});
+
+test("危機數值集中在 config：成功 +1、失敗 −1、失敗風險為上限一半", () => {
+  expect(config.sharedRiskMax).toBe(6);
+  expect(config.crisisSuccessGpu).toBe(1);
+  expect(config.crisisFailureGpu).toBe(-1);
+  expect(config.crisisFailureRisk).toBe(Math.floor(config.sharedRiskMax / 2));
 });
 
 test("資料檔與列印素材不含職業命名（玩家一律以編號稱呼）", () => {

@@ -89,8 +89,25 @@ export interface Player {
 export type Pending =
   | { kind: "quiz"; question: Question; tileIndex?: number }
   | { kind: "card"; card: Card; deck: string }
-  | { kind: "crisis"; crisis: unknown; triggerCardId: string }
+  | { kind: "crisis"; crisis: Crisis; triggerCardId: string }
   | null;
+
+export interface CrisisOption {
+  id: string;
+  label: string;
+  correct: boolean;
+  outcome: string;
+}
+
+export interface Crisis {
+  id: string;
+  title: string;
+  scenario: string;
+  relatedCardIds: string[];
+  imageId: string | null;
+  lesson: string;
+  options: CrisisOption[];
+}
 
 // 視覺辨識只回「哪個 ArUco ID 的代表物到了哪一格」，不含畫面或個資。
 export interface DetectedTile {
@@ -116,7 +133,7 @@ export interface GameState {
   rngSeed: number;
   rngIndex: number;
   usedQuestions: string[];
-  deckState: { chance: string[]; fate: string[] };
+  deckState: { chance: string[]; fate: string[]; crisis: string[] };
   _board?: { tiles: Tile[] };
 }
 
@@ -147,6 +164,7 @@ export interface GameContext {
   board: { size: number; tiles: Tile[] };
   questions: { questions: Question[] };
   cards: { cards: Card[] };
+  crises: { crises: Crisis[] };
   vision: {
     dictionary: string;
     cornerIds: number[];

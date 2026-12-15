@@ -52,8 +52,26 @@ const cards = {
   ],
 };
 
+const crises = {
+  crises: [
+    {
+      id: "x1",
+      title: "測試危機",
+      scenario: "全桌要一起處理的情境。",
+      relatedCardIds: [],
+      imageId: null,
+      lesson: "一起處理公共風險。",
+      options: [
+        { id: "A", label: "處理", correct: true, outcome: "化解。" },
+        { id: "B", label: "放著", correct: false, outcome: "惡化。" },
+        { id: "C", label: "換說法", correct: false, outcome: "還在。" },
+      ],
+    },
+  ],
+};
+
 function newGame(seed = 42) {
-  return createGame({ players: ["A", "B"], config, board, cards, seed });
+  return createGame({ players: ["A", "B"], config, board, cards, crises, seed });
 }
 
 function atCardTile(state: any, tileIndex = 0) {
@@ -92,11 +110,16 @@ test("選項 B：可降低風險，風險不會低於 0", () => {
   assert.equal(s.players[0].stats.choices[0].optionId, "B");
 });
 
-test("風險 clamp 在 0–sharedRiskMax", () => {
+test("風險 clamp 在 0–sharedRiskMax，滿點進入合作危機", () => {
   let s = triggerTile(atCardTile(newGame(), 0), { board, questions: { questions: [] }, cards, config });
-  s.sharedRisk = config.sharedRiskMax;
-  s = resolveCard(s, { config, optionId: "A" });
+  // 從上限前一步套用風險 +2，驗證真的被 clamp 在上限，而不是剛好等於上限。
+  s.sharedRisk = config.sharedRiskMax - 1;
+  s.pending.card.options[0].effect.risk = 2;
+  s = resolveCard(s, { config, optionId: "A", crises });
   assert.equal(s.sharedRisk, config.sharedRiskMax);
+  assert.equal(s.phase, PHASE.CRISIS);
+  // 統計記錄 clamp 後的實際風險變化（+1），不是請求的 +2。
+  assert.equal(s.players[0].stats.choices[0].risk, 1);
 });
 
 test("不存在的選項丟例外，且不改狀態", () => {
@@ -140,7 +163,7 @@ test("備用卡只改資料 status 就能換進主牌池（同副牌）", () => 
       return c;
     }),
   };
-  const s = createGame({ players: ["A", "B"], config, board, cards: swapped, seed: 1 });
+  const s = createGame({ players: ["A", "B"], config, board, cards: swapped, crises, seed: 1 });
   assert.deepEqual([...s.deckState.fate].sort(), ["c4", "r1"]);
   assert.deepEqual([...s.deckState.chance].sort(), ["c1", "c2"]);
 });

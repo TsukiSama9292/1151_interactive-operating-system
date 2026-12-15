@@ -127,7 +127,7 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
         { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
       ],
       turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-basics-01"],
-      deckState: { chance: [], fate: [] }, pending: null, banner: null, log: [],
+      deckState: { chance: [], fate: [], crisis: [] }, pending: null, banner: null, log: [],
       winnerIds: [], sharedRisk: 0, boardSize: 20, savedAt: Date.now(),
     };
     mutate(base);

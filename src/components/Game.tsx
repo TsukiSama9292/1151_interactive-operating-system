@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  PHASE, createGame, canRoll, passSkippedTurn, rollDice, resolveQuiz, resolveCard,
+  PHASE, createGame, canRoll, passSkippedTurn, rollDice, resolveQuiz, resolveCard, resolveCrisis,
   quizReward, expectedTile, attachBoard,
 } from "../lib/core";
 import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/flow";
@@ -13,7 +13,7 @@ import * as camera from "../lib/camera";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
 import { nowMs, trackingLost } from "../lib/ar-tracking";
 import { effectSpec } from "../lib/ar-content";
-import { config, board, questions, cards, vision } from "../lib/data";
+import { config, board, questions, cards, crises, vision } from "../lib/data";
 import { formatDetectionSummary } from "../lib/ui";
 import { popSnapshot, pushSnapshot, sealSnapshots, undoStatus } from "../lib/undo";
 import * as storage from "../lib/storage";
@@ -23,14 +23,16 @@ import Board3D from "./Board3D";
 import BoardView from "./Board";
 import CameraStage from "./CameraStage";
 import CardPanel from "./CardPanel";
+import CrisisPanel from "./CrisisPanel";
 import DiceRow from "./DiceRow";
 import GameOverPanel from "./GameOverPanel";
 import Minimap from "./Minimap";
 import PlayerList from "./PlayerList";
 import QuizPanel from "./QuizPanel";
+import RiskMeter from "./RiskMeter";
 import TileNav from "./TileNav";
 
-const ctx: GameContext = { config, board, questions, cards, vision };
+const ctx: GameContext = { config, board, questions, cards, crises, vision };
 
 // 玩家一律以編號稱呼，不使用職業名稱。
 function playerName(index: number): string {
@@ -39,7 +41,7 @@ function playerName(index: number): string {
 
 function freshGame(count: number): GameState {
   return attachBoard(
-    createGame({ players: Array.from({ length: count }, (_, i) => playerName(i)), config, board, cards }),
+    createGame({ players: Array.from({ length: count }, (_, i) => playerName(i)), config, board, cards, crises }),
     board
   );
 }
@@ -532,7 +534,12 @@ export default function Game() {
   function chooseCard(optionId: string) {
     if (!state || state.phase !== PHASE.CARD) return;
     triggerEffect("card");
-    advance(resolveCard(state, { config, optionId }));
+    advance(resolveCard(state, { config, optionId, crises }));
+  }
+
+  function settleCrisis(optionId: string) {
+    if (!state || state.phase !== PHASE.CRISIS) return;
+    advance(resolveCrisis(state, { config, optionId }));
   }
 
   function skipTurn() {
@@ -578,6 +585,7 @@ export default function Game() {
     state.phase === PHASE.MOVING ? "代表物尚未走到骰子落點。" :
     state.phase === PHASE.QUIZ ? "請先完成題目。" :
     state.phase === PHASE.CARD ? "請先完成卡片抉擇。" :
+    state.phase === PHASE.CRISIS ? "請先完成全桌合作危機。" :
     state.phase === PHASE.OVER ? "遊戲已結束。" : "";
   const confirmReason = !state ? "" :
     state.phase !== PHASE.MOVING ? "輪到移動時才能確認。" :
@@ -590,7 +598,8 @@ export default function Game() {
       ? (animation ? "觀看代表物移動（可跳過）" : cameraOn ? "把代表物放上骰子落點" : "點棋盤上的骰子落點")
       : state.phase === PHASE.QUIZ ? "回答題目"
         : state.phase === PHASE.CARD ? "選擇卡片"
-          : state.phase === PHASE.OVER ? "遊戲結束" : "";
+          : state.phase === PHASE.CRISIS ? "全桌討論合作危機"
+            : state.phase === PHASE.OVER ? "遊戲結束" : "";
   const hintLine = !state || !current ? "" :
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
     state.phase === PHASE.WAIT_ROLL ? `${current.name}，請擲骰開始回合` :
@@ -721,11 +730,9 @@ export default function Game() {
           <div className="turn-banner" role="status" aria-live="polite">
             <span className="turn-seq">第 {state.turnSeq + 1} 回合</span>
             <strong className="turn-player">{current.name} 的回合</strong>
-            <span className="turn-next">
-              下一步：{nextStep}
-              <span className="risk-number">・AI 風險 {state.sharedRisk}／{config.sharedRiskMax}</span>
-            </span>
+            <span className="turn-next">下一步：{nextStep}</span>
           </div>
+          <RiskMeter risk={state.sharedRisk} max={config.sharedRiskMax} />
           <PlayerList
             players={state.players}
             turnIndex={state.turnIndex}
@@ -821,6 +828,9 @@ export default function Game() {
       )}
       {pending?.kind === "card" && (
         <CardPanel card={pending.card} deck={pending.deck} onChoose={chooseCard} />
+      )}
+      {pending?.kind === "crisis" && (
+        <CrisisPanel crisis={pending.crisis} onResolve={settleCrisis} />
       )}
       {state.phase === PHASE.OVER && overOpen && (
         <GameOverPanel state={state} questions={questions.questions} onClose={() => setOverOpen(false)} />

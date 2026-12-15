@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import {
   PHASE, attachBoard, createGame, gpuCensus, movePlayer, resolveQuiz, rollDice, triggerTile,
 } from "../lib/core";
-import { config, board, cards, questions } from "../lib/data";
+import { config, board, cards, crises, questions } from "../lib/data";
 import { popSnapshot, pushSnapshot, sealSnapshots, snapshotOf, undoStatus } from "../lib/undo";
 import type { GameState } from "../lib/types";
 
 const newGame = (names = ["A", "B"], seed = 42) =>
-  attachBoard(createGame({ players: names, config, board, cards, seed }), board);
+  attachBoard(createGame({ players: names, config, board, cards, crises, seed }), board);
 
 const rollTo = (state: GameState, tile: number) => {
   const s = structuredClone(state);
@@ -78,6 +78,9 @@ test("撤回後重擲／重抽由快照種子重現相同結果", () => {
   assert.equal(again.dice, rolled.dice);
   assert.equal(again.rngIndex, rolled.rngIndex);
 
+  // 把代表物起點對齊題目格，讓重抽固定走題目路徑；本測試只驗證種子重現。
+  const quizTile = board.tiles.find((tile) => tile.type === "quiz")!.index;
+  rolled.players[rolled.turnIndex].position = (quizTile - rolled.dice + board.tiles.length) % board.tiles.length;
   const atTrigger = movePlayer(rolled, config);
   const asked = triggerTile(atTrigger, { board, questions, cards, config });
   assert.equal(asked.phase, PHASE.QUIZ);

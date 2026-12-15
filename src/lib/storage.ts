@@ -10,7 +10,7 @@ const LEGACY_SAVE_KEYS = ["monopoly-ai-save-v1", "monopoly-ai-save-v2"];
 const LEGACY_UNDO_KEYS = ["monopoly-ai-undo-v1", "monopoly-ai-undo-v2"];
 const QUALITY_KEY = "monopoly-ai-quality-v1";
 
-const PHASES = new Set(["WAIT_ROLL", "MOVING", "TRIGGER_TILE", "QUIZ", "CARD", "GAME_OVER"]);
+const PHASES = new Set(["WAIT_ROLL", "MOVING", "TRIGGER_TILE", "QUIZ", "CARD", "CRISIS", "GAME_OVER"]);
 
 // 舊版存檔與撤回都不遷移；讀不到 v3 時一併移除，避免殘留資料被誤認為可續玩。
 function clearLegacyKeys() {
@@ -144,8 +144,28 @@ function isValid(d: any, config?: any, boardSize?: number) {
     if (d.pending.kind === "card") {
       if (!d.pending.card || !Array.isArray(d.pending.card.options) || d.pending.card.options.length !== 2) return false;
     }
-    if (d.pending.kind === "crisis" && !d.pending.crisis) return false;
+    if (d.pending.kind === "crisis") {
+      const crisis = d.pending.crisis;
+      if (!crisis || typeof crisis.id !== "string" || !Array.isArray(crisis.options) || crisis.options.length !== 3) return false;
+      if (typeof crisis.title !== "string" || crisis.title.trim().length === 0) return false;
+      if (typeof crisis.scenario !== "string" || crisis.scenario.trim().length === 0) return false;
+      if (typeof crisis.lesson !== "string" || crisis.lesson.trim().length === 0) return false;
+      if (typeof d.pending.triggerCardId !== "string" || d.pending.triggerCardId.length === 0) return false;
+      for (const option of crisis.options) {
+        if (!option || typeof option.id !== "string" || typeof option.label !== "string" || typeof option.outcome !== "string") return false;
+        if (typeof option.correct !== "boolean") return false;
+      }
+      if (crisis.options.filter((option: any) => option.correct === true).length !== 1) return false;
+    }
   }
+  // 每個 phase 對應的 pending 必須成對出現；否則載入後會沒有面板可操作或卡住流程。
+  const requiredPending: Record<string, string | null> = {
+    QUIZ: "quiz", CARD: "card", CRISIS: "crisis",
+  };
+  const pendingKind = d.pending?.kind ?? null;
+  if (pendingKind !== (requiredPending[d.phase] ?? null)) return false;
+  // 危機必須停在風險滿點，否則重載後狀態與 UI 不一致。
+  if (d.phase === "CRISIS" && typeof maxRisk === "number" && d.sharedRisk !== maxRisk) return false;
   if (d.banner !== null && d.banner !== undefined && typeof d.banner !== "string") return false;
   if (!Array.isArray(d.log) || !d.log.every((x: any) => typeof x === "string")) return false;
   if (!Array.isArray(d.winnerIds) || !d.winnerIds.every((x: any) => typeof x === "string")) return false;
@@ -162,6 +182,7 @@ function isValid(d: any, config?: any, boardSize?: number) {
     d.deckState &&
     Array.isArray(d.deckState.chance) &&
     Array.isArray(d.deckState.fate) &&
+    Array.isArray(d.deckState.crisis) &&
     typeof d.boardSize === "number"
   );
 }

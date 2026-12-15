@@ -5,11 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import Game from "../components/Game";
 import CardPanel from "../components/CardPanel";
 import { cardArt } from "../lib/card-assets";
-import { board, cards, config, questions } from "../lib/data";
+import { board, cards, config, crises, questions } from "../lib/data";
 import { PHASE, attachBoard, createGame } from "../lib/core";
 import * as storage from "../lib/storage";
 import { snapshotOf } from "../lib/undo";
-import type { Card, GameState, Player } from "../lib/types";
+import type { Card, Crisis, GameState, Player } from "../lib/types";
 
 beforeEach(() => {
   localStorage.clear();
@@ -113,7 +113,8 @@ test("HUD：回合橫幅說明誰的回合與下一步，玩家卡有編號、GP
   const { container } = render(<Game />);
   expect(await screen.findByText("玩家 1 的回合")).toBeTruthy();
   expect(screen.getByText("下一步：擲骰")).toBeTruthy();
-  expect(screen.getByText(/AI 風險 0／6/)).toBeTruthy();
+  expect(screen.getByRole("meter").getAttribute("aria-valuenow")).toBe("0");
+  expect(screen.getByRole("meter").getAttribute("aria-label")).toBe("全桌 AI 風險 0／6");
 
   const cards = [...container.querySelectorAll(".player")];
   expect(cards.length).toBeGreaterThan(0);
@@ -318,8 +319,37 @@ test("事件格：算力補給直接 +2 並換手", async () => {
   expect(document.body.textContent).toContain("5 GPU");
 });
 
+test("危機存檔重新載入：回到同一個合作危機", async () => {
+  const base = attachBoard(
+    createGame({ players: ["A", "B"], config, board, cards, crises, seed: 42 }),
+    board
+  );
+  const scenario = (crises as unknown as { crises: Crisis[] }).crises[0];
+  const inCrisis: GameState = {
+    ...base,
+    phase: PHASE.CRISIS,
+    sharedRisk: config.sharedRiskMax,
+    pending: { kind: "crisis", crisis: scenario, triggerCardId: cards.cards[0].id },
+  };
+  storage.save(inCrisis);
+  render(<Game />);
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText(scenario.title)).toBeTruthy();
+  expect(within(dialog).getAllByRole("button", { name: /^[ABC]．/ })).toHaveLength(3);
+
+  const correct = scenario.options.find((option) => option.correct)!;
+  fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${correct.id}．`) }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出全桌決定" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const banner = document.querySelector(".banner");
+  expect(banner?.getAttribute("role")).toBe("status");
+  expect(banner?.getAttribute("aria-live")).toBe("polite");
+  expect(banner?.textContent).toContain(correct.outcome);
+  expect(banner?.textContent).toContain(scenario.lesson);
+});
+
 test("破產結算：結束排名面板出現", async () => {
-  const base = createGame({ players: ["A", "B"], config, board, cards, seed: 42 });
+  const base = createGame({ players: ["A", "B"], config, board, cards, crises, seed: 42 });
   const bankruptPlayers = base.players.map((player: Player) => ({ ...player, gpu: 1 }));
   const bankrupt: GameState = {
     ...base,
@@ -446,7 +476,7 @@ test("結算後可撤回答題；下一位擲骰後封印上一回合", async ()
 });
 
 test("主存檔損壞時一併丟棄撤回記錄，不會還原到上一局", async () => {
-  const stale = attachBoard(createGame({ players: ["A", "B"], config, board, cards, seed: 7 }), board);
+  const stale = attachBoard(createGame({ players: ["A", "B"], config, board, cards, crises, seed: 7 }), board);
   storage.saveUndo([snapshotOf(stale)]);
   storage.save(stale);
   // 主存檔 schema 不符（模擬舊版或半損存檔）：撤回堆疊不得單獨存活。

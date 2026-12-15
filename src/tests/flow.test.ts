@@ -3,12 +3,12 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { PHASE, createGame, rollDice, attachBoard } from "../lib/core";
 import { applyDetectedMove, isMoveForCurrentPlayer, isDiceMatch } from "../lib/flow";
-import { config, board, questions, cards, vision } from "../lib/data";
+import { config, board, questions, cards, crises, vision } from "../lib/data";
 
 const ctx = { config, board, questions, cards };
 const SIZE = board.tiles.length;
 const newGame = () =>
-  attachBoard(createGame({ players: ["A", "B"], config, board, cards, seed: 42 }), board);
+  attachBoard(createGame({ players: ["A", "B"], config, board, cards, crises, seed: 42 }), board);
 
 function toMoving(s: any, tile: any) {
   const rolled = rollDice(s, config);

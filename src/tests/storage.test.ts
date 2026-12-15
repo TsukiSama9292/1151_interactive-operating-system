@@ -4,11 +4,11 @@ import { beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
 import { save, load, clear, saveUndo, loadUndo } from "../lib/storage";
 import { createGame, attachBoard } from "../lib/core";
-import { config, board, cards } from "../lib/data";
+import { config, board, cards, crises } from "../lib/data";
 import { snapshotOf } from "../lib/undo";
 
 const state = () =>
-  attachBoard(createGame({ players: ["A", "B"], config, board, cards, seed: 42 }), board);
+  attachBoard(createGame({ players: ["A", "B"], config, board, cards, crises, seed: 42 }), board);
 
 beforeEach(() => localStorage.clear());
 
@@ -70,7 +70,7 @@ test("缺新欄位（attempts／boardSize／sharedRisk／choices）→ 丟棄", 
 });
 
 test("含職業名稱的舊存檔視為不相容而丟棄", () => {
-  const base = createGame({ players: ["工程師1", "設計師2"], config, board, cards, seed: 7 });
+  const base = createGame({ players: ["工程師1", "設計師2"], config, board, cards, crises, seed: 7 });
   save(base);
   assert.equal(load(config, board.tiles.length), null);
 });
@@ -175,4 +175,58 @@ test("crises.success 不得大於 total；待處理卡 kind 必須合法", () =>
   badPending.pending = { kind: "mystery" };
   localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(badPending));
   assert.equal(load(config, board.tiles.length), null);
+});
+
+test("CRISIS 階段與待處理危機進 v3 存檔，重載後回到同一個危機", () => {
+  const s = structuredClone(state());
+  const scenario = (crises as any).crises[0];
+  s.phase = "CRISIS";
+  s.pending = { kind: "crisis", crisis: scenario, triggerCardId: "card-23-01" };
+  s.sharedRisk = config.sharedRiskMax;
+  save(s);
+
+  const loaded = load(config, board.tiles.length);
+  assert.equal(loaded.phase, "CRISIS");
+  assert.equal(loaded.pending.crisis.id, scenario.id);
+  assert.equal(loaded.pending.crisis.options.length, 3);
+  assert.equal(loaded.pending.triggerCardId, "card-23-01");
+  assert.equal(loaded.sharedRisk, config.sharedRiskMax);
+});
+
+test("危機存檔的 phase／pending／風險／正確選項不合法時丟棄", () => {
+  const base = structuredClone(state());
+  const scenario = (crises as any).crises[0];
+  const make = () => ({
+    ...structuredClone(base),
+    phase: "CRISIS",
+    sharedRisk: config.sharedRiskMax,
+    pending: { kind: "crisis", crisis: structuredClone(scenario), triggerCardId: "card-23-01" },
+  });
+  const mutations = [
+    (s: any) => { s.pending = null; },
+    (s: any) => { s.phase = "WAIT_ROLL"; },
+    (s: any) => { s.sharedRisk = config.sharedRiskMax - 1; },
+    (s: any) => { s.pending.crisis.options.forEach((o: any) => { o.correct = false; }); },
+    (s: any) => { s.pending.crisis.options[0].correct = true; s.pending.crisis.options[1].correct = true; },
+    (s: any) => { delete s.pending.triggerCardId; },
+    (s: any) => { s.pending.crisis.title = ""; },
+  ];
+  for (const mutate of mutations) {
+    const s = make();
+    mutate(s);
+    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(s));
+    assert.equal(load(config, board.tiles.length), null);
+  }
+});
+
+test("危機牌堆缺失或格式錯誤的存檔丟棄", () => {
+  for (const mutate of [
+    (s: any) => { delete s.deckState.crisis; },
+    (s: any) => { s.deckState.crisis = "x0"; },
+  ]) {
+    const s = structuredClone(state());
+    mutate(s);
+    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(s));
+    assert.equal(load(config, board.tiles.length), null);
+  }
 });

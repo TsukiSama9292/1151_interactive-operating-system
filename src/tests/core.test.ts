@@ -5,10 +5,10 @@ import {
   PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
   resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn, gpuCensus,
 } from "../lib/core";
-import { config, board, questions, cards } from "../lib/data";
+import { config, board, questions, cards, crises } from "../lib/data";
 
 const newGame = (names = ["A", "B"], seed = 42) =>
-  attachBoard(createGame({ players: names, config, board, cards, seed }), board);
+  attachBoard(createGame({ players: names, config, board, cards, crises, seed }), board);
 
 function rollTo(state: any, targetTile: any) {
   const s = structuredClone(state);

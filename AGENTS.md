@@ -137,6 +137,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | `src/data/questions.json` | 分級題庫：id、text、answer、level(1-3)、topic、explanation、sdg |
 | `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B 兩選項，含 GPU 與風險效果）、reveal（事實／脈絡／素養／討論／來源） |
 | `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
+| `src/data/crises.json` | 6 個合作危機：id、title、scenario、relatedCardIds、imageId、lesson、options（A／B／C 三選項，其中一個 `correct: true`） |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
 | `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
@@ -158,7 +159,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 撤回快照 key：`monopoly-ai-undo-v3`；內容為最多 12 筆的狀態快照陣列。
 - 畫質偏好 key：`monopoly-ai-quality-v1`（與遊戲存檔分離）；結構 `{ mode: "auto" | "high" | "medium" | "low" }`，
   格式不合法時回 `auto`；清除存檔不重置此偏好。
-- 主存檔結構：`{ players[], bank, sharedRisk, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
+- 主存檔結構：`{ players[], bank, sharedRisk, turnIndex, turnSeq, phase, deckState, rngSeed, pending, savedAt }`；
+  `deckState` 含 `chance`／`fate`／`crisis` 三副牌，`pending` 可為 `quiz`／`card`／`crisis`。
+- `pending.kind === "crisis"` 時，`sharedRisk` 必為上限、危機含三個選項；重新整理回到同一個危機。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
   主存檔被丟棄時一併清除撤回快照，避免還原到另一場舊局。
@@ -307,15 +310,21 @@ bash scripts/check-tracked-secrets.sh
 ## 狀態機（唯一合法的流程）
 
 ```
-WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
-                └─(破產)→ GAME_OVER
+WAIT_ROLL → MOVING → TRIGGER_TILE
+                         ├─ 事件格 ──────────────→ SETTLE → next player → WAIT_ROLL
+                         ├─ QUIZ ──→ SETTLE → next player → WAIT_ROLL
+                         ├─ CARD ──┬─ 風險 < 上限 → SETTLE → next player
+                         │         └─ 風險 = 上限 → CRISIS ─→ SETTLE → next player
+                         └─(任一結算破產)→ GAME_OVER
 ```
 
-- `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰）直接丟例外。
+- `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰、`CRISIS` 中抽卡）直接丟例外。
 - 每次轉移後立刻存檔（client 端 `localStorage`），保證重新整理可續玩。
-- 「暫停一回合」「前進 N 格」等效果只由事件格觸發，在 `SETTLE` 後排入
-  `pendingEffects`，由下一回合開始前消化，不得在效果中途中斷狀態機。
-  卡牌只影響 GPU 與共享 AI 風險。
+- 「暫停一回合」「前進 N 格」等效果只由事件格觸發；卡牌只影響 GPU 與共享 AI 風險。
+- 共享風險 0–`sharedRiskMax`（預設 6）；卡片風險套用後 clamp，滿上限時先套用
+  卡片 GPU、檢查破產，再進入 `CRISIS`。危機成功風險歸零、全桌由銀行加 GPU；
+  失敗風險降為 `crisisFailureRisk`、全桌繳回 GPU，任一玩家歸零立即 `GAME_OVER`。
+- `CRISIS` 不是獨立回合：危機結束才 `SETTLE` 並換手；當前玩家不跳過。
 
 ## GPU 結算（數值來自 config.json，不硬編）
 
