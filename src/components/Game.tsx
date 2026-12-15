@@ -18,7 +18,7 @@ import { formatDetectionSummary } from "../lib/ui";
 import { popSnapshot, pushSnapshot, sealSnapshots, undoStatus } from "../lib/undo";
 import * as storage from "../lib/storage";
 import { parseQualityTier, type QualityPreference } from "../lib/board-quality";
-import type { DetectedTile, GameContext, GameState } from "../lib/types";
+import type { DetectedTile, GameContext, GameState, QuizAnswer } from "../lib/types";
 import Board3D from "./Board3D";
 import BoardView from "./Board";
 import CameraStage from "./CameraStage";
@@ -524,11 +524,12 @@ export default function Game() {
     }
   }
 
-  function answerQuiz(correct: boolean, given: string, revealed: boolean) {
+  function answerQuiz({ correct, given, revealed, wager }: QuizAnswer) {
     if (!state || state.phase !== PHASE.QUIZ) return;
     // 共同判定（直接看答案）不播答錯特效，也不扣分；由核心負責不計分結算。
     if (!revealed) triggerEffect(correct ? "quizCorrect" : "quizWrong");
-    advance(resolveQuiz(state, { given, config, revealed }));
+    // 加碼只是本次結算參數，不進存檔；直接看答案由面板以 wager=false 送出。
+    advance(resolveQuiz(state, { given, config, revealed, wager }));
   }
 
   function chooseCard(optionId: string) {
@@ -823,6 +824,7 @@ export default function Game() {
           pending={pending}
           reward={quizReward(pending.question, config)}
           wrongPenalty={config.wrongPenalty}
+          wagerMultiplier={config.wagerMultiplier}
           onAnswer={answerQuiz}
         />
       )}

@@ -75,6 +75,14 @@ export interface QuizAttempt {
   revealed?: boolean;
 }
 
+// UI 送出的一次作答（含加碼選擇）；加碼是結算參數，不寫進存檔。
+export interface QuizAnswer {
+  correct: boolean;
+  given: string;
+  revealed: boolean;
+  wager: boolean;
+}
+
 export interface PlayerStats {
   correct: number;
   wrong: number;

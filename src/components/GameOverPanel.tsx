@@ -17,6 +17,7 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
   const dialog = useDialogFocus();
   const byId = new Map(questions.map((q) => [q.id, q]));
   const crisisLines = (state.log ?? []).filter((line) => line.includes("合作危機"));
+  const totalWagers = state.players.reduce((sum, player) => sum + (player.stats.wagers?.double ?? 0), 0);
   // 直接看答案（revealed）只留作答歷史，不列入錯題（不給分也不扣分）。
   const mistakes = state.players.flatMap((player) =>
     player.stats.attempts
@@ -46,6 +47,19 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
           <p className="crisis-summary">
             全桌合作危機：觸發 {state.players[0].stats.crises.total} 次・成功 {state.players[0].stats.crises.success} 次
           </p>
+        )}
+
+        <h3>作答加碼</h3>
+        {totalWagers === 0 ? (
+          <p className="card-knowledge">本局沒有人使用算力加碼。</p>
+        ) : (
+          <ul className="log">
+            {state.players.map((player) => (
+              <li key={player.id}>
+                {player.name}：加碼 {player.stats.wagers?.double ?? 0} 次・加碼答對 {player.stats.wagers?.correct ?? 0} 次・加碼答錯 {player.stats.wagers?.wrong ?? 0} 次
+              </li>
+            ))}
+          </ul>
         )}
 
         {crisisLines.length > 0 && (

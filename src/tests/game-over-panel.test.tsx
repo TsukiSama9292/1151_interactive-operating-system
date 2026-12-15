@@ -30,6 +30,7 @@ function stateWithAttempts(): GameState {
           { questionId: "q-wrong", given: "不知道", correct: false },
           { questionId: "q-revealed", given: "", correct: false, revealed: true },
         ],
+        wagers: { double: 1, correct: 1, wrong: 0 },
       },
     }],
     bank: 25,
@@ -44,6 +45,8 @@ describe("遊戲結束面板：直接看答案不計入錯題與主題分母", (
     expect(screen.queryByText(/直接看答案的題目文字/)).toBeNull();
     expect(screen.getByText(/ai-basics 1\/2/)).toBeTruthy();
     expect(screen.queryByText(/ai-basics 1\/3/)).toBeNull();
+    // 加碼統計在遊戲結束面板可見。
+    expect(screen.getByText(/加碼 1 次・加碼答對 1 次・加碼答錯 0 次/)).toBeTruthy();
   });
 
   test("選擇題錯題回顧顯示你選了什麼、正解與解析", () => {

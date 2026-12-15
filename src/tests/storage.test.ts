@@ -104,6 +104,25 @@ test("缺 bank 的舊存檔丟棄；bank 與玩家總和不等於 30 也丟棄",
   assert.equal(load(config, board.tiles.length), null);
 });
 
+test("加碼統計寫入 v3 並原樣讀回；缺欄位或負值丟棄", () => {
+  const s = state();
+  s.players[0].stats.wagers = { double: 2, correct: 1, wrong: 1 };
+  save(s);
+  const loaded = load(config, board.tiles.length);
+  assert.ok(loaded);
+  assert.deepEqual(loaded.players[0].stats.wagers, { double: 2, correct: 1, wrong: 1 });
+
+  const missing = structuredClone(s);
+  delete (missing as any).players[0].stats.wagers;
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(missing));
+  assert.equal(load(config, board.tiles.length), null);
+
+  const negative = structuredClone(s);
+  negative.players[0].stats.wagers.wrong = -1;
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(negative));
+  assert.equal(load(config, board.tiles.length), null);
+});
+
 test("缺 turnSeq 的存檔丟棄（回合身分供撤回封印使用）", () => {
   const noSeq = structuredClone(state());
   delete noSeq.turnSeq;

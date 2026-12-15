@@ -30,6 +30,7 @@ function renderPanel(onAnswer = vi.fn()) {
       pending={{ kind: "quiz", question: choice }}
       reward={2}
       wrongPenalty={1}
+      wagerMultiplier={2}
       onAnswer={onAnswer}
     />
   );
@@ -66,7 +67,7 @@ test("選擇題面板：顯示選項而非填空欄，選取後才可送出，�
   expect(onAnswer).not.toHaveBeenCalled();
 
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
-  expect(onAnswer).toHaveBeenCalledWith(true, "B", false);
+  expect(onAnswer).toHaveBeenCalledWith({ correct: true, given: "B", revealed: false, wager: false });
 });
 
 test("選擇題答錯：圖示＋文字＋你的選擇＋正解＋解析，送出後回傳實際選項 id", () => {
@@ -80,7 +81,7 @@ test("選擇題答錯：圖示＋文字＋你的選擇＋正解＋解析，送�
   expect(within(dialog).getByText(new RegExp(choice.explanation.slice(0, 10)))).toBeTruthy();
 
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
-  expect(onAnswer).toHaveBeenCalledWith(false, "A", false);
+  expect(onAnswer).toHaveBeenCalledWith({ correct: false, given: "A", revealed: false, wager: false });
 });
 
 test("選擇題以 aria-live 朗讀題幹與所有選項，初始焦點在第一個選項", () => {

@@ -269,7 +269,7 @@ export function quizReward(question: any, config: any) {
   return reward;
 }
 
-export function resolveQuiz(state: any, { given, config, revealed }: any) {
+export function resolveQuiz(state: any, { given, config, revealed, wager = false }: any) {
   if (state.phase !== PHASE.QUIZ) throw new Error(`illegal transition: cannot resolve quiz in ${state.phase}`);
   // 答案一律由核心以共用判定函式重算；呼叫端不得只傳 correct 繞過判定。
   if (typeof given !== "string") throw new Error("quiz answer must be provided as a string");
@@ -285,23 +285,36 @@ export function resolveQuiz(state: any, { given, config, revealed }: any) {
     return settle(next, config);
   }
 
+  // 加碼倍率只從 config 讀；設定壞掉就丟例外，不用預設值靜默吞掉。
+  const multiplier = wager ? config.wagerMultiplier : 1;
+  if (wager && (!Number.isInteger(multiplier) || multiplier < 2)) {
+    throw new Error(`invalid wagerMultiplier: ${config.wagerMultiplier}`);
+  }
+
   const judged = isCorrectAnswer(q, given);
 
   if (judged) {
-    const reward = quizReward(q, config);
+    const reward = quizReward(q, config) * multiplier;
     const payout = applyGpuDelta(next, p, reward);
     p.stats.correct += 1;
     p.stats.topics[q.topic] = (p.stats.topics[q.topic] ?? 0) + 1;
+    const label = wager ? "加碼答對" : "答對";
     next.banner = payout.truncated
-      ? `✅ ${p.name} 答對 +${payout.actual} GPU（銀行 GPU 已發完）`
-      : `✅ ${p.name} 答對 +${payout.actual} GPU`;
-    next.log.push(`${p.name} 答對「${q.text.slice(0, 16)}…」＋${payout.actual} GPU`);
+      ? `✅ ${p.name} ${label} +${payout.actual} GPU（銀行 GPU 已發完）`
+      : `✅ ${p.name} ${label} +${payout.actual} GPU`;
+    next.log.push(`${p.name} ${label}「${q.text.slice(0, 16)}…」＋${payout.actual} GPU`);
   } else {
-    const paid = applyGpuDelta(next, p, -config.wrongPenalty);
+    const paid = applyGpuDelta(next, p, -config.wrongPenalty * multiplier);
     p.stats.wrong += 1;
     p.stats.wrongIds.push(q.id);
-    next.banner = `❌ ${p.name} 答錯 −${paid.actual} GPU：${q.explanation}`;
-    next.log.push(`${p.name} 答錯「${q.text.slice(0, 16)}…」−${paid.actual} GPU`);
+    const label = wager ? "加碼答錯" : "答錯";
+    next.banner = `❌ ${p.name} ${label} −${paid.actual} GPU：${q.explanation}`;
+    next.log.push(`${p.name} ${label}「${q.text.slice(0, 16)}…」−${paid.actual} GPU`);
+  }
+  // 加碼統計集中在結算尾端：次數與結果只記一次，答對／答錯分支不再各寫一份。
+  if (wager) {
+    p.stats.wagers.double += 1;
+    p.stats.wagers[judged ? "correct" : "wrong"] += 1;
   }
   const attempt: QuizAttempt = { questionId: q.id, given, correct: judged };
   // 選擇題另記玩家選的 option id（統一轉大寫，與判定一致）；錯題回顧才能顯示「你選了什麼」。
