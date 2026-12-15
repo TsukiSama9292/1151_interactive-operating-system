@@ -15,7 +15,7 @@ beforeEach(() => localStorage.clear());
 test("存檔往返：版本 key、rngSeed、deckState 保留，_board 不進存檔", () => {
   const s = state();
   save(s);
-  const raw = localStorage.getItem("monopoly-ai-save-v2");
+  const raw = localStorage.getItem("monopoly-ai-save-v3");
   assert.ok(raw);
   assert.equal(JSON.parse(raw)._board, undefined);
   const loaded = load();
@@ -26,12 +26,12 @@ test("存檔往返：版本 key、rngSeed、deckState 保留，_board 不進存�
 test("欄位缺失（rngSeed 或 deckState）→ 丟棄存檔回到初始狀態", () => {
   const noSeed = structuredClone(state());
   delete noSeed.rngSeed;
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(noSeed));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(noSeed));
   assert.equal(load(), null);
 
   const noDeck = structuredClone(state());
   delete noDeck.deckState;
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(noDeck));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(noDeck));
   assert.equal(load(), null);
 });
 
@@ -41,24 +41,30 @@ test("clear() 移除存檔", () => {
   assert.equal(load(), null);
 });
 
-test("v1 key 不被讀取（只認 v2 新欄位）", () => {
+test("v1／v2 舊 key 不被讀取（只認 v3 新欄位）", () => {
   const old = structuredClone(state());
   delete (old as any).players[0].stats.attempts;
   localStorage.setItem("monopoly-ai-save-v1", JSON.stringify(old));
+  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(old));
   assert.equal(load(), null);
+  // 讀取失敗時順手清掉舊 key，避免日後誤判為可續玩存檔。
+  assert.equal(localStorage.getItem("monopoly-ai-save-v1"), null);
+  assert.equal(localStorage.getItem("monopoly-ai-save-v2"), null);
 });
 
-test("缺新欄位（attempts/boardSize/rerolledThisTurn）→ 丟棄", () => {
+test("缺新欄位（attempts／boardSize／sharedRisk／choices）→ 丟棄", () => {
   for (const mutate of [
     (s: any) => { delete s.players[0].stats.attempts; },
+    (s: any) => { delete s.players[0].stats.choices; },
     (s: any) => { delete s.boardSize; },
-    (s: any) => { delete s.rerolledThisTurn; },
+    (s: any) => { delete s.sharedRisk; },
+    (s: any) => { s.sharedRisk = config.sharedRiskMax + 1; },
     (s: any) => { s.phase = "BOGUS"; },
     (s: any) => { s.players[0].position = 999; },
   ]) {
     const s = structuredClone(state());
     mutate(s);
-    localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(s));
+    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(s));
     assert.equal(load(config, board.tiles.length), null);
   }
 });
@@ -84,24 +90,24 @@ test("銀行餘額進存檔並通過驗證", () => {
 test("缺 bank 的舊存檔丟棄；bank 與玩家總和不等於 30 也丟棄", () => {
   const noBank = structuredClone(state());
   delete noBank.bank;
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(noBank));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(noBank));
   assert.equal(load(config, board.tiles.length), null);
 
   const wrongBank = structuredClone(state());
   wrongBank.bank += 1;
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(wrongBank));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(wrongBank));
   assert.equal(load(config, board.tiles.length), null);
 
   const negative = structuredClone(state());
   negative.bank = -1;
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(negative));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(negative));
   assert.equal(load(config, board.tiles.length), null);
 });
 
 test("缺 turnSeq 的存檔丟棄（回合身分供撤回封印使用）", () => {
   const noSeq = structuredClone(state());
   delete noSeq.turnSeq;
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify(noSeq));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(noSeq));
   assert.equal(load(config, board.tiles.length), null);
 });
 
@@ -130,5 +136,43 @@ test("clear() 同時移除撤回快照", () => {
   saveUndo([snapshotOf(state())]);
   clear();
   assert.equal(loadUndo(config, board.tiles.length).length, 0);
+  assert.equal(localStorage.getItem("monopoly-ai-undo-v3"), null);
+});
+
+test("CARD 階段的待選卡進 v3 存檔，重載後仍能繼續選擇", () => {
+  const s = structuredClone(state());
+  s.phase = "CARD";
+  s.pending = { kind: "card", card: (cards as any).cards[0], deck: "chance" };
+  s.deckState.chance = ["card-23-02"];
+  save(s);
+
+  const loaded = load(config, board.tiles.length);
+  assert.equal(loaded.phase, "CARD");
+  assert.equal(loaded.pending.card.id, (cards as any).cards[0].id);
+  assert.deepEqual(loaded.pending.card.options.map((o: any) => o.id), ["A", "B"]);
+  assert.deepEqual(loaded.deckState.chance, ["card-23-02"]);
+  assert.equal(loaded.players[0].gpu, s.players[0].gpu);
+});
+
+test("v2 撤回快照在主存檔缺失或損壞時一併清除", () => {
+  localStorage.setItem("monopoly-ai-undo-v2", JSON.stringify([snapshotOf(state())]));
+  assert.equal(load(config, board.tiles.length), null);
   assert.equal(localStorage.getItem("monopoly-ai-undo-v2"), null);
+
+  localStorage.setItem("monopoly-ai-undo-v2", JSON.stringify([snapshotOf(state())]));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify({ players: [] }));
+  assert.equal(load(config, board.tiles.length), null);
+  assert.equal(localStorage.getItem("monopoly-ai-undo-v2"), null);
+});
+
+test("crises.success 不得大於 total；待處理卡 kind 必須合法", () => {
+  const badCrisis = structuredClone(state());
+  badCrisis.players[0].stats.crises = { total: 1, success: 2 };
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(badCrisis));
+  assert.equal(load(config, board.tiles.length), null);
+
+  const badPending = structuredClone(state());
+  badPending.pending = { kind: "mystery" };
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(badPending));
+  assert.equal(load(config, board.tiles.length), null);
 });

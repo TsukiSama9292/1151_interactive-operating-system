@@ -135,7 +135,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | 檔案 | 內容 |
 |---|---|
 | `src/data/questions.json` | 分級題庫：id、text、answer、level(1-3)、topic、explanation、sdg |
-| `src/data/cards.json` | 機會／命運卡：id、title、meme、effect、knowledge |
+| `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B 兩選項，含 GPU 與風險效果）、reveal（事實／脈絡／素養／討論／來源） |
+| `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
 | `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
@@ -153,11 +154,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## localStorage 玩家狀態
 
-- 主存檔 key：`monopoly-ai-save-v2`（版本化；v1 不遷移、直接丟棄舊存檔）。
-- 撤回快照 key：`monopoly-ai-undo-v2`；內容為最多 12 筆的狀態快照陣列。
+- 主存檔 key：`monopoly-ai-save-v3`（版本化；v1／v2 不遷移、直接丟棄舊存檔）。
+- 撤回快照 key：`monopoly-ai-undo-v3`；內容為最多 12 筆的狀態快照陣列。
 - 畫質偏好 key：`monopoly-ai-quality-v1`（與遊戲存檔分離）；結構 `{ mode: "auto" | "high" | "medium" | "low" }`，
   格式不合法時回 `auto`；清除存檔不重置此偏好。
-- 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
+- 主存檔結構：`{ players[], bank, sharedRisk, turnIndex, turnSeq, phase, deckState, rngSeed, savedAt }`。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
   主存檔被丟棄時一併清除撤回快照，避免還原到另一場舊局。
@@ -312,8 +313,9 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 
 - `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰）直接丟例外。
 - 每次轉移後立刻存檔（client 端 `localStorage`），保證重新整理可續玩。
-- 「暫停一回合」「前進 N 格」等卡效果在 `SETTLE` 後排入 `pendingEffects`，
-  由下一回合開始前消化，不得在效果中途中斷狀態機。
+- 「暫停一回合」「前進 N 格」等效果只由事件格觸發，在 `SETTLE` 後排入
+  `pendingEffects`，由下一回合開始前消化，不得在效果中途中斷狀態機。
+  卡牌只影響 GPU 與共享 AI 風險。
 
 ## GPU 結算（數值來自 config.json，不硬編）
 

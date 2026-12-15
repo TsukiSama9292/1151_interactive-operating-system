@@ -12,21 +12,50 @@ export interface Tile {
 
 export interface Question {
   id: string;
+  kind?: "fill" | "choice";
   text: string;
   answers: string[];
+  options?: { id: string; label: string }[];
+  correctOptionId?: string;
   level: number;
   topic: string;
   explanation: string;
   sdg?: string;
 }
 
+export interface CardEffect {
+  gpu?: number;
+  risk?: number;
+}
+
+export interface CardOption {
+  id: "A" | "B";
+  label: string;
+  effect: CardEffect;
+  outcome: string;
+}
+
+export interface CardReveal {
+  facts: string;
+  context: string;
+  lesson: string;
+  discussion: string;
+  sources: { name: string; url: string; date: string }[];
+}
+
 export interface Card {
   id: string;
+  deck: "chance" | "fate";
+  status: "active" | "reserve";
+  year: number | "evergreen";
+  topic: string;
   title: string;
   meme: string;
-  knowledge: string;
-  deck: "chance" | "fate";
-  effect?: { gpu?: number; move?: number; skip?: number; reroll?: boolean };
+  scenario: string;
+  imageId: string | null;
+  factLevels: ("verified" | "meme" | "unsettled" | "ai-generated")[];
+  options: CardOption[];
+  reveal: CardReveal;
 }
 
 export interface QuizAttempt {
@@ -43,6 +72,9 @@ export interface PlayerStats {
   topics: Record<string, number>;
   wrongIds: string[];
   attempts: QuizAttempt[];
+  choices: { cardId: string; optionId: string; gpu: number; risk: number }[];
+  crises: { total: number; success: number };
+  wagers: { double: number; correct: number; wrong: number };
 }
 
 export interface Player {
@@ -57,6 +89,7 @@ export interface Player {
 export type Pending =
   | { kind: "quiz"; question: Question; tileIndex?: number }
   | { kind: "card"; card: Card; deck: string }
+  | { kind: "crisis"; crisis: unknown; triggerCardId: string }
   | null;
 
 // 視覺辨識只回「哪個 ArUco ID 的代表物到了哪一格」，不含畫面或個資。
@@ -71,6 +104,7 @@ export interface GameState {
   phase: Phase;
   players: Player[];
   bank: number;
+  sharedRisk: number;
   turnIndex: number;
   turnSeq: number;
   dice: number;
@@ -78,7 +112,6 @@ export interface GameState {
   banner: string | null;
   log: string[];
   winnerIds: string[];
-  rerolledThisTurn: boolean;
   boardSize: number;
   rngSeed: number;
   rngIndex: number;
@@ -98,6 +131,12 @@ export interface GameConfig {
   undoDepth: number;
   diceRollMs: number;
   walkStepMs: number;
+  wagerMultiplier: number;
+  sharedRiskMax: number;
+  crisisSuccessGpu: number;
+  crisisFailureGpu: number;
+  crisisFailureRisk: number;
+  cardRiskMax: number;
 }
 
 export interface GameContext {

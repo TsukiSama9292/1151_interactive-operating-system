@@ -4,11 +4,19 @@ import {
   parseQualityPreference, serializeQualityPreference, type QualityPreference,
 } from "./board-quality";
 
-const KEY = "monopoly-ai-save-v2";
-const UNDO_KEY = "monopoly-ai-undo-v2";
+const KEY = "monopoly-ai-save-v3";
+const UNDO_KEY = "monopoly-ai-undo-v3";
+const LEGACY_SAVE_KEYS = ["monopoly-ai-save-v1", "monopoly-ai-save-v2"];
+const LEGACY_UNDO_KEYS = ["monopoly-ai-undo-v1", "monopoly-ai-undo-v2"];
 const QUALITY_KEY = "monopoly-ai-quality-v1";
 
 const PHASES = new Set(["WAIT_ROLL", "MOVING", "TRIGGER_TILE", "QUIZ", "CARD", "GAME_OVER"]);
+
+// 舊版存檔與撤回都不遷移；讀不到 v3 時一併移除，避免殘留資料被誤認為可續玩。
+function clearLegacyKeys() {
+  for (const key of LEGACY_SAVE_KEYS) localStorage.removeItem(key);
+  for (const key of LEGACY_UNDO_KEYS) localStorage.removeItem(key);
+}
 
 export function save(state: any) {
   try {
@@ -53,7 +61,10 @@ export function saveQualityPreference(preference: QualityPreference) {
 export function loadUndo(config?: any, boardSize?: number) {
   try {
     const raw = localStorage.getItem(UNDO_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      for (const key of LEGACY_UNDO_KEYS) localStorage.removeItem(key);
+      return [];
+    }
     const data = JSON.parse(raw);
     if (!Array.isArray(data)) return [];
     const valid = data.filter((snapshot: any) => isValid(snapshot, config, boardSize));
@@ -67,10 +78,14 @@ export function loadUndo(config?: any, boardSize?: number) {
 export function load(config?: any, boardSize?: number) {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
+    if (!raw) {
+      clearLegacyKeys();
+      return null;
+    }
     const data = JSON.parse(raw);
     if (!isValid(data, config, boardSize)) {
       console.warn("存檔 schema 不符，丟棄舊存檔");
+      clearLegacyKeys();
       return null;
     }
     return data;
@@ -100,18 +115,36 @@ function isValid(d: any, config?: any, boardSize?: number) {
     for (const a of p.stats.attempts) {
       if (!a || typeof a.questionId !== "string" || typeof a.given !== "string" || typeof a.correct !== "boolean") return false;
     }
+    if (!Array.isArray(p.stats.choices)) return false;
+    for (const c of p.stats.choices) {
+      if (!c || typeof c.cardId !== "string" || typeof c.optionId !== "string") return false;
+      if (!Number.isFinite(c.gpu) || !Number.isFinite(c.risk)) return false;
+    }
+    if (!p.stats.crises || !Number.isInteger(p.stats.crises.total) || p.stats.crises.total < 0) return false;
+    if (!Number.isInteger(p.stats.crises.success) || p.stats.crises.success < 0 || p.stats.crises.success > p.stats.crises.total) return false;
+    if (!p.stats.wagers) return false;
+    for (const key of ["double", "correct", "wrong"]) {
+      if (!Number.isInteger(p.stats.wagers[key]) || p.stats.wagers[key] < 0) return false;
+    }
   }
   if (typeof d.phase !== "string" || !PHASES.has(d.phase)) return false;
   // 銀行制：bank 必存；有 config 時驗證「玩家總和 + 銀行 = 總量」的不變式。
   if (!Number.isInteger(d.bank) || d.bank < 0) return false;
+  const maxRisk = config?.sharedRiskMax;
+  if (!Number.isInteger(d.sharedRisk) || d.sharedRisk < 0) return false;
+  if (typeof maxRisk === "number" && d.sharedRisk > maxRisk) return false;
   if (typeof config?.gpuTotal === "number") {
     const held = d.players.reduce((sum: number, p: any) => sum + p.gpu, 0);
     if (held + d.bank !== config.gpuTotal) return false;
   }
   if (d.pending !== null && d.pending !== undefined) {
     if (typeof d.pending !== "object") return false;
+    if (!["quiz", "card", "crisis"].includes(d.pending.kind)) return false;
     if (d.pending.kind === "quiz" && !d.pending.question) return false;
-    if (d.pending.kind === "card" && !d.pending.card) return false;
+    if (d.pending.kind === "card") {
+      if (!d.pending.card || !Array.isArray(d.pending.card.options) || d.pending.card.options.length !== 2) return false;
+    }
+    if (d.pending.kind === "crisis" && !d.pending.crisis) return false;
   }
   if (d.banner !== null && d.banner !== undefined && typeof d.banner !== "string") return false;
   if (!Array.isArray(d.log) || !d.log.every((x: any) => typeof x === "string")) return false;
@@ -129,14 +162,14 @@ function isValid(d: any, config?: any, boardSize?: number) {
     d.deckState &&
     Array.isArray(d.deckState.chance) &&
     Array.isArray(d.deckState.fate) &&
-    typeof d.boardSize === "number" &&
-    typeof d.rerolledThisTurn === "boolean"
+    typeof d.boardSize === "number"
   );
 }
 
 export function clear() {
-  // 同時清掉 v1 舊 key，避免舊存檔殘留誤導（讀取只認 v2，v1 不遷移）。
+  // 同時清掉 v1／v2 舊 key，避免舊存檔殘留誤導（讀取只認 v3，舊版不遷移）。
   localStorage.removeItem(KEY);
-  localStorage.removeItem("monopoly-ai-save-v1");
+  for (const key of LEGACY_SAVE_KEYS) localStorage.removeItem(key);
+  for (const key of LEGACY_UNDO_KEYS) localStorage.removeItem(key);
   clearUndo();
 }

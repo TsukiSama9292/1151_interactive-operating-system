@@ -8,5 +8,11 @@
   "wrongPenalty": 1,
   "undoDepth": 12,
   "diceRollMs": 650,
-  "walkStepMs": 350
+  "walkStepMs": 350,
+  "wagerMultiplier": 2,
+  "sharedRiskMax": 6,
+  "crisisSuccessGpu": 1,
+  "crisisFailureGpu": -1,
+  "crisisFailureRisk": 3,
+  "cardRiskMax": 2
 }

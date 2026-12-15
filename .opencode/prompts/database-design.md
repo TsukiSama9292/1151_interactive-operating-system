@@ -12,8 +12,9 @@ WAIT_ROLL → MOVING → TRIGGER_TILE → SETTLE → next player → WAIT_ROLL
 
 - `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰）直接丟例外。
 - 每次轉移後立刻存檔（client 端 `localStorage`），保證重新整理可續玩。
-- 「暫停一回合」「前進 N 格」等卡效果在 `SETTLE` 後排入 `pendingEffects`，
-  由下一回合開始前消化，不得在效果中途中斷狀態機。
+- 「暫停一回合」「前進 N 格」等效果只由事件格觸發，在 `SETTLE` 後排入
+  `pendingEffects`，由下一回合開始前消化，不得在效果中途中斷狀態機。
+  卡牌只影響 GPU 與共享 AI 風險。
 
 ## GPU 結算（數值來自 config.json，不硬編）
 

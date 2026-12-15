@@ -111,6 +111,7 @@ test("HUD：回合橫幅說明誰的回合與下一步，玩家卡有編號、GP
   const { container } = render(<Game />);
   expect(await screen.findByText("玩家 1 的回合")).toBeTruthy();
   expect(screen.getByText("下一步：擲骰")).toBeTruthy();
+  expect(screen.getByText(/AI 風險 0／6/)).toBeTruthy();
 
   const cards = [...container.querySelectorAll(".player")];
   expect(cards.length).toBeGreaterThan(0);
@@ -222,7 +223,7 @@ test("清除存檔後回到新遊戲初始狀態", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "清除存檔" }));
   expect(await screen.findByRole("button", { name: "擲骰" })).toHaveProperty("disabled", false);
-  expect(localStorage.getItem("monopoly-ai-save-v2")).toBeTruthy();
+  expect(localStorage.getItem("monopoly-ai-save-v3")).toBeTruthy();
 });
 
 test("重新掛載後從 localStorage 續玩", async () => {
@@ -241,15 +242,22 @@ test("重新掛載後從 localStorage 續玩", async () => {
   expect(await screen.findByText(/答對 1・答錯 0/)).toBeTruthy();
 });
 
-test("卡片面板：抽卡後可關閉並繼續", async () => {
+test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: /移動到機會，格位 5/ }));
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByRole("button", { name: "知道了" })).toBeTruthy();
-  expect(within(dialog).getByText(/效果：/)).toBeTruthy();
-  expect(within(dialog).getByText(/知識補充/)).toBeTruthy();
-  fireEvent.click(within(dialog).getByRole("button", { name: "知道了" }));
+  const options = within(dialog).getAllByRole("button", { name: /^[AB]．/ });
+  expect(options).toHaveLength(2);
+  // 抉擇前不暴雷：事實與來源在選完後才揭示。
+  expect(within(dialog).queryByText(/事實怎麼說/)).toBeNull();
+
+  fireEvent.click(options[0]);
+  expect(dialog.querySelector(".card-choice-made")?.textContent).toContain("你選了 A．");
+  expect(within(dialog).getByText(/事實怎麼說/)).toBeTruthy();
+  expect(within(dialog).getByRole("list", { name: "資料來源" })).toBeTruthy();
+  expect(within(dialog).getByText(/討論：/)).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -347,7 +355,7 @@ test("撤回：開局禁用並顯示原因，擲骰後可撤回且重新整理�
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: "跳過動畫" }));
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
-  expect(localStorage.getItem("monopoly-ai-undo-v2")).toBeTruthy();
+  expect(localStorage.getItem("monopoly-ai-undo-v3")).toBeTruthy();
 
   first.unmount();
   render(<Game />);
@@ -394,13 +402,13 @@ test("主存檔損壞時一併丟棄撤回記錄，不會還原到上一局", as
   storage.saveUndo([snapshotOf(stale)]);
   storage.save(stale);
   // 主存檔 schema 不符（模擬舊版或半損存檔）：撤回堆疊不得單獨存活。
-  localStorage.setItem("monopoly-ai-save-v2", JSON.stringify({ players: [] }));
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify({ players: [] }));
 
   render(<Game />);
   await screen.findByText("玩家 1");
   expect(currentPlayerName()).toBe("玩家 1");
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
-  expect(localStorage.getItem("monopoly-ai-undo-v2")).toBeNull();
+  expect(localStorage.getItem("monopoly-ai-undo-v3")).toBeNull();
 });
 
 test("全幅舞台：棋盤在舞台容器內，回合資訊與玩家卡是獨立浮層", async () => {

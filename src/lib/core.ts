@@ -10,6 +10,7 @@ export const PHASE = {
   TRIGGER: "TRIGGER_TILE",
   QUIZ: "QUIZ",
   CARD: "CARD",
+  CRISIS: "CRISIS",
   OVER: "GAME_OVER",
 } as const;
 
@@ -107,9 +108,19 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
       gpu: config.initialGPU,
       position: 0,
       skipTurns: 0,
-      stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] },
+      stats: {
+        correct: 0,
+        wrong: 0,
+        topics: {},
+        wrongIds: [],
+        attempts: [],
+        choices: [],
+        crises: { total: 0, success: 0 },
+        wagers: { double: 0, correct: 0, wrong: 0 },
+      },
     })),
     bank,
+    sharedRisk: 0,
     turnIndex: startIndex,
     turnSeq: 0,
     dice: 0,
@@ -121,12 +132,11 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
     banner: null,       // 全桌橫幅
     log: [],
     winnerIds: [],
-    rerolledThisTurn: false,
     boardSize: board.tiles.length,
   };
   state.deckState = {
-    chance: shuffle(state, cards.cards.filter((c: any) => c.deck === "chance").map((c: any) => c.id)),
-    fate: shuffle(state, cards.cards.filter((c: any) => c.deck === "fate").map((c: any) => c.id)),
+    chance: shuffle(state, cards.cards.filter((c: any) => c.deck === "chance" && c.status === "active").map((c: any) => c.id)),
+    fate: shuffle(state, cards.cards.filter((c: any) => c.deck === "fate" && c.status === "active").map((c: any) => c.id)),
   };
   return state;
 }
@@ -218,7 +228,9 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
     const deckName = tile.type;
     const deck = next.deckState[deckName];
     if (deck.length === 0) {
-      deck.push(...shuffle(next, cards.cards.filter((c: any) => c.deck === deckName).map((c: any) => c.id)));
+      deck.push(...shuffle(next, cards.cards
+        .filter((c: any) => c.deck === deckName && c.status === "active")
+        .map((c: any) => c.id)));
     }
     const cardId = deck.shift();
     const card = cards.cards.find((c: any) => c.id === cardId);
@@ -273,37 +285,40 @@ export function resolveQuiz(state: any, { correct, given, config, revealed }: an
   return settle(next, config);
 }
 
+// 抉擇卡：玩家必須明確選 A／B；效果只有 GPU 與共享風險，移動／暫停留給事件格。
+// 揭示內容由 UI 顯示，核心只負責結算與記錄，確保存檔與重新整理後結果一致。
 export function resolveCard(state: any, ctx: any) {
-  const { config } = ctx;
+  const { config, optionId } = ctx;
   if (state.phase !== PHASE.CARD) throw new Error(`illegal transition: cannot resolve card in ${state.phase}`);
   const next = clone(state);
   const p = current(next);
   const { card } = next.pending;
-  const e = card.effect ?? {};
+  const option = card.options?.find((o: any) => o.id === optionId);
+  if (!option) throw new Error(`card option not found: ${optionId}`);
 
+  const effect = option.effect ?? {};
+  const gpu = typeof effect.gpu === "number" ? effect.gpu : 0;
+  const risk = typeof effect.risk === "number" ? effect.risk : 0;
+
+  let actualGpu = 0;
   let gpuText = "";
-  if (typeof e.gpu === "number" && e.gpu !== 0) {
-    gpuText = applyGpuDelta(next, p, e.gpu).text;
+  if (gpu !== 0) {
+    const payout = applyGpuDelta(next, p, gpu);
+    actualGpu = gpu > 0 ? payout.actual : -payout.actual;
+    gpuText = payout.text;
   }
-  if (typeof e.move === "number") {
-    const size = next.boardSize; // 由 board.json 的格數推得，不硬編
-    p.position = (p.position + e.move + size) % size;
-  }
-  if (e.skip) p.skipTurns = Math.max(p.skipTurns, e.skip);
-  next.banner = `${p.name} 抽到「${card.title}」${gpuText ? `：${gpuText}` : ""}`;
-  next.log.push(`${p.name} 抽到「${card.title}」：${card.knowledge}${gpuText ? `（${gpuText}）` : ""}`);
+  // 記錄實得／實繳，而非請求值；銀行發完時統計才不會高估。
+  const maxRisk = config.sharedRiskMax;
+  if (typeof maxRisk !== "number") throw new Error("missing sharedRiskMax in config");
+  next.sharedRisk = Math.max(0, Math.min(maxRisk, (next.sharedRisk ?? 0) + risk));
+  const riskText = risk === 0 ? "" : `風險 ${risk > 0 ? "+" : "−"}${Math.abs(risk)}`;
+  p.stats.choices.push({ cardId: card.id, optionId: option.id, gpu: actualGpu, risk });
 
-  // 再擲一次：本回合尚未用過才生效；生效時同一玩家重新 WAIT_ROLL，新落點正常觸發。
-  // 但若同卡也扣 GPU 至歸零，破產優先（每次 GPU 變動後立即檢查）。
-  if (e.reroll && !next.rerolledThisTurn) {
-    if (p.gpu <= 0) return settle(next, config);
-    next.pending = null;
-    next.phase = PHASE.WAIT_ROLL;
-    next.rerolledThisTurn = true;
-    next.banner = `${p.name} 再擲一次`;
-    return next;
-  }
+  const summary = [gpuText, riskText].filter(Boolean).join("・");
+  next.banner = `${p.name} 選擇「${option.label}」${summary ? `：${summary}` : ""}`;
+  next.log.push(`${p.name} 抽到「${card.title}」並選擇「${option.label}」${summary ? `（${summary}）` : ""}：${option.outcome}`);
 
+  // 風險滿點的合作危機由工單 04 接手；工單 01 先完成風險累積與結算。
   return settle(next, config);
 }
 
@@ -324,7 +339,6 @@ export function settle(state: any, config: any) {
     next.banner = `${p.name} 破產，遊戲結束`;
     next.winnerIds = rankPlayers(next)[0].ids;
     next.pending = null;
-    next.rerolledThisTurn = false;
     return next;
   }
 
@@ -360,7 +374,6 @@ function advanceTurn(state: any) {
   next.turnSeq += 1;
   next.phase = PHASE.WAIT_ROLL;
   next.pending = null;
-  next.rerolledThisTurn = false;
   return next;
 }
 

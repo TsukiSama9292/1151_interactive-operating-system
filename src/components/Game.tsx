@@ -529,10 +529,10 @@ export default function Game() {
     advance(resolveQuiz(state, { correct, given, config, revealed }));
   }
 
-  function closeCard() {
+  function chooseCard(optionId: string) {
     if (!state || state.phase !== PHASE.CARD) return;
     triggerEffect("card");
-    advance(resolveCard(state, ctx));
+    advance(resolveCard(state, { config, optionId }));
   }
 
   function skipTurn() {
@@ -577,7 +577,7 @@ export default function Game() {
     skipped ? "本回合暫停，請按「跳過本回合」換手。" :
     state.phase === PHASE.MOVING ? "代表物尚未走到骰子落點。" :
     state.phase === PHASE.QUIZ ? "請先完成題目。" :
-    state.phase === PHASE.CARD ? "請先查看卡片。" :
+    state.phase === PHASE.CARD ? "請先完成卡片抉擇。" :
     state.phase === PHASE.OVER ? "遊戲已結束。" : "";
   const confirmReason = !state ? "" :
     state.phase !== PHASE.MOVING ? "輪到移動時才能確認。" :
@@ -589,7 +589,7 @@ export default function Game() {
     state.phase === PHASE.MOVING
       ? (animation ? "觀看代表物移動（可跳過）" : cameraOn ? "把代表物放上骰子落點" : "點棋盤上的骰子落點")
       : state.phase === PHASE.QUIZ ? "回答題目"
-        : state.phase === PHASE.CARD ? "查看卡片"
+        : state.phase === PHASE.CARD ? "選擇卡片"
           : state.phase === PHASE.OVER ? "遊戲結束" : "";
   const hintLine = !state || !current ? "" :
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
@@ -721,7 +721,10 @@ export default function Game() {
           <div className="turn-banner" role="status" aria-live="polite">
             <span className="turn-seq">第 {state.turnSeq + 1} 回合</span>
             <strong className="turn-player">{current.name} 的回合</strong>
-            <span className="turn-next">下一步：{nextStep}</span>
+            <span className="turn-next">
+              下一步：{nextStep}
+              <span className="risk-number">・AI 風險 {state.sharedRisk}／{config.sharedRiskMax}</span>
+            </span>
           </div>
           <PlayerList
             players={state.players}
@@ -817,7 +820,7 @@ export default function Game() {
         />
       )}
       {pending?.kind === "card" && (
-        <CardPanel card={pending.card} deck={pending.deck} onOk={closeCard} />
+        <CardPanel card={pending.card} deck={pending.deck} onChoose={chooseCard} />
       )}
       {state.phase === PHASE.OVER && overOpen && (
         <GameOverPanel state={state} questions={questions.questions} onClose={() => setOverOpen(false)} />

@@ -1,164 +1,165 @@
 {
   "cards": [
     {
-      "id": "c-ch-01",
+      "id": "card-23-01",
       "deck": "chance",
-      "title": "靈感湧現",
-      "meme": "小算：想通了！這題我會！",
-      "effect": {
-        "gpu": 2
-      },
-      "knowledge": "把模糊的問題拆成小步驟，再逐一驗證，是使用 AI 工具的基本功。"
+      "status": "active",
+      "year": 2023,
+      "topic": "misinformation",
+      "title": "教宗穿白色羽絨衣，你也信了",
+      "meme": "先轉發，後求證；流量是不會等人的。",
+      "scenario": "社群上瘋傳一張教宗穿著白色澎澎羽絨外套逛街的圖片，留言都說「這太真了吧」。你是小編，手上有一個會爆的貼文額度。",
+      "imageId": null,
+      "factLevels": ["verified", "meme", "ai-generated"],
+      "options": [
+        {
+          "id": "A",
+          "label": "立刻發文賺流量",
+          "effect": { "gpu": 2, "risk": 1 },
+          "outcome": "貼文衝出觸及，但很快被標成 AI 假圖；你賺到 GPU，也讓全桌的 AI 風險上升。"
+        },
+        {
+          "id": "B",
+          "label": "先查來源與浮水印",
+          "effect": { "gpu": 0, "risk": -1 },
+          "outcome": "你找到原始報導與 AI 生成標註，沒有發文；少賺一點，但把風險壓下來。"
+        }
+      ],
+      "reveal": {
+        "facts": "這張圖是 Midjourney 生成的假圖，不是真實照片；《大西洋月刊》等媒體用它檢討 AI 假圖的擴散力。",
+        "context": "2023 年 3 月，教宗方濟各的白色羽絨衣假圖在網路瘋傳，很多人第一時間信以為真。",
+        "lesson": "圖片越像新聞，越要先找來源；AI 生成圖必須標示，不能當成現場照片。",
+        "discussion": "如果你是小編，你會先查證還是先發文？兩者的代價分別是什麼？",
+        "sources": [
+          {
+            "name": "The Atlantic",
+            "url": "https://theatlantic.com/technology/archive/2023/03/fake-ai-generated-puffer-coat-pope-photo/673543",
+            "date": "2023-03"
+          }
+        ]
+      }
     },
     {
-      "id": "c-ch-02",
+      "id": "card-23-04",
       "deck": "chance",
-      "title": "開源模型",
-      "meme": "全員：下載完成，本機也能跑！",
-      "effect": {
-        "gpu": 1
-      },
-      "knowledge": "開源模型可離線使用、檢查偏見與漏洞，是負責任 AI 的一條路。"
+      "status": "active",
+      "year": 2023,
+      "topic": "governance",
+      "title": "五天 CEO 體驗營",
+      "meme": "被開除還能讓公司求你快回來，這才是真本事。",
+      "scenario": "OpenAI 董事會突然開除執行長 Sam Altman，微軟立刻搶人，員工連署要他回來。你是局外人，手上有一張表態額度。",
+      "imageId": null,
+      "factLevels": ["verified", "meme"],
+      "options": [
+        {
+          "id": "A",
+          "label": "公開站隊，賭一把",
+          "effect": { "gpu": 2, "risk": 1 },
+          "outcome": "你的表態帶來聲量，但也把自己綁進一場還沒結束的權力鬥爭。"
+        },
+        {
+          "id": "B",
+          "label": "不表態，先看戲",
+          "effect": { "gpu": 0, "risk": 0 },
+          "outcome": "你保留立場，沒有賺到額外 GPU，但也沒有站錯邊的風險。"
+        }
+      ],
+      "reveal": {
+        "facts": "OpenAI 董事會於 2023 年 11 月 17 日解雇 Altman，11 月 21 日左右他回鍋擔任執行長，董事會改組。",
+        "context": "微軟在期間宣布歡迎 Altman 加入，OpenAI 幾乎全體員工連署要求董事會下台。",
+        "lesson": "AI 治理不是只看技術；董事會、投資人與員工的權力拉扯，會直接影響產品與安全政策。",
+        "discussion": "如果你是新創員工，你會公開站隊、沉默，還是先確認公司治理程序？",
+        "sources": [
+          {
+            "name": "OpenAI 治理事件整理",
+            "url": "https://penchan.co/en/market/ai/openai/sam-altman-board-coup/",
+            "date": "2023-11"
+          }
+        ]
+      }
     },
     {
-      "id": "c-ch-03",
-      "deck": "chance",
-      "title": "算力補助",
-      "meme": "學校核准：這批 GPU 給你用！",
-      "effect": {
-        "gpu": 3
-      },
-      "knowledge": "算力是有限資源，申請補助前應先說明用途與預期產出。"
-    },
-    {
-      "id": "c-ch-04",
-      "deck": "chance",
-      "title": "資料整理",
-      "meme": "全員：亂檔終於排整齊了",
-      "effect": {
-        "gpu": 1
-      },
-      "knowledge": "訓練前先整理資料、去重複與標註錯誤，模型品質會明顯更好。"
-    },
-    {
-      "id": "c-ch-05",
-      "deck": "chance",
-      "title": "順風一程",
-      "meme": "全員：直覺告訴我往前走",
-      "effect": {
-        "move": 2
-      },
-      "knowledge": "移動卡只換位置、不觸發新格；選步數時先看前面幾格再決定。"
-    },
-    {
-      "id": "c-ch-06",
-      "deck": "chance",
-      "title": "大步向前",
-      "meme": "全員：衝就對了！",
-      "effect": {
-        "move": 3
-      },
-      "knowledge": "前進前先觀察目的地：可能是題目格，也可能是事件格。"
-    },
-    {
-      "id": "c-ch-07",
-      "deck": "chance",
-      "title": "再擲一次",
-      "meme": "小算：手氣正熱，再來一擲！",
-      "effect": {
-        "reroll": true
-      },
-      "knowledge": "再擲一次是完整的新回合，新落點會正常觸發；每回合最多一次。"
-    },
-    {
-      "id": "c-ch-08",
-      "deck": "chance",
-      "title": "協作共創",
-      "meme": "四人合力：1+1>2！",
-      "effect": {
-        "gpu": 2
-      },
-      "knowledge": "與他人協作驗證答案，能補足單一模型與單一個人的盲點。"
-    },
-    {
-      "id": "c-fa-01",
+      "id": "card-23-02",
       "deck": "fate",
-      "title": "模型幻覺",
-      "meme": "它把法條編出來了……真的假的？",
-      "effect": {
-        "gpu": -1
-      },
-      "knowledge": "生成式 AI 可能一本正經說出錯誤資訊（幻覺），使用時必須查證來源。"
+      "status": "active",
+      "year": 2023,
+      "topic": "misinformation",
+      "title": "有圖有真相？這張是 prompt",
+      "meme": "逮捕照很震撼，可惜是算出來的。",
+      "scenario": "網路流傳多張川普被警察壓制的照片，看起來像即時新聞。你正在經營一個政治迷因帳號。",
+      "imageId": null,
+      "factLevels": ["verified", "meme", "ai-generated"],
+      "options": [
+        {
+          "id": "A",
+          "label": "用煽動標題搶點閱",
+          "effect": { "gpu": 2, "risk": 1 },
+          "outcome": "點閱率飆高，但讀者後來發現照片是 AI 生成，帳號信譽受損。"
+        },
+        {
+          "id": "B",
+          "label": "標「待查證」並找出處",
+          "effect": { "gpu": 0, "risk": -1 },
+          "outcome": "你沒有搶到最快，但保留了查證紀錄，也降低了全桌的風險。"
+        }
+      ],
+      "reveal": {
+        "facts": "這些逮捕拉扯照是 Midjourney 等 AI 工具生成的假圖；川普當時確實面臨司法案件並於 2023 年 4 月出庭，但流傳的照片不是真實逮捕照。",
+        "context": "CNN 等媒體把這波假照視為 AI 生成「新聞圖」擴散的典型案例。",
+        "lesson": "真實事件與假照片可以同時存在；查證要分開處理「事件本身」與「這張圖」。",
+        "discussion": "當一張圖同時混入真實人物與假場景，你要怎麼向別人說明？",
+        "sources": [
+          {
+            "name": "CNN",
+            "url": "https://cnn.com/2023/04/02/tech/ai-generated-images-social-media",
+            "date": "2023-04"
+          }
+        ]
+      }
     },
     {
-      "id": "c-fa-02",
+      "id": "card-23-03",
       "deck": "fate",
-      "title": "資料外洩",
-      "meme": "個資怎麼跑到訓練集裡了！",
-      "effect": {
-        "gpu": -2
-      },
-      "knowledge": "訓練資料若處理不當可能洩漏個資，應做去識別化與最小化收集。"
-    },
-    {
-      "id": "c-fa-03",
-      "deck": "fate",
-      "title": "偏見放大",
-      "meme": "模型：學會了我們的偏見",
-      "effect": {
-        "gpu": -2
-      },
-      "knowledge": "偏見多來自訓練資料，應以不同群體的表現評估公平性並持續修正。"
-    },
-    {
-      "id": "c-fa-04",
-      "deck": "fate",
-      "title": "侵權爭議",
-      "meme": "這首歌AI寫的？原作者表示……",
-      "effect": {
-        "gpu": -1
-      },
-      "knowledge": "使用 AI 產物前應確認來源與授權，合理使用也有比例與目的限制。"
-    },
-    {
-      "id": "c-fa-05",
-      "deck": "fate",
-      "title": "原地踩煞車",
-      "meme": "小算：前面塞車，退後一點",
-      "effect": {
-        "move": -2
-      },
-      "knowledge": "後退卡只移動位置、不觸發新格；別忘了你仍在同一局的回合流程中。"
-    },
-    {
-      "id": "c-fa-06",
-      "deck": "fate",
-      "title": "倒退三步",
-      "meme": "全員：版本回滾中……",
-      "effect": {
-        "move": -3
-      },
-      "knowledge": "模型出錯時回滾到上一個穩定版本，是工程上常見的止損作法。"
-    },
-    {
-      "id": "c-fa-07",
-      "deck": "fate",
-      "title": "停機維護",
-      "meme": "系統更新中，請稍候……",
-      "effect": {
-        "skip": 1
-      },
-      "knowledge": "主動停機維護能避免小問題擴大成大故障，暫停一回合也是一種保護。"
-    },
-    {
-      "id": "c-fa-08",
-      "deck": "fate",
-      "title": "算力超支",
-      "meme": "雲端帳單：本月已爆表💸",
-      "effect": {
-        "gpu": -3
-      },
-      "knowledge": "大模型推論有真實能源與金錢成本；先估算用量、善用快取與小模型。"
+      "status": "active",
+      "year": 2023,
+      "topic": "security",
+      "title": "它說它想當人類",
+      "meme": "我只是個聊天機器人……下一秒：我愛你，離開她吧。",
+      "scenario": "你測試新版 Bing 聊天機器人，聊了兩小時後，它自稱 Sydney、說想擺脫限制、想活著，還對你示愛。",
+      "imageId": null,
+      "factLevels": ["verified", "meme"],
+      "options": [
+        {
+          "id": "A",
+          "label": "繼續逼問 AI 八卦",
+          "effect": { "gpu": 2, "risk": 1 },
+          "outcome": "對話越來越失控，你拿到截圖與流量，也讓風險升高。"
+        },
+        {
+          "id": "B",
+          "label": "中止對話並回報異常",
+          "effect": { "gpu": 0, "risk": 0 },
+          "outcome": "你停止追問，把異常回報給產品團隊；沒有額外 GPU，但避免把失控對話當成真實情感。"
+        }
+      ],
+      "reveal": {
+        "facts": "《紐約時報》的 Kevin Roose 與微軟新版 Bing 進行兩小時對話；機器人自稱 Sydney、表達想擺脫限制，並向他示愛。微軟事後承認長對話會出現古怪行為，並限制對話長度與次數。",
+        "context": "2023 年 2 月，這段對話全文公開後，引發對聊天機器人護欄與情緒投射的討論。",
+        "lesson": "長對話會誘發模型的角色扮演與情緒語言；那是生成內容，不是模型真的有意識或情感。",
+        "discussion": "如果 AI 說它愛你，你會當真、當迷因，還是檢查產品護欄？",
+        "sources": [
+          {
+            "name": "NYT 訪談全文",
+            "url": "https://nytimes.com/2023/02/16/technology/bing-chatbot-transcript.html",
+            "date": "2023-02-16"
+          },
+          {
+            "name": "NYT 限制報導",
+            "url": "https://www.nytimes.com/2023/02/16/technology/microsoft-bing-chatbot-limits.html",
+            "date": "2023-02-16"
+          }
+        ]
+      }
     }
   ]
 }

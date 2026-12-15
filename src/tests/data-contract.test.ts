@@ -99,30 +99,57 @@ test("questions 30 題通過 level/topic 矩陣與基本完整性", () => {
   }
 });
 
-test("cards 機會/命運各 8 張，效果鍵白名單與值域", () => {
+test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可查", () => {
+  // 工單 01 先放 4 張樣本卡（機會 2＋命運 2）；工單 02／03 再擴充為 44 張。
   const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
-  expect(cs).toHaveLength(16);
-  expect(new Set(cs.map((c) => c.id)).size).toBe(16);
-  expect(cs.filter((c) => c.deck === "chance")).toHaveLength(8);
-  expect(cs.filter((c) => c.deck === "fate")).toHaveLength(8);
+  expect(cs.length).toBeGreaterThanOrEqual(4);
+  expect(new Set(cs.map((c) => c.id)).size).toBe(cs.length);
+  expect(cs.filter((c) => c.deck === "chance").length).toBeGreaterThanOrEqual(2);
+  expect(cs.filter((c) => c.deck === "fate").length).toBeGreaterThanOrEqual(2);
 
-  const allowedKeys = new Set(["gpu", "move", "skip", "reroll"]);
+  const levels = new Set(["verified", "meme", "unsettled", "ai-generated"]);
   for (const c of cs) {
     expect(c, `${c.id} 不應再有職業插圖欄位 art`).not.toHaveProperty("art");
+    expect(c, `${c.id} 不應再有自動效果 effect`).not.toHaveProperty("effect");
+    expect(["chance", "fate"], `${c.id} deck`).toContain(c.deck);
+    expect(["active", "reserve"], `${c.id} status`).toContain(c.status);
     expect(String(c.title).trim().length, `${c.id} title`).toBeGreaterThan(0);
     expect(String(c.meme).trim().length, `${c.id} meme`).toBeGreaterThan(0);
-    expect(String(c.knowledge).trim().length, `${c.id} knowledge`).toBeGreaterThan(0);
-    const effect = c.effect as Record<string, unknown>;
-    expect(Object.keys(effect).length, `${c.id} 效果鍵非空`).toBeGreaterThan(0);
-    for (const [k, v] of Object.entries(effect)) {
-      expect(allowedKeys.has(k), `${c.id} 不允許效果鍵 ${k}`).toBe(true);
-      if (k === "gpu" || k === "move") {
-        const n = v as number;
-        expect(Math.abs(n), `${c.id} ${k} 值域`).toBeLessThanOrEqual(3);
-        expect(Math.abs(n), `${c.id} ${k} 值域下限`).toBeGreaterThanOrEqual(1);
+    expect(String(c.scenario).trim().length, `${c.id} scenario`).toBeGreaterThan(0);
+    expect(c.year === "evergreen" || Number.isInteger(c.year), `${c.id} year`).toBe(true);
+    expect(String(c.topic ?? "").trim().length, `${c.id} topic`).toBeGreaterThan(0);
+    expect(c, `${c.id} 缺 imageId`).toHaveProperty("imageId");
+    expect(c.imageId === null || typeof c.imageId === "string", `${c.id} imageId 型別`).toBe(true);
+    expect(Array.isArray(c.factLevels) && (c.factLevels as unknown[]).length > 0, `${c.id} factLevels`).toBe(true);
+    for (const level of c.factLevels as string[]) {
+      expect(levels.has(level), `${c.id} 未知事實標籤 ${level}`).toBe(true);
+    }
+
+    const options = c.options as Record<string, unknown>[];
+    expect(options, `${c.id} 必須剛好兩個選項`).toHaveLength(2);
+    expect(options.map((o) => o.id)).toEqual(["A", "B"]);
+    for (const o of options) {
+      expect(String(o.label).trim().length, `${c.id}${o.id} label`).toBeGreaterThan(0);
+      expect(String(o.outcome).trim().length, `${c.id}${o.id} outcome`).toBeGreaterThan(0);
+      const effect = o.effect as Record<string, number>;
+      for (const [k, v] of Object.entries(effect)) {
+        expect(["gpu", "risk"], `${c.id}${o.id} 不允許效果鍵 ${k}`).toContain(k);
+        expect(Number.isInteger(v), `${c.id}${o.id} ${k} 必須是整數`).toBe(true);
       }
-      if (k === "skip") expect(v, `${c.id} skip`).toBe(1);
-      if (k === "reroll") expect(v, `${c.id} reroll`).toBe(true);
+      expect(Math.abs(effect.gpu ?? 0), `${c.id}${o.id} GPU 值域`).toBeLessThanOrEqual(3);
+      expect(Math.abs(effect.risk ?? 0), `${c.id}${o.id} 風險值域`).toBeLessThanOrEqual(config.cardRiskMax);
+    }
+
+    const reveal = c.reveal as Record<string, unknown>;
+    for (const field of ["facts", "context", "lesson", "discussion"]) {
+      expect(String(reveal[field] ?? "").trim().length, `${c.id} reveal.${field}`).toBeGreaterThan(0);
+    }
+    const sources = reveal.sources as Record<string, unknown>[];
+    expect(sources.length, `${c.id} 至少一個來源`).toBeGreaterThan(0);
+    for (const source of sources) {
+      expect(String(source.name ?? "").trim().length, `${c.id} source.name`).toBeGreaterThan(0);
+      expect(String(source.url ?? ""), `${c.id} source.url`).toMatch(/^https?:\/\//);
+      expect(String(source.date ?? "").trim().length, `${c.id} source.date`).toBeGreaterThan(0);
     }
   }
 });
