@@ -107,7 +107,7 @@ test("破產結束可撤回最後一步，回到結算前並保持總量 30", ()
   s = triggerTile(s, { board, questions, cards, config });
   s = setGpu(s, 0, 1);
   const beforeAnswer = snapshotOf(s);
-  const done = resolveQuiz(s, { correct: false, config });
+  const done = resolveQuiz(s, { given: "一定不對的答案", config });
   assert.equal(done.phase, PHASE.OVER);
   const { state: restored } = popSnapshot([beforeAnswer]);
   assert.equal(restored.phase, PHASE.QUIZ);

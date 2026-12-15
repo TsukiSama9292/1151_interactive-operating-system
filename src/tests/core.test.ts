@@ -24,6 +24,17 @@ function setGpu(state: any, index: number, gpu: number) {
   return state;
 }
 
+// 依題型取得作答字串：填空用第一個正解，選擇用正解選項 id。
+function answerOf(state: any) {
+  const q = state.pending.question;
+  return q.kind === "choice" ? q.correctOptionId : q.answers[0];
+}
+function wrongAnswerOf(state: any) {
+  const q = state.pending.question;
+  if (q.kind === "choice") return q.options.find((o: any) => o.id !== q.correctOptionId).id;
+  return "一定不對的答案";
+}
+
 
 test("建局：小額 GPU、人數邊界、無舊欄位", () => {
   const s = newGame(["甲", "乙", "丙"]);
@@ -76,7 +87,7 @@ test("題目難度獎懲：基礎 +1、進階 +2、挑戰 +3、答錯 -1 並記�
     s = triggerTile(s, { board, questions, cards, config });
     assert.equal(s.phase, PHASE.QUIZ);
     assert.equal(s.pending.question.level, level);
-    const right = resolveQuiz(s, { correct: true, config });
+    const right = resolveQuiz(s, { given: answerOf(s), config });
     assert.equal(right.players[0].gpu, 3 + (config as any).questionReward[String(level)]);
     assert.equal(right.players[0].stats.correct, 1);
     assert.equal(right.players[0].stats.attempts.length, 1);
@@ -84,11 +95,12 @@ test("題目難度獎懲：基礎 +1、進階 +2、挑戰 +3、答錯 -1 並記�
     const wrongInit = newGame();
     let w = rollTo(wrongInit, tileIndex);
     w = triggerTile(w, { board, questions, cards, config });
-    const wrong = resolveQuiz(w, { correct: false, config });
+    const wrongGiven = wrongAnswerOf(w);
+    const wrong = resolveQuiz(w, { given: wrongGiven, config });
     assert.equal(wrong.players[0].gpu, 3 - 1);
     assert.equal(wrong.players[0].stats.wrong, 1);
     assert.ok(wrong.players[0].stats.wrongIds.includes(w.pending.question.id));
-    assert.equal(wrong.players[0].stats.attempts[0].given, "");
+    assert.equal(wrong.players[0].stats.attempts[0].given, wrongGiven);
   }
 });
 
@@ -121,7 +133,7 @@ test("答錯致 GPU 歸零立即破產結束（下限 0）", () => {
   s = rollTo(s, 1);
   s = triggerTile(s, { board, questions, cards, config });
   assert.equal(s.phase, PHASE.QUIZ);
-  const done = resolveQuiz(s, { correct: false, config });
+  const done = resolveQuiz(s, { given: wrongAnswerOf(s), config });
   assert.equal(done.phase, PHASE.OVER);
   assert.equal(done.players[0].gpu, 0);
   assert.ok(done.winnerIds.includes("p2"));
@@ -133,14 +145,14 @@ test("抽題：同 level 不重複、難度相符、抽完才重置該 level", (
   s = triggerTile(s, { board, questions, cards, config });
   const first = s.pending.question.id;
   assert.equal(s.pending.question.level, 1);
-  s = resolveQuiz(s, { correct: true, config });
+  s = resolveQuiz(s, { given: answerOf(s), config });
   // 換到 level 2 格：只抽 level 2
   s = rollTo(s, 3);
   s = triggerTile(s, { board, questions, cards, config });
   assert.equal(s.phase, PHASE.QUIZ);
   assert.equal(s.pending.question.level, 2);
   assert.notEqual(s.pending.question.id, first);
-  s = resolveQuiz(s, { correct: true, config });
+  s = resolveQuiz(s, { given: answerOf(s), config });
   // 用盡 level 1：塞滿該 level 的 usedQuestions 後仍可抽（重置），且不會抽到 level 2/3
   for (const q of (questions as any).questions.filter((x: any) => x.level === 1)) {
     if (!s.usedQuestions.includes(q.id)) s.usedQuestions.push(q.id);
@@ -153,6 +165,33 @@ test("抽題：同 level 不重複、難度相符、抽完才重置該 level", (
   assert.equal(t.pending.question.level, 1);
   // 重置後 level 2 的已用紀錄仍在
   for (const id of level2Used) assert.ok(t.usedQuestions.includes(id));
+});
+
+test("選擇題：核心以同一個判定函式判正解、記錄選項 id，不信任 UI 傳來的 correct", () => {
+  const choice = (questions as any).questions.find((q: any) => q.kind === "choice");
+  assert.ok(choice, "題庫應有選擇題");
+  const atQuiz = (state: any) => ({
+    ...structuredClone(state),
+    phase: PHASE.QUIZ,
+    pending: { kind: "quiz", question: choice },
+  });
+  const s = atQuiz(newGame());
+
+  const right = resolveQuiz(s, { given: choice.correctOptionId, config });
+  assert.equal(right.players[0].stats.correct, 1);
+  assert.equal(right.players[0].stats.attempts[0].optionId, choice.correctOptionId);
+  assert.equal(right.players[0].gpu, 3 + (config as any).questionReward[String(choice.level)]);
+
+  const wrongId = choice.options.find((o: any) => o.id !== choice.correctOptionId).id;
+  const wrong = resolveQuiz(s, { given: wrongId, config });
+  assert.equal(wrong.players[0].stats.wrong, 1);
+  assert.equal(wrong.players[0].stats.attempts[0].optionId, wrongId);
+  assert.match(wrong.banner, new RegExp(choice.explanation.slice(0, 8)));
+
+  // UI 若誤報 correct: true，核心仍以 given 重新判定，避免兩套答案邏輯。
+  const lying = resolveQuiz(s, { correct: true, given: wrongId, config });
+  assert.equal(lying.players[0].stats.wrong, 1);
+  assert.equal(lying.players[0].stats.correct, 0);
 });
 
 test("事件格：+2/+2/+3 入帳，-2 扣款，暫停記 1 不疊加", () => {
@@ -283,7 +322,7 @@ test("同 seed 可重現：骰子、抽題、抽牌序列一致", () => {
     for (let i = 0; i < 12 && s.phase !== PHASE.OVER; i++) {
       if (s.players[s.turnIndex].skipTurns > 0) { s = passSkippedTurn(s); continue; }
       s = triggerTile(movePlayer(rollDice(s, config), config), { board, questions, cards, config });
-      if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { correct: true, config });
+      if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { given: answerOf(s), config });
       else if (s.phase === PHASE.CARD) s = resolveCard(s, { config, optionId: "A" });
     }
     return s;
@@ -371,15 +410,18 @@ test("答題寫入 attempts.correct 與 given、topics 同步", () => {
   s = rollTo(s, 1);
   s = triggerTile(s, { board, questions, cards, config });
   const q = s.pending.question;
-  const wrong = resolveQuiz(s, { correct: false, given: "亂填", config });
+  const wrong = resolveQuiz(s, { given: "亂填", config });
   assert.equal(wrong.players[0].stats.attempts[0].correct, false);
   assert.equal(wrong.players[0].stats.attempts[0].given, "亂填");
   assert.equal(wrong.players[0].stats.attempts[0].questionId, q.id);
   let s2 = newGame();
   s2 = rollTo(s2, 3);
   s2 = triggerTile(s2, { board, questions, cards, config });
-  const right = resolveQuiz(s2, { correct: true, given: "權重", config });
-  assert.equal(right.players[0].stats.topics[s2.pending.question.topic] ?? 0, 1);
+  const q2 = s2.pending.question;
+  // level 2 可能是填空或選擇題：取該題型的正解再送出。
+  const answer = q2.kind === "choice" ? q2.correctOptionId : q2.answers[0];
+  const right = resolveQuiz(s2, { given: answer, config });
+  assert.equal(right.players[0].stats.topics[q2.topic] ?? 0, 1);
   assert.equal(right.players[0].stats.attempts[0].correct, true);
 });
 
@@ -455,7 +497,7 @@ test("答對由銀行撥付：玩家實得獎勵、銀行同額減少、總和�
   assert.equal(s.phase, PHASE.QUIZ);
   const bankBefore = s.bank;
   const reward = config.questionReward["1"];
-  const done = resolveQuiz(s, { correct: true, config });
+  const done = resolveQuiz(s, { given: answerOf(s), config });
   assert.equal(done.players[0].gpu, config.initialGPU + reward);
   assert.equal(done.bank, bankBefore - reward);
   assert.equal(gpuTotalOf(done), config.gpuTotal);
@@ -471,7 +513,7 @@ test("銀行不足時只撥剩餘量，紀錄與橫幅顯示實得", () => {
     s = structuredClone(s);
     s = setGpu(s, 0, config.gpuTotal - pool - s.players[1].gpu);
     const before = s.players[0].gpu;
-    const done = resolveQuiz(s, { correct: true, config });
+    const done = resolveQuiz(s, { given: answerOf(s), config });
     assert.equal(done.players[0].gpu, before + expected, `銀行 ${pool} 時實得`);
     assert.equal(done.bank, 0);
     assert.equal(gpuTotalOf(done), config.gpuTotal);
@@ -486,7 +528,7 @@ test("答錯繳回銀行：玩家扣款、銀行同額增加", () => {
   s = rollTo(s, 1);
   s = triggerTile(s, { board, questions, cards, config });
   const bankBefore = s.bank;
-  const done = resolveQuiz(s, { correct: false, config });
+  const done = resolveQuiz(s, { given: wrongAnswerOf(s), config });
   assert.equal(done.players[0].gpu, config.initialGPU - config.wrongPenalty);
   assert.equal(done.bank, bankBefore + config.wrongPenalty);
   assert.equal(gpuTotalOf(done), config.gpuTotal);
@@ -499,7 +541,7 @@ test("破產時剩餘 GPU 全數繳回銀行", () => {
   s = structuredClone(s);
   s = setGpu(s, 0, 1);
   const bankBefore = s.bank;
-  const done = resolveQuiz(s, { correct: false, config });
+  const done = resolveQuiz(s, { given: wrongAnswerOf(s), config });
   assert.equal(done.phase, PHASE.OVER);
   assert.equal(done.players[0].gpu, 0);
   assert.equal(done.bank, bankBefore + 1);
@@ -585,7 +627,7 @@ test("總量不變式：連續操作後玩家總和＋銀行恆為 30、玩家�
     }
     s = movePlayer(rollDice(s, config), config);
     s = triggerTile(s, { board, questions, cards, config });
-    if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { correct: i % 3 !== 0, config });
+    if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { given: i % 3 !== 0 ? answerOf(s) : wrongAnswerOf(s), config });
     else if (s.phase === PHASE.CARD) s = resolveCard(s, { config, optionId: i % 2 ? "A" : "B" });
   }
   assert.equal(gpuTotalOf(s), config.gpuTotal, "結束時總量");

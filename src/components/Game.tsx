@@ -528,7 +528,7 @@ export default function Game() {
     if (!state || state.phase !== PHASE.QUIZ) return;
     // 共同判定（直接看答案）不播答錯特效，也不扣分；由核心負責不計分結算。
     if (!revealed) triggerEffect(correct ? "quizCorrect" : "quizWrong");
-    advance(resolveQuiz(state, { correct, given, config, revealed }));
+    advance(resolveQuiz(state, { given, config, revealed }));
   }
 
   function chooseCard(optionId: string) {

@@ -114,6 +114,7 @@ function isValid(d: any, config?: any, boardSize?: number) {
     if (!Array.isArray(p.stats.attempts)) return false;
     for (const a of p.stats.attempts) {
       if (!a || typeof a.questionId !== "string" || typeof a.given !== "string" || typeof a.correct !== "boolean") return false;
+      if (a.optionId !== undefined && typeof a.optionId !== "string") return false;
     }
     if (!Array.isArray(p.stats.choices)) return false;
     for (const c of p.stats.choices) {

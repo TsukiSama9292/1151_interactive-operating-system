@@ -32,9 +32,28 @@ export function normalize(value: string) {
     .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
 }
 
+// 答案判定只留在這裡：填空題比對正規化後的字串，選擇題比對選項 id。
+// 核心與 UI 共用同一個函式，避免「畫面說對、結算說錯」兩套邏輯。
 export function isCorrectAnswer(question: Question, value: string) {
+  if (question.kind === "choice") {
+    const given = value.trim().toUpperCase();
+    return given.length > 0 && !!question.correctOptionId && given === question.correctOptionId.toUpperCase();
+  }
   const given = normalize(value);
-  return given.length > 0 && question.answers.some((answer) => normalize(answer) === given);
+  return given.length > 0 && (question.answers ?? []).some((answer) => normalize(answer) === given);
+}
+
+export function optionLabel(question: Question, optionId: string) {
+  return question.options?.find((option) => option.id === optionId)?.label ?? optionId;
+}
+
+// 正解的可讀文字：選擇題顯示「B．選項文字」，填空題列出所有可接受答案。
+export function correctAnswerText(question: Question) {
+  if (question.kind === "choice") {
+    if (!question.correctOptionId) return "—";
+    return `${question.correctOptionId}．${optionLabel(question, question.correctOptionId)}`;
+  }
+  return (question.answers ?? []).join("、");
 }
 
 // 玩家序號：id 形狀 p1..p4；顯示與代表物配色共用，避免各處自行切割字串。

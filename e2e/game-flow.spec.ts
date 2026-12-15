@@ -1,6 +1,7 @@
 // Playwright E2E：20 格版情境，硬斷言（不吞錯）、失敗非零退出
 import { expect, test, type Page } from "@playwright/test";
 import configData from "../src/data/config.json" with { type: "json" };
+import questionsData from "../src/data/questions.json" with { type: "json" };
 import { CAMERA_DEFAULTS } from "../src/lib/board-space";
 
 function watchErrors(page: Page) {
@@ -50,6 +51,11 @@ async function resolveModal(page: Page) {
     await dialog.getByLabel("你的答案").fill("不需要的答案");
     await dialog.getByRole("button", { name: "送出答案" }).click();
     await dialog.getByRole("button", { name: "繼續" }).click();
+  } else if (await dialog.getByRole("group", { name: "選一個最合適的答案" }).count()) {
+    // 情境選擇題：先選第一個選項，送出後按繼續。
+    await dialog.getByRole("button", { name: /^[ABC]．/ }).first().click();
+    await dialog.getByRole("button", { name: "送出答案" }).click();
+    await dialog.getByRole("button", { name: "繼續" }).click();
   } else if (await dialog.getByRole("group", { name: "選擇一個做法" }).count()) {
     // 抉擇卡：先選 A，再從揭示頁按繼續。
     await dialog.getByRole("button", { name: /^A．/ }).click();
@@ -94,23 +100,33 @@ async function playQuizTile(page: Page, index = 1) {
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
-// 依題幹從題庫找正解（level 1 全集），供 UI 答題時給正確答案。
-const LEVEL1_ANSWERS: [RegExp, string][] = [
-  [/用大量資料教導模型/, "訓練"],
-  [/ChatGPT 這類聊天機器人/, "生成式 AI"],
-  [/身分證字號/, "個資"],
-  [/文章整段貼到網路/, "著作"],
-  [/求職者收到不同結果/, "偏見"],
-  [/增加____排放/, "碳"],
-  [/依「有沒有貓」/, "分類"],
-  [/續寫一篇文章/, "生成"],
-  [/不多蒐集/, "最小化"],
-  [/從未見過的資料/, "驗證"],
-];
-function level1Answer(text: string): string {
-  const hit = LEVEL1_ANSWERS.find(([re]) => re.test(text));
-  if (!hit) throw new Error(`找不到 level1 正解：${text}`);
-  return hit[1];
+// 依題幹從題庫找題目與正解，填空與選擇題共用，避免新增題型後 E2E 只認填空欄。
+type QuizQuestion = {
+  text: string;
+  kind?: "fill" | "choice";
+  answers?: string[];
+  options?: { id: string; label: string }[];
+  correctOptionId?: string;
+};
+function questionForText(text: string): QuizQuestion {
+  const question = (questionsData.questions as QuizQuestion[]).find((q) => q.text === text);
+  if (!question) throw new Error(`找不到題目：${text}`);
+  return question;
+}
+function correctAnswerFor(question: QuizQuestion): string {
+  if (question.kind === "choice") {
+    const option = question.options?.find((o) => o.id === question.correctOptionId);
+    return `${question.correctOptionId}．${option?.label ?? ""}`;
+  }
+  return question.answers?.[0] ?? "";
+}
+function wrongOptionFor(question: QuizQuestion): { id: string; label: string } {
+  const option = question.options?.find((o) => o.id !== question.correctOptionId);
+  if (!option) throw new Error(`選擇題缺少非正解選項：${question.text}`);
+  return option;
+}
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // 寫入完整 v3 存檔；mutate 後可指定 rebuildDeck 以重建牌堆（避免空牌堆抽卡時洗牌不確定）。
@@ -199,9 +215,17 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   const quiz = page.getByRole("dialog");
   await expect(quiz).toBeVisible();
   const qtext = (await quiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
-  // 正解以題幹比對（接住不用 void）；故意答錯以觸發破產
-  const expectedAnswer = level1Answer(qtext);
-  await quiz.getByLabel("你的答案").fill("不知道");
+  // 依題型故意答錯以觸發破產；正解與「你的答案」都從題庫取，避免只認填空題。
+  const question = questionForText(qtext);
+  const expectedAnswer = correctAnswerFor(question);
+  let givenText = "不知道";
+  if (question.kind === "choice") {
+    const wrong = wrongOptionFor(question);
+    givenText = `${wrong.id}．${wrong.label}`;
+    await quiz.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
+  } else {
+    await quiz.getByLabel("你的答案").fill("不知道");
+  }
   await quiz.getByRole("button", { name: "送出答案" }).click();
   await expect(quiz.getByText(/答錯了/)).toBeVisible();
   await quiz.getByRole("button", { name: "繼續" }).click();
@@ -219,8 +243,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   // 錯題回顧四欄硬斷言：題目文字、你的答案、正解內容、解析標籤
   await expect(page.getByText(/錯題回顧/)).toBeVisible();
   await expect(page.getByText(new RegExp(qtext.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).toBeVisible();
-  await expect(page.getByText(/你的答案：不知道/).first()).toBeVisible();
-  await expect(page.getByText(new RegExp(`正解：${expectedAnswer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`你的答案：${escapeRegex(givenText)}`)).first()).toBeVisible();
+  await expect(page.getByText(new RegExp(`正解：${escapeRegex(expectedAnswer)}`)).first()).toBeVisible();
   await expect(page.getByText(/解析：/).first()).toBeVisible();
   // 主題分母：玩家 2 預植 ai-basics 1/1、genai 0/1
   await expect(page.getByText(/玩家 2：ai-basics 1\/1・genai 0\/1/)).toBeVisible();
@@ -414,7 +438,14 @@ test("偏好減少動態效果：特效有圖示＋文字且可跳過", async ({
   await page.getByRole("button", { name: "擲骰" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("你的答案").fill("不知道");
+  const qtext = (await dialog.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  const question = questionForText(qtext);
+  if (question.kind === "choice") {
+    const wrong = wrongOptionFor(question);
+    await dialog.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
+  } else {
+    await dialog.getByLabel("你的答案").fill("不知道");
+  }
   await dialog.getByRole("button", { name: "送出答案" }).click();
   await expect(dialog.getByText(/答錯了/)).toBeVisible();
   // 特效在按「繼續」結算時才觸發且時限僅 500ms：點擊前先在頁面內裝 MutationObserver

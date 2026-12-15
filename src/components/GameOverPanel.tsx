@@ -1,6 +1,7 @@
 "use client";
 
 import { rankPlayers } from "../lib/core";
+import { correctAnswerText, optionLabel } from "../lib/ui";
 import type { GameState, Question } from "../lib/types";
 import GpuChip from "./GpuChip";
 import { useDialogFocus } from "./useDialogFocus";
@@ -86,10 +87,15 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
           <ul className="log">
             {mistakes.map((m, i) => {
               const q = byId.get(m.questionId);
+              // 選擇題記錄 option id，回顧時換成「A．選項文字」；填空題照原答案顯示。
+              const optionId = q?.kind === "choice" ? m.optionId ?? m.given : undefined;
+              const given = q && optionId
+                ? `${optionId}．${optionLabel(q, optionId)}`
+                : m.given || "（空白）";
               return (
                 <li key={`${m.player}-${m.questionId}-${i}`}>
                   {m.player}｜{q ? q.text : m.questionId}
-                  <br />你的答案：{m.given || "（空白）"}｜正解：{q ? q.answers[0] : "—"}
+                  <br />你的答案：{given}｜正解：{q ? correctAnswerText(q) : "—"}
                   {q ? <><br />解析：{q.explanation}</> : null}
                 </li>
               );

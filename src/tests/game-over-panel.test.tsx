@@ -46,6 +46,32 @@ describe("遊戲結束面板：直接看答案不計入錯題與主題分母", (
     expect(screen.queryByText(/ai-basics 1\/3/)).toBeNull();
   });
 
+  test("選擇題錯題回顧顯示你選了什麼、正解與解析", () => {
+    const choice = {
+      id: "q-choice",
+      kind: "choice",
+      topic: "privacy",
+      text: "選擇題題目文字",
+      options: [
+        { id: "A", label: "先同意再說" },
+        { id: "B", label: "拒絕並找替代方案" },
+      ],
+      correctOptionId: "B",
+      explanation: "權限應與功能相符。",
+    } as unknown as Question;
+    const s = stateWithAttempts();
+    s.players[0].stats.attempts.push({
+      questionId: "q-choice",
+      given: "A",
+      optionId: "A",
+      correct: false,
+    });
+    render(<GameOverPanel state={s} questions={[...QUESTIONS, choice]} onClose={() => {}} />);
+    expect(screen.getByText(/你的答案：A．先同意再說/)).toBeTruthy();
+    expect(screen.getByText(/正解：B．拒絕並找替代方案/)).toBeTruthy();
+    expect(screen.getByText(/解析：權限應與功能相符。/)).toBeTruthy();
+  });
+
   test("合作危機紀錄列出每次選擇與解析", () => {
     const s = stateWithAttempts();
     s.log = ["合作危機「深偽假新聞」失敗（A．先轉發）：風險降為 3"];

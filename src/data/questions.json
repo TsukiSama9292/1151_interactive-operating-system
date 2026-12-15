@@ -12,7 +12,8 @@
         "training"
       ],
       "explanation": "「訓練」指用資料反覆調整模型參數，讓它學會預測或分類。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-basics-02",
@@ -25,7 +26,8 @@
         "weight"
       ],
       "explanation": "權重（weight）決定訊號的影響力，訓練就是不斷修正權重。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-basics-03",
@@ -39,7 +41,8 @@
         "training data"
       ],
       "explanation": "模型不會憑空產生偏見，多數情況是複製並放大了資料中的社會偏見。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-genai-01",
@@ -53,7 +56,8 @@
         "生成式"
       ],
       "explanation": "生成式 AI 會產生文字、圖片、影音等新內容，而不只是分類或預測。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-genai-02",
@@ -66,7 +70,8 @@
         "AI 幻覺"
       ],
       "explanation": "幻覺是模型以流暢語氣生成不符合事實的內容，使用時必須查證。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-genai-03",
@@ -80,7 +85,8 @@
         "提示"
       ],
       "explanation": "提示詞（prompt）品質直接影響輸出；好的提示會給角色、任務與限制。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-privacy-01",
@@ -95,7 +101,8 @@
         "可識別個人"
       ],
       "explanation": "個資泄露可能被用於詐騙，註冊與分享前應先想清楚「這會被誰看到」。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-privacy-02",
@@ -108,7 +115,8 @@
         "資料保護"
       ],
       "explanation": "GDPR 賦予使用者查閱、更正、刪除個人資料的權利，是全球個資法的典範。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-privacy-03",
@@ -123,7 +131,8 @@
         "anonymization"
       ],
       "explanation": "去識別化是資料共享的常見保護手段，但做不徹底仍可能被交叉比對還原。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-copyright-01",
@@ -137,7 +146,8 @@
         "智慧財產"
       ],
       "explanation": "著作權保護表達的形式；轉載前應取得授權或使用合理使用範圍。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-copyright-02",
@@ -150,7 +160,8 @@
         "fair use原則"
       ],
       "explanation": "合理使用會衡量使用目的、性質、比例與市場影響，並非全部免責。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-copyright-03",
@@ -164,7 +175,8 @@
         "未定論"
       ],
       "explanation": "各國判例仍在發展中；使用 AI 產物時要自行確認來源與授權狀態。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-bias-01",
@@ -177,7 +189,8 @@
         "差別"
       ],
       "explanation": "偏見會讓特定群體被系統性地不公平對待，需要資料與流程雙重檢查。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-bias-02",
@@ -191,7 +204,8 @@
         "公平性評估"
       ],
       "explanation": "公平性指標沒有一個通用答案，必須依情境選擇並公開透明。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-bias-03",
@@ -205,7 +219,8 @@
         "higher"
       ],
       "explanation": "樣本不足讓模型學不夠，弱勢群體因此承受更高錯誤率，這正是結構不平等的放大。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-green-01",
@@ -219,7 +234,8 @@
         "二氧化碳"
       ],
       "explanation": "AI 的能源消耗是真實成本；適度使用、選擇高效率模型是負責任的作法。",
-      "sdg": "12"
+      "sdg": "12",
+      "kind": "fill"
     },
     {
       "id": "q-green-02",
@@ -233,7 +249,8 @@
         "水足跡"
       ],
       "explanation": "AI 永續不只看用電，也要看水；這也是本專案用 GPU 當貨幣的隱喻。",
-      "sdg": "12"
+      "sdg": "12",
+      "kind": "fill"
     },
     {
       "id": "q-green-03",
@@ -248,7 +265,8 @@
         "資源"
       ],
       "explanation": "把推理放在裝置端能省下傳輸與大型資料中心的重複運算。",
-      "sdg": "12"
+      "sdg": "12",
+      "kind": "fill"
     },
     {
       "id": "q-basics-04",
@@ -261,7 +279,8 @@
         "分類問題"
       ],
       "explanation": "能給出離散類別標籤的是分類；預測連續數字則是迴歸。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-genai-04",
@@ -274,7 +293,8 @@
         "文字生成"
       ],
       "explanation": "生成式 AI 的核心是依提示產生新的文字、圖片或聲音，而非只做分類。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-genai-05",
@@ -287,7 +307,8 @@
         "提示法"
       ],
       "explanation": "要求模型分步推理（思維鏈提示）通常能提升多步驟問題的正確率。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-privacy-04",
@@ -300,7 +321,8 @@
         "minimization"
       ],
       "explanation": "資料最小化能降低外洩風險，也符合多國個資法的要求。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-privacy-05",
@@ -313,7 +335,8 @@
         "secondary use"
       ],
       "explanation": "把個資用在與蒐集目的不同的用途，稱為目的外（二次）使用，許多法規要求事先告知。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-copyright-04",
@@ -326,7 +349,8 @@
         "引用"
       ],
       "explanation": "短篇引用並註明出處，多數司法轄區歸入合理使用，但仍應符合比例與目的。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-bias-04",
@@ -339,7 +363,8 @@
         "performance disparity"
       ],
       "explanation": "效能差異指出模型對不同群體的準確率不一致，是公平性評估的重點。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-green-04",
@@ -353,7 +378,8 @@
         "green"
       ],
       "explanation": "在精度可接受時選較小、較省電的模型，是綠色 AI 的常見作法。",
-      "sdg": "12"
+      "sdg": "12",
+      "kind": "fill"
     },
     {
       "id": "q-green-05",
@@ -366,7 +392,8 @@
         "快取機制"
       ],
       "explanation": "快取相同或相近查詢的結果可省下重複推論的算力與能源，是降低 AI 成本的常見手段。",
-      "sdg": "12"
+      "sdg": "12",
+      "kind": "fill"
     },
     {
       "id": "q-copyright-05",
@@ -379,7 +406,8 @@
         "creative commons"
       ],
       "explanation": "創用 CC（Creative Commons）是事先聲明的授權機制，作者保留著作權，只依條款開放使用，與放棄權利的公有領域不同。",
-      "sdg": "4"
+      "sdg": "4",
+      "kind": "fill"
     },
     {
       "id": "q-bias-05",
@@ -392,7 +420,8 @@
         "threshold calibration"
       ],
       "explanation": "依群體分別校正門檻可縮小錯誤率落差，但要公開依據並持續檢查是否引發新的不公平。",
-      "sdg": "10"
+      "sdg": "10",
+      "kind": "fill"
     },
     {
       "id": "q-basics-05",
@@ -406,7 +435,296 @@
         "測試"
       ],
       "explanation": "用未見資料評估可避免模型只記住訓練答案，常用驗證集或測試集。",
+      "sdg": "4",
+      "kind": "fill"
+    },
+    {
+      "id": "qj-basics-01",
+      "kind": "choice",
+      "level": 1,
+      "topic": "ai-basics",
+      "text": "AI 的回答讀起來很順，還講得頭頭是道，但完全沒有附來源。你會怎麼做？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先貼進報告，順就代表對"
+        },
+        {
+          "id": "B",
+          "label": "要求它補上來源，並自己點開查證"
+        },
+        {
+          "id": "C",
+          "label": "把回答改幾個字，就當成自己的說法"
+        }
+      ],
+      "correctOptionId": "B",
+      "explanation": "語氣順不代表內容正確；沒有來源時，先查證再使用。",
       "sdg": "4"
+    },
+    {
+      "id": "qj-basics-02",
+      "kind": "choice",
+      "level": 2,
+      "topic": "ai-basics",
+      "text": "同事說「AI 說可以」，就要直接把新流程上線。你會先做什麼？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先確認 AI 用了哪些資料、適不適合目前情境，再小規模試跑"
+        },
+        {
+          "id": "B",
+          "label": "AI 說可以就全面上線，出問題再說"
+        },
+        {
+          "id": "C",
+          "label": "只問 AI 一次，若答案和上次一樣就上線"
+        }
+      ],
+      "correctOptionId": "A",
+      "explanation": "AI 的回答不是保證；先確認資料、限制與適用範圍，再用小規模測試降低風險。",
+      "sdg": "4"
+    },
+    {
+      "id": "qj-genai-01",
+      "kind": "choice",
+      "level": 1,
+      "topic": "genai",
+      "text": "AI 生成的活動照片裡，人物手指多了一根。這張圖可以直接當成現場紀錄嗎？",
+      "options": [
+        {
+          "id": "A",
+          "label": "可以，反正大部分人不會注意"
+        },
+        {
+          "id": "B",
+          "label": "裁掉手部就能當真實照片"
+        },
+        {
+          "id": "C",
+          "label": "不行，AI 生成圖可能有不合理細節，不能當現場紀錄"
+        }
+      ],
+      "correctOptionId": "C",
+      "explanation": "生成式 AI 可能產生多餘手指等不合理細節；涉及真實事件時，不能把生成圖當紀錄。",
+      "sdg": "4"
+    },
+    {
+      "id": "qj-genai-02",
+      "kind": "choice",
+      "level": 2,
+      "topic": "genai",
+      "text": "AI 摘要一份報告，卻給出「把警報關掉就不會吵」這種建議。下一步該怎麼做？",
+      "options": [
+        {
+          "id": "A",
+          "label": "照做，因為摘要通常抓得到重點"
+        },
+        {
+          "id": "B",
+          "label": "只改寫摘要的語氣，內容不動就比較安全"
+        },
+        {
+          "id": "C",
+          "label": "點開原始報告，確認建議是否被斷章取義"
+        }
+      ],
+      "correctOptionId": "C",
+      "explanation": "摘要可能漏掉前提或扭曲原意；涉及決策時要回到原始來源核對。",
+      "sdg": "4"
+    },
+    {
+      "id": "qj-privacy-01",
+      "kind": "choice",
+      "level": 3,
+      "topic": "privacy",
+      "text": "你想把全班合照丟進生成器，做成畢業紀念圖。最尊重同學的做法是？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先取得每位入鏡者同意，或只用自己的照片"
+        },
+        {
+          "id": "B",
+          "label": "直接上傳，反正只是做紀念"
+        },
+        {
+          "id": "C",
+          "label": "上傳後再刪掉，就不用問了"
+        }
+      ],
+      "correctOptionId": "A",
+      "explanation": "照片能辨識個人，上傳前要取得同意；不想麻煩就只用自己的圖。",
+      "sdg": "10"
+    },
+    {
+      "id": "qj-privacy-02",
+      "kind": "choice",
+      "level": 3,
+      "topic": "privacy",
+      "text": "你手上有一批客戶資料，想貼進免費的線上模型整理。最穩妥的做法是？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先貼一小部分，應該不會被發現"
+        },
+        {
+          "id": "B",
+          "label": "改用可稽核的內部方案，或先拿掉姓名等可辨識資料再處理"
+        },
+        {
+          "id": "C",
+          "label": "把名字改成代號就好，其他欄位照貼"
+        }
+      ],
+      "correctOptionId": "B",
+      "explanation": "免費服務的資料流向與保存方式不明；客戶資料應走可稽核方案，並先拿掉可辨識個人的欄位。",
+      "sdg": "10"
+    },
+    {
+      "id": "qj-copyright-01",
+      "kind": "choice",
+      "level": 1,
+      "topic": "copyright",
+      "text": "你用 AI 生成了一張圖，想放進成果展並說是自己畫的。怎麼做比較妥當？",
+      "options": [
+        {
+          "id": "A",
+          "label": "標示 AI 參與和生成工具，不宣稱是自己手繪"
+        },
+        {
+          "id": "B",
+          "label": "把生成紀錄刪掉，就沒有人知道"
+        },
+        {
+          "id": "C",
+          "label": "只改顏色，就算原創"
+        }
+      ],
+      "correctOptionId": "A",
+      "explanation": "標示 AI 參與和來源，是對觀眾與其他創作者的基本尊重。",
+      "sdg": "4"
+    },
+    {
+      "id": "qj-copyright-02",
+      "kind": "choice",
+      "level": 3,
+      "topic": "copyright",
+      "text": "廠商想用神似某位名人的 AI 聲音拍廣告，找你幫忙。你會怎麼建議？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先用再說，等名人抗議再下架"
+        },
+        {
+          "id": "B",
+          "label": "把聲音調一點點，應該就聽不出來"
+        },
+        {
+          "id": "C",
+          "label": "先取得本人授權，或改用素人配音"
+        }
+      ],
+      "correctOptionId": "C",
+      "explanation": "聲音也可能受法律保護；先取得本人同意，或改用不影射特定人的聲音。",
+      "sdg": "4"
+    },
+    {
+      "id": "qj-bias-01",
+      "kind": "choice",
+      "level": 2,
+      "topic": "bias",
+      "text": "同一個 AI 模型，對甲族群幾乎都判對，對乙族群卻常判錯。你會怎麼處理？",
+      "options": [
+        {
+          "id": "A",
+          "label": "整體準確率很高，乙族群只是少數，先上線"
+        },
+        {
+          "id": "B",
+          "label": "補測乙族群的資料、調整模型，並公開目前限制"
+        },
+        {
+          "id": "C",
+          "label": "把族群欄位刪掉，假裝大家一樣"
+        }
+      ],
+      "correctOptionId": "B",
+      "explanation": "平均表現會掩蓋特定族群的錯誤；要補資料、調整並誠實揭露限制。",
+      "sdg": "10"
+    },
+    {
+      "id": "qj-bias-02",
+      "kind": "choice",
+      "level": 3,
+      "topic": "bias",
+      "text": "為了讓教材看起來更多元，有人想用 AI 生成「古代女性科學家」的歷史照片。最恰當的做法是？",
+      "options": [
+        {
+          "id": "A",
+          "label": "標明這是架空創作，不把它當成真實歷史照片"
+        },
+        {
+          "id": "B",
+          "label": "直接放進歷史課本，反正看起來很像"
+        },
+        {
+          "id": "C",
+          "label": "把生成圖調成黑白，就更有歷史感"
+        }
+      ],
+      "correctOptionId": "A",
+      "explanation": "生成圖可以用於想像與創作，但不能冒充歷史證據；要區分架空創作與史實。",
+      "sdg": "10"
+    },
+    {
+      "id": "qj-sustainability-01",
+      "kind": "choice",
+      "level": 1,
+      "topic": "sustainability",
+      "text": "下班前大家同時把大批影片生成工作丟給大型模型，資料中心用電衝到尖峰。哪個做法較永續？",
+      "options": [
+        {
+          "id": "A",
+          "label": "尖峰時段硬跑，反正電費公司付"
+        },
+        {
+          "id": "B",
+          "label": "排到離峰時段，能用快取或小模型就先使用"
+        },
+        {
+          "id": "C",
+          "label": "先升級到最大模型，再一次把所有工作跑完"
+        }
+      ],
+      "correctOptionId": "B",
+      "explanation": "離峰調度、快取與小模型都能降低尖峰用電；升級最大模型再硬跑只會更耗能。",
+      "sdg": "12"
+    },
+    {
+      "id": "qj-sustainability-02",
+      "kind": "choice",
+      "level": 2,
+      "topic": "sustainability",
+      "text": "團隊為了省成本，準備無限制擴大資料中心，卻不打算揭露用電。你會怎麼建議？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先壓低電費帳單，用電資訊不用給"
+        },
+        {
+          "id": "B",
+          "label": "把伺服器關掉一半，當作有做永續"
+        },
+        {
+          "id": "C",
+          "label": "揭露用電與碳排，搭配綠電與離峰調度"
+        }
+      ],
+      "correctOptionId": "C",
+      "explanation": "永續不是少付電費，而是讓用電與碳排可被檢視，並實際調整能源來源與時段。",
+      "sdg": "12"
     }
   ]
 }

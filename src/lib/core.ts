@@ -4,6 +4,9 @@
 // 流程：WAIT_ROLL → MOVING → TRIGGER_TILE →（QUIZ／CARD 為其子狀態）
 // → settle() 完成 SETTLE 並換手 → WAIT_ROLL；破產 → GAME_OVER。
 // QUIZ/CARD 是 TRIGGER_TILE 等待玩家輸入的細分，不是獨立的合法轉移起點。
+import { correctAnswerText, isCorrectAnswer } from "./ui";
+import type { QuizAttempt } from "./types";
+
 export const PHASE = {
   WAIT_ROLL: "WAIT_ROLL",
   MOVING: "MOVING",
@@ -266,21 +269,25 @@ export function quizReward(question: any, config: any) {
   return reward;
 }
 
-export function resolveQuiz(state: any, { correct, given, config, revealed }: any) {
+export function resolveQuiz(state: any, { given, config, revealed }: any) {
   if (state.phase !== PHASE.QUIZ) throw new Error(`illegal transition: cannot resolve quiz in ${state.phase}`);
+  // 答案一律由核心以共用判定函式重算；呼叫端不得只傳 correct 繞過判定。
+  if (typeof given !== "string") throw new Error("quiz answer must be provided as a string");
   const next = clone(state);
   const p = current(next);
   const q = next.pending.question;
 
   // 共同判定：直接看答案只公布正解與解析，不給分、不扣分、也不記為答錯。
   if (revealed) {
-    p.stats.attempts.push({ questionId: q.id, given: given ?? "", correct: false, revealed: true });
-    next.banner = `📖 ${p.name} 直接看答案（不計分）：${q.answers.join("、")}。${q.explanation}`;
+    p.stats.attempts.push({ questionId: q.id, given, correct: false, revealed: true });
+    next.banner = `📖 ${p.name} 直接看答案（不計分）：${correctAnswerText(q)}。${q.explanation}`;
     next.log.push(`${p.name} 直接看答案「${q.text.slice(0, 16)}…」不計分`);
     return settle(next, config);
   }
 
-  if (correct) {
+  const judged = isCorrectAnswer(q, given);
+
+  if (judged) {
     const reward = quizReward(q, config);
     const payout = applyGpuDelta(next, p, reward);
     p.stats.correct += 1;
@@ -296,7 +303,12 @@ export function resolveQuiz(state: any, { correct, given, config, revealed }: an
     next.banner = `❌ ${p.name} 答錯 −${paid.actual} GPU：${q.explanation}`;
     next.log.push(`${p.name} 答錯「${q.text.slice(0, 16)}…」−${paid.actual} GPU`);
   }
-  p.stats.attempts.push({ questionId: q.id, given: given ?? "", correct: !!correct });
+  const attempt: QuizAttempt = { questionId: q.id, given, correct: judged };
+  // 選擇題另記玩家選的 option id（統一轉大寫，與判定一致）；錯題回顧才能顯示「你選了什麼」。
+  if (q.kind === "choice" && given.length > 0) {
+    attempt.optionId = given.trim().toUpperCase();
+  }
+  p.stats.attempts.push(attempt);
   return settle(next, config);
 }
 

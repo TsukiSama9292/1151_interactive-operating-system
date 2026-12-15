@@ -886,7 +886,9 @@ a.btn {
 .crisis-art img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-md); }
 .crisis-scenario { line-height: 1.7; }
 .crisis-options { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
-.crisis-options .card-option.selected { border-color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.crisis-options .card-option.selected,
+.quiz-options .card-option.selected { border-color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.quiz-options .card-option.selected .card-option-label::after { content: " ✓"; color: var(--c-accent-strong); }
 .crisis-reveal { margin-top: var(--sp-2); }
 .crisis-summary { margin: var(--sp-2) 0; font-weight: 700; }
 

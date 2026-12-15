@@ -7,9 +7,10 @@ import CardPanel from "../components/CardPanel";
 import { cardArt } from "../lib/card-assets";
 import { board, cards, config, crises, questions } from "../lib/data";
 import { PHASE, attachBoard, createGame } from "../lib/core";
+import { correctAnswerText } from "../lib/ui";
 import * as storage from "../lib/storage";
 import { snapshotOf } from "../lib/undo";
-import type { Card, Crisis, GameState, Player } from "../lib/types";
+import type { Card, Crisis, GameState, Player, Question } from "../lib/types";
 
 beforeEach(() => {
   localStorage.clear();
@@ -21,14 +22,36 @@ function currentPlayerName(): string {
   return document.querySelector(".player[aria-current='true'] .pname")?.firstChild?.textContent ?? "";
 }
 
+// 填空題輸入答案；選擇題按選項。value 可指定刻意答錯的內容。
+function submitQuiz(dialog: HTMLElement, question: Question | undefined, value?: string) {
+  const input = within(dialog).queryByLabelText("你的答案");
+  if (input) {
+    fireEvent.change(input, { target: { value: value ?? question?.answers?.[0] ?? "" } });
+  } else {
+    const optionId = value ?? question?.correctOptionId;
+    expect(optionId, "選擇題應有正解選項").toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${optionId}．`) }));
+  }
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+}
+
+function submitWrongQuiz(dialog: HTMLElement, question: Question | undefined) {
+  const input = within(dialog).queryByLabelText("你的答案");
+  if (input) {
+    fireEvent.change(input, { target: { value: "一定不對的答案" } });
+  } else {
+    const wrong = question?.options?.find((option) => option.id !== question.correctOptionId);
+    expect(wrong, "選擇題應有非正解選項").toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${wrong!.id}．`) }));
+  }
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+}
+
 async function answerCurrentQuiz(value?: string) {
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
   const question = questions.questions.find((q) => q.text === text);
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), {
-    target: { value: value ?? question?.answers[0] ?? "" },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  submitQuiz(dialog, question, value);
   // 兩段式回饋：先看結果與解析，再按「繼續」結算。
   const dialogNow = screen.queryByRole("dialog");
   if (dialogNow && within(dialogNow).queryByRole("button", { name: "繼續" })) {
@@ -50,10 +73,7 @@ test("擲骰 → 手動選格 → 答對 → 換手且 GPU 增加", async () => 
   const question = questions.questions.find((q) => q.text === text);
   expect(question, `找不到題目：${text}`).toBeTruthy();
 
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), {
-    target: { value: question!.answers[0] },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  submitQuiz(dialog, question);
   expect(within(dialog).getByText(/答對了/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
 
@@ -70,8 +90,7 @@ test("答錯先顯示圖示＋文字與解析，繼續後才扣分（不只靠�
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
   const question = questions.questions.find((q) => q.text === text)!;
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "一定不對的答案" } });
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  submitWrongQuiz(dialog, question);
 
   expect(within(dialog).getByText(/答錯了/)).toBeTruthy();
   expect(within(dialog).getByText(/正解：/)).toBeTruthy();
@@ -95,7 +114,7 @@ test("答案欄空白按直接看答案：顯示正解與解析、不計分並�
   fireEvent.click(within(dialog).getByRole("button", { name: "直接看答案" }));
 
   expect(within(dialog).getByText(/一起看答案（不計分）/)).toBeTruthy();
-  expect(within(dialog).getByText(new RegExp(`正解：${question.answers[0]}`))).toBeTruthy();
+  expect(within(dialog).getByText(new RegExp(`正解：${correctAnswerText(question)}`))).toBeTruthy();
   expect(within(dialog).getByText(new RegExp(question.explanation.slice(0, 8)))).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
 
@@ -236,8 +255,7 @@ test("重新掛載後從 localStorage 續玩", async () => {
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
   const question = questions.questions.find((q) => q.text === text)!;
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: question.answers[0] } });
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  submitQuiz(dialog, question);
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
   first.unmount();
 
@@ -385,8 +403,7 @@ test("特效有圖示＋文字且可跳過，不阻塞結算", async () => {
   const dialog = await screen.findByRole("dialog");
   const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
   const question = questions.questions.find((q) => q.text === text)!;
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: question.answers[0] } });
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
+  submitQuiz(dialog, question);
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
 
   const skip = await screen.findByRole("button", { name: "跳過特效" });
