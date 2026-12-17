@@ -1,8 +1,8 @@
 // Vitest：AR 簡化疊合規格（工單 05）：光環 + GPU 牌 + 當前玩家提示，無算力站模型
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { createProjector } from "../lib/ar-render";
-import { simplifiedOverlaySpecs, tileIndicatorSpecs, effectSpec } from "../lib/ar-content";
+import { createProjector, mapImageToDisplay } from "../lib/ar-render";
+import { simplifiedOverlaySpecs, tileFrameSpecs, tileIndicatorSpecs, effectSpec } from "../lib/ar-content";
 import { board, fixture, vision as refs } from "../lib/data";
 const project = createProjector(fixture.boardCorners, refs);
 
@@ -55,6 +55,35 @@ test("格位型別指示：20 格各有可辨識型別（同時有圖示與文�
     assert.ok(spec.label, `格位 ${spec.tile} 缺文字標籤`);
     assert.equal(spec.kind, board.tiles[spec.tile].type);
   }
+});
+
+test("透視格框：20 格各有四角、型別正確，contain 視窗下角點落在顯示盒內", () => {
+  const frames = tileFrameSpecs(board, project, refs);
+  assert.equal(frames.length, 20);
+  for (const frame of frames) {
+    assert.equal(frame.kind, board.tiles[frame.tile].type);
+    assert.equal(frame.corners.length, 4);
+    for (const corner of frame.corners) {
+      assert.ok(corner && corner.every(Number.isFinite), `格 ${frame.tile} 角點有限`);
+    }
+  }
+  const viewport = { srcWidth: 1280, srcHeight: 1040, width: 1600, height: 1000 };
+  const contained = tileFrameSpecs(board, project, refs, viewport);
+  for (const frame of contained) {
+    for (const [x, y] of frame.corners) {
+      assert.ok(x >= -1 && x <= viewport.width + 1 && y >= -1 && y <= viewport.height + 1, `格 ${frame.tile} 角點在顯示盒內`);
+    }
+  }
+  // 1024×768 顯示盒＋16:9 相機：contain 後四角 ArUco 中心仍在畫面內不被裁。
+  const small = { srcWidth: 1920, srcHeight: 1080, width: 1024, height: 768 };
+  assert.ok(project, "投影器必須成功建立");
+  for (const [bx, by] of refs.cornerReference as number[][]) {
+    const projected = project!(bx, by);
+    assert.ok(projected, "角標投影成功");
+    const [x, y] = mapImageToDisplay(projected, small);
+    assert.ok(x >= 0 && x <= small.width && y >= 0 && y <= small.height, "角標在顯示盒內");
+  }
+  assert.deepEqual(tileFrameSpecs(board, null, refs), [], "無投影回空陣列不拋例外");
 });
 
 test("答題／抽卡特效：動畫可跳過，減少動態效果時直接切換狀態", () => {

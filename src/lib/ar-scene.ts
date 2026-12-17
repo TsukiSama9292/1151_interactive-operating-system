@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { createProjector, createMarkerSpecs } from "./ar-render";
-import { simplifiedOverlaySpecs, tileIndicatorSpecs } from "./ar-content";
+import { simplifiedOverlaySpecs, tileFrameSpecs, tileIndicatorSpecs } from "./ar-content";
 import { tileColorToken } from "./board-space";
 import { readCssColor as cssColor } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
@@ -155,6 +155,16 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
       const radius = Math.max(8, (refs.cell ?? 130) * 0.42 * (viewport ? Math.min(viewport.width / (viewport.srcWidth || 1280), viewport.height / (viewport.srcHeight || 1040)) : 1));
       const ring = addMesh(contentMeshes, new THREE.TorusGeometry(radius, Math.max(2, radius * 0.12), 8, 32), color, overlay.halo.position, { emissive: color });
       ring.userData.animated = !reduced;
+    }
+    // 透視格框（工單 13）：玻璃白線＋型別色微光，貼合實體格位；角點不全的格子跳過。
+    for (const frame of tileFrameSpecs(content.board, project, refs, viewport)) {
+      if (frame.corners.some((c: any) => !c)) continue;
+      const points = (frame.corners as number[][]).map((c) => new THREE.Vector3(c[0], c[1], 0));
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const typeColor = new THREE.Color(cssColor(tileColorToken(frame.kind))).lerp(new THREE.Color(cssColor("--c-surface")), 0.35);
+      const line = new THREE.LineLoop(geometry, new THREE.LineBasicMaterial({ color: typeColor, transparent: true, opacity: 0.85 }));
+      group.add(line);
+      contentMeshes.push(line as unknown as THREE.Mesh);
     }
     for (const card of overlay.gpuCards) {
       if (!card.position) continue;

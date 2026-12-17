@@ -3,6 +3,7 @@
 // 只做當前格光環、GPU 數值牌、當前玩家提示三種，不做整張 3D 棋盤或 20 格 3D 模型。
 
 import { tileScreenCenter, mapImageToDisplay } from "./ar-render";
+import { ringCell } from "./ui";
 
 const ICONS = { start: "▶", quiz: "?", event: "⚡", chance: "✦", fate: "☁", jail: "⛓" };
 const LABELS: Record<string, string> = {
@@ -33,6 +34,30 @@ export function tileIndicatorSpecs(board: any, project: any, refs: any, viewport
     label: t.name ?? (LABELS as any)[t.type] ?? t.type,
     position: positionOf(t.index, project, refs, viewport),
   }));
+}
+
+/**
+ * 透視格框（工單 13）：每格四角在棋盤座標 → 投影 → contain 顯示盒映射。
+ * 角點順序固定為左上、右上、右下、左下（棋盤座標系）；投影失敗的角點為 null，渲染層跳過整格。
+ */
+export function tileFrameSpecs(board: any, project: any, refs: any, viewport: any = null) {
+  if (!project || !Array.isArray(board?.tiles)) return [];
+  const size: number = refs?.size ?? 6;
+  const origin: number[] = refs?.boardOrigin ?? [0, 0];
+  const cell: number = refs?.cell ?? 130;
+  return board.tiles.map((t: any) => {
+    const { row, col } = ringCell(t.index, size);
+    const corners = [
+      [origin[0] + col * cell, origin[1] + row * cell],
+      [origin[0] + (col + 1) * cell, origin[1] + row * cell],
+      [origin[0] + (col + 1) * cell, origin[1] + (row + 1) * cell],
+      [origin[0] + col * cell, origin[1] + (row + 1) * cell],
+    ].map((point) => {
+      const projected = project(point[0], point[1]);
+      return projected ? mapImageToDisplay(projected, viewport) : null;
+    });
+    return { tile: t.index, kind: t.type, corners };
+  });
 }
 
 // 簡化疊合規格：當前格光環 + GPU 數值牌 + 當前玩家提示（皆為資料，不含模型載入）。

@@ -53,6 +53,10 @@ export default function Game() {
   const [overOpen, setOverOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cvSummary, setCvSummary] = useState("");
+  // 四角定位進度（工單 13）：驅動取景引導；開相機歸零，偵測迴圈更新。
+  const [cornerCount, setCornerCount] = useState(0);
+  const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
+  const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
   const [arWaiting, setArWaiting] = useState(false);
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
@@ -105,6 +109,7 @@ export default function Game() {
     camera.releaseDetection();
     cornersRef.current = [];
     setCvSummary("");
+    setCornerCount(0);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
     arSceneRef.current?.dispose();
@@ -284,6 +289,7 @@ export default function Game() {
       const box = canvas?.getBoundingClientRect();
       if (!box || box.width <= 0 || box.height <= 0) return;
       arSceneRef.current?.resize(box.width, box.height);
+      setFrameSize({ width: box.width, height: box.height });
     };
     const observer = typeof ResizeObserver === "function" && canvas ? new ResizeObserver(resize) : null;
     if (canvas) observer?.observe(canvas);
@@ -402,6 +408,10 @@ export default function Game() {
             break;
           }
           const result = camera.detectBoard(videoRef.current, cv, vision);
+          if (videoRef.current?.videoWidth) {
+            setVideoSize({ width: videoRef.current.videoWidth, height: videoRef.current.videoHeight });
+          }
+          setCornerCount(result?.corners.length ?? 0);
           setCvSummary(
             formatDetectionSummary(
               result
@@ -579,6 +589,21 @@ export default function Game() {
         ? "等待棋子定位…"
         : "把整個棋盤與四個角落拍進畫面。";
   const cameraSummary = arWaiting ? "" : cvSummary;
+  // 取景引導矩形：contain 後影像在畫面中的實際位置（與 ar-render 的 letterbox 公式一致）。
+  const guideRect = (() => {
+    const vw = videoSize?.width || 1280;
+    const vh = videoSize?.height || 1040;
+    const fw = frameSize?.width ?? vw;
+    const fh = frameSize?.height ?? vh;
+    const scale = Math.min(fw / vw, fh / vh);
+    const dw = vw * scale;
+    const dh = vh * scale;
+    return {
+      left: `${(fw - dw) / 2}px`, top: `${(fh - dh) / 2}px`,
+      right: "auto", bottom: "auto", width: `${dw}px`, height: `${dh}px`,
+    };
+  })();
+  const cornerTotal = vision.cornerIds.length;
   const canConfirmMove = state?.phase === PHASE.MOVING && lastDetection.length > 0 && animation === null;
   const rollReason = !state ? "" :
     animation !== null ? "動畫播放中，請先跳過動畫或等代表物停下。" :
@@ -675,6 +700,13 @@ export default function Game() {
             message={cameraMessage}
             summary={cameraSummary}
             lost={arWaiting}
+            guide={cameraOn ? {
+              text: cornerCount < cornerTotal
+                ? `請把棋盤四角對準取景框（${cornerCount}/${cornerTotal}）`
+                : "定位完成",
+              done: cornerCount >= cornerTotal,
+              style: guideRect,
+            } : undefined}
           />
           {!cameraOn && webgl === null && (
             <div className="board-loading-panel" role="status">載入棋盤中…</div>
