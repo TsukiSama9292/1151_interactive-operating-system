@@ -95,6 +95,7 @@ test("答錯先顯示圖示＋文字與解析，繼續後才扣分（不只靠�
   expect(within(dialog).getByText(/答錯了/)).toBeTruthy();
   expect(within(dialog).getByText(/正解：/)).toBeTruthy();
   expect(within(dialog).getByText(new RegExp(question.explanation.slice(0, 8)))).toBeTruthy();
+  expect(within(dialog).getByText(/資料來源：/)).toBeTruthy();
   // 尚未按繼續：統計還沒變動。
   expect(screen.getAllByText(/答對 0・答錯 0/).length).toBeGreaterThan(0);
 

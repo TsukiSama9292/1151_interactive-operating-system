@@ -308,6 +308,8 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 
 ### 5. 題目資料契約
 
+> 2026-12-17 更新：題庫已替換為使用者提供的 100 題（50 fill＋50 choice，四選一），每題附 `source`；以下 42 題（30 fill＋12 choice）的規劃文字保留為工單 05 的歷史設計，現行資料契約以 `src/data/questions.json` 與 `data-contract.test.ts` 為準。
+
 - 既有 30 題填空題加 `kind: "fill"`，欄位不變。
 - 新增 12 題 `kind: "choice"`：
   - `options: { id, label }[]`（2–3 個）
@@ -317,7 +319,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 - 填空／選擇的答案判定集中在純函式，`core` 與 UI 共用，避免 UI 自己算一套。
 - 抽題仍依 level 從未用過的題庫抽；同局同題不重複，該 level 用盡才重置。
 - 選擇題的 `given` 存 option id；錯題回顧顯示「你選了什麼／正解／為什麼」。
-- 資料契約：42 題（30 fill＋12 choice）、14 題／level、六大主題各 2 題 choice。
+- 資料契約：100 題（50 fill＋50 choice）、基礎 37／進階 43／挑戰 20 題、選擇題四選一且每題附 `source`。
 
 ### 6. 共享風險與合作危機
 
@@ -466,7 +468,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
   - `crisisFailureRisk: 3`
   - `cardRiskMax: 2`
 - `cards.json` 改為 44 筆（40 active＋4 reserve）；舊 16 張自動效果卡退場。
-- `questions.json` 改為 42 題（30 fill＋12 choice）。
+- `questions.json` 改為 100 題（50 fill＋50 choice）。
 - 新增 `crises.json`：6 個危機情境，每個 3 選項、1 正確。
 - 新增 `card-assets.json`：卡牌圖片清單（見第 12 節）。
 - `assets.json` 維持 3D 素材 manifest，只收 CC0；預算調整為首屏 ≤8MB、3D 總量 ≤60MB。
@@ -475,7 +477,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 - 資料契約測試檢查：
   - 20 chance active＋20 fate active＋4 reserve。
   - 每張卡恰好 2 選項、effect 值域、risk 值域、來源 URL、事實層級。
-  - 42 題、14 題／level、每主題 2 題 choice。
+  - 100 題、50 fill＋50 choice、基礎 37／進階 43／挑戰 20 題。
   - 6 危機、每題 3 選項、1 正確。
   - 卡牌圖片引用存在、授權欄位完整。
   - 3D 素材 CC0、檔案存在、預算。
@@ -509,7 +511,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 ### 14. 測試 seam
 
 1. **核心狀態 seam**：`core`／`flow` — 卡片二選一、風險累積與 clamp、危機觸發、危機成功／失敗、銀行不變式、加碼倍率與截斷、破產、撤回快照、v3 schema。
-2. **資料契約 seam**：`data-contract` — 44 卡、42 題、6 危機、效果值域、來源與事實層級、卡牌圖片引用。
+2. **資料契約 seam**：`data-contract` — 44 卡、100 題、6 危機、效果值域、來源與事實層級、卡牌圖片引用。
 3. **素材契約 seam**：`assets-contract`＋`card-assets-contract` — 3D CC0、卡牌圖片出處、檔案存在、預算。
 4. **版位 seam**：`board-space` — 新格磚配置不遮擋、AR contain 投影、全息錨點、品質級 LOD。
 5. **UI 整合 seam**：Testing Library — 卡片選項、揭示、風險計量、加碼、危機、AR 精簡 HUD、相機診斷、鍵盤操作。
@@ -522,7 +524,7 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 **好的測試**：只斷言玩家可觀察的行為與資料契約（GPU、風險值、phase、可見文字、可按的按鈕、卡片選項結果），不測內部函式名稱、不測 Three.js 物件結構、不以截圖做單元測試。動畫以「跳過後狀態」與「減少動態下狀態」驗證，時間相關行為避免真實等待。
 
 - **核心**：卡片選項 A/B 的 GPU 與風險、風險 0–6 clamp、風險 6 觸發 CRISIS、危機成功／失敗、破產優先、加碼 ×2 與銀行截斷、v3 存檔／撤回、同局卡片與題目不重複。
-- **資料**：44 卡（40 active＋4 reserve）、每卡 2 選項、效果值域、事實層級、來源 URL、42 題（30 fill＋12 choice）、14 題／level、6 危機。
+- **資料**：44 卡（40 active＋4 reserve）、每卡 2 選項、效果值域、事實層級、來源 URL、100 題（50 fill＋50 choice）、基礎 37／進階 43／挑戰 20 題、6 危機。
 - **素材**：3D manifest CC0 與 60MB 預算；卡牌圖片清單檔案存在、credit／source／rights 完整、12MB 預算；缺圖 fallback。
 - **UI**：CardPanel 二選一與揭示、CrisisPanel 三選一、QuizPanel 加碼與選擇題、RiskMeter 0–6、AR HUD 收合、相機裝置選單與黑畫面診斷、鍵盤焦点。
 - **E2E**：完整一局（含至少一次卡片抉擇、一次加碼、一次危機）、AR 模擬（`origin.y4m`）、2D 降級、列印頁。

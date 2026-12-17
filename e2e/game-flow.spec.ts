@@ -139,10 +139,10 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
     const base: Record<string, unknown> = {
       phase: "WAIT_ROLL",
       players: [
-        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
+        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-fill-01", given: "分類", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
         { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
       ],
-      turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-basics-01"],
+      turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-fill-01"],
       deckState: { chance: [], fate: [], crisis: [] }, pending: null, banner: null, log: [],
       winnerIds: [], sharedRisk: 0, boardSize: 20, savedAt: Date.now(),
     };
@@ -205,8 +205,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
       // 其餘玩家同分並列用：答對 1、答錯 1，以驗證 rankPlayers 並列合併與第一列顯示全部姓名；
       // 2 人局時玩家 2 即唯一勝者，不受並列斷言影響。
       stats: i === 0
-        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } }
-        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-genai-01"], attempts: [{ questionId: "q-basics-01", given: "訓練", correct: true }, { questionId: "q-genai-01", given: "不知道", correct: false }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
+        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-fill-01", given: "分類", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } }
+        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-fill-02"], attempts: [{ questionId: "q-fill-01", given: "分類", correct: true }, { questionId: "q-fill-02", given: "不知道", correct: false }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
     }));
     state.turnIndex = 0;
   });

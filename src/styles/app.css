@@ -769,6 +769,8 @@ a.btn {
 .quiz-answer { margin: 0; font-weight: 600; }
 .quiz-explanation { margin: var(--sp-1) 0 0; line-height: 1.55; }
 .quiz-note { margin: var(--sp-2) 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.quiz-source { overflow-wrap: anywhere; }
+.quiz-source a { color: inherit; }
 
 /* 抽卡面板：卡面、效果、知識補充三段，顏色只用在卡種與效果。 */
 .card-face {

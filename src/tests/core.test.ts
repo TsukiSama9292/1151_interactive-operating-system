@@ -118,7 +118,10 @@ test("直接看答案：顯示正解與解析、不給分不扣分、不記答�
   assert.equal(revealed.players[0].stats.wrongIds.length, 0);
   assert.equal(revealed.players[0].stats.attempts.length, 1);
   assert.equal(revealed.players[0].stats.attempts[0].revealed, true);
-  assert.match(revealed.banner, new RegExp(q.answers[0]));
+  const answerText = q.kind === "choice"
+    ? `${q.correctOptionId}．${q.options.find((o: any) => o.id === q.correctOptionId).label}`
+    : q.answers[0];
+  assert.ok(revealed.banner.includes(answerText));
   assert.match(revealed.banner, /不計分/);
   assert.match(revealed.banner, new RegExp(q.explanation.slice(0, 6)));
   assert.match(revealed.log.at(-2) ?? revealed.log.at(-1), /直接看答案/);

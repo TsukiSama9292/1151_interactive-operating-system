@@ -28,6 +28,7 @@ export interface Question {
   topic: string;
   explanation: string;
   sdg?: string;
+  source?: { name: string; url: string };
 }
 
 export interface CardEffect {
