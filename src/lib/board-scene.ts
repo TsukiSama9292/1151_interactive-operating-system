@@ -1832,12 +1832,32 @@ export function createBoardScene(
     diamond: track(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 4)),
   };
 
-  // 代表物：圓角方塊＋釉面 clearcoat＋頂面編號 decal；底座下方再加徑向接觸陰影。
-  const pieceGeometry = track(new RoundedBoxGeometry(0.42, 0.42, 0.42, 3, 0.06));
+  // 代表物：迷你探險員（見下方建構）；底座下方再加徑向接觸陰影。
   const decalGeometry = track(new THREE.PlaneGeometry(0.28, 0.28));
   const shadowTexture = contactShadowTexture();
   if (shadowTexture) track(shadowTexture);
   const shadowGeometry = track(new THREE.PlaneGeometry(0.64, 0.64));
+
+  // 探險員共用幾何與中性材質（四位同形狀，僅玩家色與頭飾不同）。
+  const explorerTorsoGeometry = track(new RoundedBoxGeometry(0.34, 0.3, 0.26, 3, 0.06));
+  const explorerArmGeometry = track(new THREE.CylinderGeometry(0.045, 0.05, 0.24, 10));
+  const explorerHeadGeometry = track(new THREE.SphereGeometry(0.16, 20, 16));
+  const explorerVisorGeometry = track(new THREE.BoxGeometry(0.2, 0.07, 0.05));
+  const explorerAntennaGeometry = track(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 8));
+  const explorerAntennaBallGeometry = track(new THREE.SphereGeometry(0.045, 12, 10));
+  const explorerDomeGeometry = track(new THREE.SphereGeometry(0.17, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2));
+  const explorerHatGeometry = track(new THREE.ConeGeometry(0.18, 0.24, 16));
+  const explorerGemGeometry = track(new THREE.OctahedronGeometry(0.09));
+  const explorerHeadMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-paper", 0xf7f2e7), roughness: 0.35, metalness: 0.05,
+  }));
+  const explorerVisorMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-accent-strong", 0x1f3a5f), roughness: 0.15, metalness: 0.3,
+  }));
+  const explorerGoldMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 0.9, roughness: 0.3,
+  }));
+  const pieceNumberDecals: THREE.Mesh[] = [];
 
   for (const spec of PIECE_SPECS) {
     const group = new THREE.Group();
@@ -1858,17 +1878,72 @@ export function createBoardScene(
       group.add(shadow);
     }
 
-    const cube = new THREE.Mesh(pieceGeometry, track(new THREE.MeshPhysicalMaterial({
+    // 迷你 AI 探險員（工單 10）：軀幹（玩家色釉面）＋頭＋面罩＋依號碼分頭飾；
+    // 底座保留玩家色與大號碼；AR 標記仍走 ar-scene，不在此渲染機器人。
+    // 共用幾何與中性材質在迴圈外建立（explorerShared*），玩家迴圈只建玩家色材質。
+    const suitMaterial = track(new THREE.MeshPhysicalMaterial({
       color,
       roughness: 0.22,
       metalness: 0.04,
       clearcoat: 1,
       clearcoatRoughness: 0.16,
-    })));
-    cube.material.envMapIntensity = envIntensity;
-    cube.position.y = 0.23;
-    cube.castShadow = true;
-    group.add(cube);
+    }));
+    suitMaterial.envMapIntensity = envIntensity;
+    const torso = new THREE.Mesh(explorerTorsoGeometry, suitMaterial);
+    torso.position.y = 0.19;
+    torso.castShadow = true;
+    group.add(torso);
+    for (const side of [-1, 1] as const) {
+      const arm = new THREE.Mesh(explorerArmGeometry, suitMaterial);
+      arm.position.set(side * 0.21, 0.2, 0);
+      arm.rotation.z = side * -0.35;
+      arm.castShadow = true;
+      group.add(arm);
+    }
+    const head = new THREE.Mesh(explorerHeadGeometry, explorerHeadMaterial);
+    head.position.y = 0.48;
+    head.castShadow = true;
+    group.add(head);
+    const visor = new THREE.Mesh(explorerVisorGeometry, explorerVisorMaterial);
+    visor.position.set(0, 0.49, 0.13);
+    visor.castShadow = true;
+    group.add(visor);
+    switch (spec.headgear) {
+      case "antenna": {
+        const rod = new THREE.Mesh(explorerAntennaGeometry, explorerHeadMaterial);
+        rod.position.y = 0.68;
+        rod.castShadow = true;
+        group.add(rod);
+        const ball = new THREE.Mesh(explorerAntennaBallGeometry, explorerGoldMaterial);
+        ball.position.y = 0.78;
+        ball.castShadow = true;
+        group.add(ball);
+        break;
+      }
+      case "dome": {
+        const dome = new THREE.Mesh(explorerDomeGeometry, suitMaterial);
+        dome.position.y = 0.52;
+        dome.castShadow = true;
+        group.add(dome);
+        break;
+      }
+      case "cone-hat": {
+        const hat = new THREE.Mesh(explorerHatGeometry, suitMaterial);
+        hat.position.y = 0.68;
+        hat.castShadow = true;
+        group.add(hat);
+        break;
+      }
+      case "crystal": {
+        const gem = new THREE.Mesh(explorerGemGeometry,
+          track(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.5, roughness: 0.2 })));
+        gem.position.y = 0.68;
+        gem.scale.y = 1.5;
+        gem.castShadow = true;
+        group.add(gem);
+        break;
+      }
+    }
 
     const texture = numberTexture(String(spec.number), readCssColorString(spec.inkToken));
     if (texture) {
@@ -1876,9 +1951,11 @@ export function createBoardScene(
       const decal = new THREE.Mesh(decalGeometry, track(new THREE.MeshBasicMaterial({
         map: texture, transparent: true, depthWrite: false, toneMapped: false,
       })));
-      decal.rotation.x = -Math.PI / 2;
-      decal.position.y = 0.4405;
+      // 大號碼牌：render 時複製鏡頭朝向（billboard），轉到背面也讀得到，與實體方塊頂面號碼對應。
+      decal.scale.setScalar(1.1);
+      decal.position.set(0, 0.19, 0.132);
       group.add(decal);
+      pieceNumberDecals.push(decal);
     }
 
     group.visible = false;
@@ -2288,6 +2365,7 @@ export function createBoardScene(
     }
     lastFrameNow = now;
     for (const label of landmarkLabels) label.quaternion.copy(camera.quaternion);
+    for (const decal of pieceNumberDecals) decal.quaternion.copy(camera.quaternion);
     applyEnvironmentMotion(now);
     if (diceAnim) {
       const elapsed = now - diceAnim.started;

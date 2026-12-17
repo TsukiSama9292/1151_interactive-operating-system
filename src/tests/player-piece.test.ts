@@ -25,6 +25,11 @@ test("模組內不寫死色值：所有顏色以設計 token 名稱表示", () =
   assert.doesNotMatch(serialized, /hsla?\(/i);
 });
 
+test("迷你探險員造型：四位頭飾互異（天線／圓頂／尖帽／水晶），底座形狀不變", () => {
+  assert.deepEqual(PIECE_SPECS.map((piece) => piece.headgear), ["antenna", "dome", "cone-hat", "crystal"]);
+  assert.deepEqual(PIECE_SPECS.map((piece) => piece.baseShape), ["square", "circle", "hex", "diamond"]);
+});
+
 test("pieceSpecFor 依玩家索引回傳規格，超出範圍明確報錯", () => {
   assert.equal(pieceSpecFor(0).number, 1);
   assert.equal(pieceSpecFor(3).colorToken, "--piece-4");
