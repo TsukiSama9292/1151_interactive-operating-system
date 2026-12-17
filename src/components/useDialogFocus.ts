@@ -13,7 +13,7 @@ export function useDialogFocus(focusFirst = true) {
     const focusables = () =>
       Array.from(
         root.querySelectorAll<HTMLElement>(
-          "button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])"
+          "button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"
         )
       );
 

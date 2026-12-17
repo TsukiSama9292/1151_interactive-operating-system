@@ -56,7 +56,9 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
         ref={dialog}
       >
         <p className="sr-only" role="status" aria-live="polite">
-          {selected ? `你選了 ${selected.id}．${selected.label}：${selected.outcome}` : ""}
+          {selected
+            ? `你選了 ${selected.id}．${selected.label}：${selected.outcome}。重點：${card.reveal.lesson}`
+            : ""}
         </p>
 
         <p className="card-deck">{deck === "chance" ? "機會卡" : "命運卡"}</p>

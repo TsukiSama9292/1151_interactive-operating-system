@@ -3,6 +3,8 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
+import CameraStage from "../components/CameraStage";
+import { createRef } from "react";
 import CardPanel from "../components/CardPanel";
 import { cardArt } from "../lib/card-assets";
 import { board, cards, config, crises, questions } from "../lib/data";
@@ -238,6 +240,63 @@ test("AR 精簡 HUD：根節點 ar-mode、更多設定抽屜可展開、事件�
     expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "展開事件紀錄" }));
     expect(screen.getByRole("region", { name: "棋盤小地圖" })).toBeTruthy();
+  } finally {
+    window.history.replaceState({}, "", "/");
+  }
+});
+
+test("相機裝置選擇：有裝置時顯示相機選單並回呼，無裝置不顯示（工單 16/18）", () => {
+  const onDeviceChange = vi.fn();
+  const { rerender } = render(
+    <CameraStage
+      active
+      videoRef={createRef<HTMLVideoElement>()}
+      canvasRef={createRef<HTMLCanvasElement>()}
+      message="把整個棋盤拍進畫面"
+      summary="棋盤四角 4/4"
+      lost={false}
+      devices={[
+        { deviceId: "cam1", label: "USB 相機" },
+        { deviceId: "cam2", label: "內建鏡頭" },
+      ]}
+      deviceId="cam1"
+      onDeviceChange={onDeviceChange}
+    />
+  );
+  const select = screen.getByLabelText("相機");
+  expect(select).toBeTruthy();
+  select.focus();
+  expect(document.activeElement).toBe(select);
+  fireEvent.change(select, { target: { value: "cam2" } });
+  expect(onDeviceChange).toHaveBeenCalledWith("cam2");
+
+  rerender(
+    <CameraStage
+      active
+      videoRef={createRef<HTMLVideoElement>()}
+      canvasRef={createRef<HTMLCanvasElement>()}
+      message="把整個棋盤拍進畫面"
+      summary=""
+      lost={false}
+      devices={[]}
+    />
+  );
+  expect(screen.queryByLabelText("相機")).toBeNull();
+});
+
+test("AR 抽屜開關可聚焦（原生按鈕），展開後畫質選單可聚焦（工單 18）", async () => {
+  window.history.replaceState({}, "", "/?fakeCv=1");
+  try {
+    render(<Game />);
+    fireEvent.click(await screen.findByRole("button", { name: "開啟相機" }));
+    await screen.findByRole("button", { name: "關閉相機" });
+    const toggle = screen.getByRole("button", { name: "設定與存檔" });
+    toggle.focus();
+    expect(document.activeElement).toBe(toggle);
+    fireEvent.click(toggle);
+    const quality = screen.getByLabelText("畫質");
+    quality.focus();
+    expect(document.activeElement).toBe(quality);
   } finally {
     window.history.replaceState({}, "", "/");
   }
