@@ -16,8 +16,8 @@ import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
 import { isWebGLAvailable } from "./ar-scene";
 import {
   adaptiveResolutionStep, createAdaptiveResolution, dynamicsPlanForQuality, envIntensityForQuality, isSoftwareRenderer,
-  postFxForQuality, resolveQualityTier,
-  type AdaptiveResolutionState, type DynamicsPlan, type PostFxPlan, type QualityTier,
+  lodPlanForQuality, postFxForQuality, resolveQualityTier,
+  type AdaptiveResolutionState, type DynamicsPlan, type LodPlan, type PostFxPlan, type QualityTier,
 } from "./board-quality";
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
@@ -649,6 +649,7 @@ export function createBoardScene(
   const skipEnvironment = quality === undefined && isSoftwareRenderer(rendererInfo);
   let plan: PostFxPlan = postFxForQuality(resolvedTier);
   let dynPlan: DynamicsPlan = dynamicsPlanForQuality(resolvedTier);
+  let lodPlan: LodPlan = lodPlanForQuality(resolvedTier);
   renderer.shadowMap.enabled = plan.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -914,7 +915,7 @@ export function createBoardScene(
       texture.wrapT = THREE.RepeatWrapping;
       texture.repeat.set(6, 6);
       texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      texture.anisotropy = Math.min(lodPlan.textureAnisotropy, renderer.capabilities.getMaxAnisotropy());
       return track(texture);
     } catch {
       return null;
@@ -1193,6 +1194,9 @@ export function createBoardScene(
     rotor?: THREE.Object3D; floater?: THREE.Object3D; baseY: number; phase: number;
     flame?: THREE.Object3D; pulsing?: THREE.MeshStandardMaterial;
   }[] = [];
+  // LOD 可見性清單（工單 12）：low 關閉次要散佈與格磚裝飾，setQuality 時一併切換。
+  const minorScatterObjects: THREE.Object3D[] = [];
+  const ornamentObjects: THREE.Object3D[] = [];
   const tileThemeMaterials = new Map<string, THREE.MeshStandardMaterial>();
   function tileThemeMaterial(type: TileType) {
     const cached = tileThemeMaterials.get(type);
@@ -1234,10 +1238,10 @@ export function createBoardScene(
         const cap = add(new THREE.ConeGeometry(0.24, h * 0.24, 4), accent, 0, h * 0.88, 0);
         cap.rotation.y = Math.PI / 4;
         if (theme.themeId !== "quiz-1") {
-          box(0.09, h * 0.5, 0.12, -0.24, h * 0.25, 0);
-          box(0.09, h * 0.5, 0.12, 0.24, h * 0.25, 0);
+          ornamentObjects.push(box(0.09, h * 0.5, 0.12, -0.24, h * 0.25, 0));
+          ornamentObjects.push(box(0.09, h * 0.5, 0.12, 0.24, h * 0.25, 0));
         }
-        if (theme.themeId === "quiz-3") add(new THREE.SphereGeometry(0.05, 12, 10), accent, 0, h - 0.04, 0);
+        if (theme.themeId === "quiz-3") ornamentObjects.push(add(new THREE.SphereGeometry(0.05, 12, 10), accent, 0, h - 0.04, 0));
         break;
       }
       case "chance-device": {
@@ -1357,6 +1361,7 @@ export function createBoardScene(
     model.rotation.y = tile.rotationY;
     scene.add(model);
   }
+  for (const obj of ornamentObjects) obj.visible = lodPlan.tileOrnaments;
 
   // 中央島地標：先用輕量幾何打底；GLTF 載入成功後整組替換，失敗則保留替代物。
   const landmarkFallbacks = new Map<string, THREE.Group>();
@@ -1626,6 +1631,10 @@ export function createBoardScene(
     scatterFallbacks.set(spec.assetId, group);
     if (spec.fallback === "tree" || spec.fallback === "palm") registerMotion(group, "sway");
     if (spec.fallback === "floating-rock") registerMotion(group, "bob");
+    if (spec.fallback === "bush" || spec.fallback === "rock") {
+      minorScatterObjects.push(group);
+      group.visible = lodPlan.minorScatter;
+    }
   }
 
   const singleFallbacks = new Map<string, THREE.Group>();
@@ -1799,8 +1808,17 @@ export function createBoardScene(
       scene.add(scatterGroup);
       if (spec.fallback === "tree" || spec.fallback === "palm") registerMotion(scatterGroup, "sway");
       if (spec.fallback === "floating-rock") registerMotion(scatterGroup, "bob");
+      if (spec.fallback === "bush" || spec.fallback === "rock") {
+        minorScatterObjects.push(scatterGroup);
+        scatterGroup.visible = lodPlan.minorScatter;
+      }
       const fallback = scatterFallbacks.get(spec.assetId);
-      if (fallback) fallback.visible = false;
+      if (fallback) {
+        fallback.visible = false;
+        // GLTF 已接手：fallback 退出 LOD 清單，避免切畫質時「復活」與模型重疊（工單 12）。
+        const fi = minorScatterObjects.indexOf(fallback);
+        if (fi >= 0) minorScatterObjects.splice(fi, 1);
+      }
     } catch (error) {
       failAsset(spec.assetId, error);
     } finally {
@@ -2659,6 +2677,26 @@ export function createBoardScene(
       const shadowsChanged = nextPlan.shadows !== plan.shadows;
       plan = nextPlan;
       dynPlan = dynamicsPlanForQuality(tier);
+      lodPlan = lodPlanForQuality(tier);
+      for (const obj of minorScatterObjects) obj.visible = lodPlan.minorScatter;
+      for (const obj of ornamentObjects) obj.visible = lodPlan.tileOrnaments;
+      // 已建立材質的貼圖各向異性同步到新分級（新載入者建立時已依 lodPlan，舊者就地更新）。
+      {
+        const cap = Math.min(lodPlan.textureAnisotropy, renderer.capabilities.getMaxAnisotropy());
+        scene.traverse((node) => {
+          const mesh = node as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          for (const material of meshMaterials(mesh)) {
+            for (const value of Object.values(material as unknown as Record<string, unknown>)) {
+              const tex = value as THREE.Texture;
+              if (tex && tex.isTexture && tex.anisotropy !== cap) {
+                tex.anisotropy = cap;
+                tex.needsUpdate = true;
+              }
+            }
+          }
+        });
+      }
       envIntensity = envIntensityForQuality(tier);
       applyEnvIntensity();
       renderer.shadowMap.enabled = nextPlan.shadows;

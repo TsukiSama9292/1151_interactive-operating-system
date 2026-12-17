@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   adaptiveResolutionStep, createAdaptiveResolution, defaultQualityForRenderer, envIntensityForQuality,
-  dynamicsPlanForQuality, isSoftwareRenderer, parseQualityPreference, parseQualityTier, postFxForQuality, resolveQualityTier,
+  dynamicsPlanForQuality, isSoftwareRenderer, lodPlanForQuality, parseQualityPreference, parseQualityTier, postFxForQuality, resolveQualityTier,
   type RendererCaps,
 } from "../lib/board-quality";
 
@@ -39,6 +39,14 @@ describe("品質級後製與陰影規劃", () => {
 
   test("未知品質級退回 high 的完整規劃", () => {
     expect(postFxForQuality("ultra")).toEqual(postFxForQuality("high"));
+  });
+
+  test("LOD 分級：high 細節全開、medium 降貼圖各向異性、low 關次要散佈與裝飾但保格磚造型", () => {
+    expect(lodPlanForQuality("high")).toMatchObject({ textureAnisotropy: 8, minorScatter: true, tileOrnaments: true });
+    expect(lodPlanForQuality("medium").textureAnisotropy).toBe(4);
+    const low = lodPlanForQuality("low");
+    expect(low).toMatchObject({ textureAnisotropy: 1, minorScatter: false, tileOrnaments: false });
+    expect(lodPlanForQuality("ultra")).toEqual(lodPlanForQuality("high"));
   });
 
   test("環境動態分級：low 關粒子／蒸氣／雲朵／格磚動態，high 與 medium 全開", () => {
