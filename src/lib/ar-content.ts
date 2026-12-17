@@ -60,6 +60,30 @@ export function tileFrameSpecs(board: any, project: any, refs: any, viewport: an
   });
 }
 
+/**
+ * 當前格全息規格（工單 14）：只有當前玩家所在格一筆，錨定格中央；
+ * 無投影／狀態不完整時回 null，渲染層只剩既有光環（投影缺失時無從定位任何疊層），不拋例外。
+ */
+export function hologramSpec(state: any, board: any, project: any, refs: any, viewport: any = null, { reducedMotion = false }: { reducedMotion?: boolean } = {}) {
+  if (!project || !state || !Array.isArray(state.players) || state.players.length === 0) return null;
+  const current = state.players[state.turnIndex];
+  if (!current || typeof current.position !== "number" || !Array.isArray(board?.tiles)) return null;
+  const tile = board.tiles.find((t: any) => t.index === current.position);
+  if (!tile) return null;
+  const position = positionOf(current.position, project, refs, viewport);
+  if (!position) return null;
+  const scale = viewport?.srcWidth ? Math.min(viewport.width / (viewport.srcWidth || 1280), viewport.height / (viewport.srcHeight || 1040)) : 1;
+  return {
+    tile: current.position,
+    kind: tile.type,
+    icon: (ICONS as any)[tile.type] ?? "·",
+    label: tile.name ?? (LABELS as any)[tile.type] ?? tile.type,
+    position,
+    size: (refs?.cell ?? 130) * 0.34 * scale,
+    animated: !reducedMotion,
+  };
+}
+
 // 簡化疊合規格：當前格光環 + GPU 數值牌 + 當前玩家提示（皆為資料，不含模型載入）。
 // 狀態不完整（玩家缺失／turnIndex 越界／格位缺值）時回空規格降級，絕不拋例外中斷遊戲。
 export function simplifiedOverlaySpecs(state: any, board: any, project: any, refs: any, viewport = null) {

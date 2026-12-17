@@ -2,7 +2,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { createProjector, mapImageToDisplay } from "../lib/ar-render";
-import { simplifiedOverlaySpecs, tileFrameSpecs, tileIndicatorSpecs, effectSpec } from "../lib/ar-content";
+import { hologramSpec, simplifiedOverlaySpecs, tileFrameSpecs, tileIndicatorSpecs, effectSpec } from "../lib/ar-content";
 import { board, fixture, vision as refs } from "../lib/data";
 const project = createProjector(fixture.boardCorners, refs);
 
@@ -84,6 +84,28 @@ test("透視格框：20 格各有四角、型別正確，contain 視窗下角點
     assert.ok(x >= 0 && x <= small.width && y >= 0 && y <= small.height, "角標在顯示盒內");
   }
   assert.deepEqual(tileFrameSpecs(board, null, refs), [], "無投影回空陣列不拋例外");
+});
+
+test("當前格全息：只給當前格一筆，含型別、圖示、格名與錨點，尺寸有界", () => {
+  const before = JSON.stringify(state);
+  const spec = hologramSpec(state, board, project, refs);
+  assert.equal(JSON.stringify(state), before, "不得修改輸入");
+  assert.ok(spec, "有投影與狀態時應有全息");
+  assert.equal(spec.tile, 9);
+  assert.equal(spec.kind, "quiz");
+  assert.ok(spec.icon && spec.label.includes("題目"), "圖示＋文字可辨主題");
+  assert.ok(spec.position.every(Number.isFinite));
+  assert.ok(spec.size > 0 && spec.size <= refs.cell, "全息尺寸不超過一格");
+  const indicator = tileIndicatorSpecs(board, project, refs).find((s: any) => s.tile === 9);
+  assert.deepEqual(spec.position, indicator?.position, "錨定在該格中央");
+});
+
+test("全息降級：無投影／無狀態回 null（渲染層退回光環徽章），減少動態時 animated=false", () => {
+  assert.equal(hologramSpec(state, board, null, refs), null);
+  assert.equal(hologramSpec(null, board, project, refs), null);
+  assert.equal(hologramSpec({ turnIndex: 99, players: state.players }, board, project, refs), null);
+  assert.equal(hologramSpec(state, board, project, refs, null, { reducedMotion: true })?.animated, false);
+  assert.equal(hologramSpec(state, board, project, refs)?.animated, true);
 });
 
 test("答題／抽卡特效：動畫可跳過，減少動態效果時直接切換狀態", () => {

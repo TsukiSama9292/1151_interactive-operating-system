@@ -130,6 +130,8 @@ export default function Game() {
       width: box?.width || 320,
       height: box?.height || 180,
       reducedMotion: prefersReducedMotion(),
+      // low 品質關閉全息退回光環徽章（工單 14 效能降級）。
+      hologram: qualityPreference !== "low",
     });
     arSceneRef.current = scene;
     if (scene && !rafRef.current) {
@@ -142,7 +144,7 @@ export default function Game() {
       rafRef.current = requestAnimationFrame(animate);
     }
     return scene;
-  }, []);
+  }, [qualityPreference]);
 
   const updateAr = useCallback((result: { corners: number[][]; tiles: DetectedTile[] }, snapshot = stateRef.current) => {
     if (!result.corners || result.corners.length < 4) return;

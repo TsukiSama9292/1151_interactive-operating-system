@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { createProjector, createMarkerSpecs } from "./ar-render";
-import { simplifiedOverlaySpecs, tileFrameSpecs, tileIndicatorSpecs } from "./ar-content";
+import { hologramSpec, simplifiedOverlaySpecs, tileFrameSpecs, tileIndicatorSpecs } from "./ar-content";
 import { tileColorToken } from "./board-space";
 import { readCssColor as cssColor } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
@@ -48,9 +48,11 @@ interface ArSceneOptions {
   width?: number;
   height?: number;
   reducedMotion?: boolean;
+  /** 全息效能開關（工單 14）：關閉時只剩光環徽章；預設開啟（程序化低面數成本極低）。 */
+  hologram?: boolean;
 }
 
-export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, height = 180, reducedMotion = false }: ArSceneOptions = {}) {
+export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, height = 180, reducedMotion = false, hologram: hologramEnabled = true }: ArSceneOptions = {}) {
   if (!canvas || !isWebGLAvailable()) return null;
   let renderer: THREE.WebGLRenderer;
   try {
@@ -72,6 +74,7 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
   const markers: THREE.Mesh[] = [];
   const contentMeshes: THREE.Mesh[] = [];
   const effectMeshes: THREE.Mesh[] = [];
+  const hologramMeshes: THREE.Mesh[] = [];
   let activeEffect: { mesh: THREE.Mesh; start: number; duration: number } | null = null;
   let frame = 0;
   let reduced = reducedMotion;
@@ -111,7 +114,7 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
       ctx2d.textAlign = "center";
       ctx2d.textBaseline = "middle";
       ctx2d.fillStyle = "rgba(0,0,0,0.55)";
-      const label = text.replace(/[^\x20-\x7E\u4e00-\u9fff]/g, "").slice(0, 24) || "·";
+      const label = text.replace(/[^\x20-\x7E\u2000-\u2bff\u4e00-\u9fff]/g, "").slice(0, 24) || "·";
       ctx2d.fillText(label, 256, 52);
       ctx2d.fillStyle = "#ffffff";
       ctx2d.fillText(label, 256, 48);
@@ -136,6 +139,7 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
     const project = createProjector(cornerCenters, refs);
     clearMeshes(markers);
     clearMeshes(contentMeshes);
+    hologramMeshes.length = 0;
     const colors = playerColors();
 
     for (const spec of createMarkerSpecs(players, project, refs, { reducedMotion: reduced, viewport })) {
@@ -179,8 +183,21 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
       addMesh(contentMeshes, new THREE.ConeGeometry(9, 18, 4), cssColor("--c-gold"), [overlay.turnHint.position[0], overlay.turnHint.position[1] - 46], { emissive: cssColor("--c-gold") });
       addTextMesh(contentMeshes, overlay.turnHint.label, [overlay.turnHint.position[0], overlay.turnHint.position[1] - 46]);
     }
-    // 格位型別文字標籤（光環顏色之外的文字資訊；只畫當前格，避免 20 標籤遮畫面）
-    if (overlay.halo?.position) {
+    // 當前格全息（工單 14）：半透明八面體錨定格中央（不偏移到鄰格），徽章文字用其圖示＋格名；
+    // 無全息規格時退回既有光環＋指標文字。
+    const holo = hologramEnabled
+      ? hologramSpec(content.state ?? null, content.board, project, refs, viewport, { reducedMotion: reduced })
+      : null;
+    if (holo) {
+      const color = cssColor(tileColorToken(holo.kind));
+      const hologramGem = addMesh(contentMeshes, new THREE.OctahedronGeometry(Math.max(6, holo.size * 0.42)), color,
+        [holo.position[0], holo.position[1]], { opacity: 0.5 });
+      (hologramGem.material as THREE.MeshStandardMaterial).emissive = new THREE.Color(color);
+      (hologramGem.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.55;
+      hologramGem.userData.baseY = holo.position[1];
+      if (holo.animated) hologramMeshes.push(hologramGem);
+      addTextMesh(contentMeshes, `${holo.icon} ${holo.label}`, [holo.position[0], holo.position[1] + holo.size * 1.1]);
+    } else if (overlay.halo?.position) {
       const spec = tileIndicatorSpecs(content.board, project, refs, viewport).find((s: any) => s.tile === overlay.halo.tile);
       if (spec) addTextMesh(contentMeshes, `${spec.icon} ${spec.label}`, [spec.position[0], spec.position[1] + 30]);
     }
@@ -216,6 +233,11 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
         if (!mesh.userData.animated) return;
         mesh.scale.setScalar(1 + Math.sin(frame * 0.05) * 0.04);
       });
+      // 全息輕微浮動；減少動態時不位移（animated 才登記，見 update）。
+      for (const gem of hologramMeshes) {
+        gem.position.y = (gem.userData.baseY as number) + Math.sin(frame * 0.05) * 4;
+        gem.rotation.y = frame * 0.02;
+      }
     }
     if (activeEffect) {
       const elapsed = performance.now() - activeEffect.start;
