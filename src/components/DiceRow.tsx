@@ -29,6 +29,11 @@ export default function DiceRow({
   canUndo, undoReason, canConfirm, confirmReason, cameraOn, cameraReason,
   onRoll, onConfirm, onUndo, onSkip, onCamera,
 }: DiceRowProps) {
+  const reasons: [string, string][] = [];
+  if (!canRoll && rollReason) reasons.push(["roll-reason", rollReason]);
+  if (!canConfirm && confirmReason) reasons.push(["confirm-reason", confirmReason]);
+  if (!canUndo && undoReason) reasons.push(["undo-reason", undoReason]);
+  if (animating && cameraReason) reasons.push(["camera-reason", cameraReason]);
   return (
     <div className="action-zone">
       <div className="action-bar" role="group" aria-label="回合行動">
@@ -75,13 +80,12 @@ export default function DiceRow({
           <button className="btn" type="button" onClick={onSkip}>跳過動畫</button>
         )}
       </div>
-      <div className="action-reasons">
-        {!canRoll && rollReason && <p className="action-reason" id="roll-reason">{rollReason}</p>}
-        {!canConfirm && confirmReason && <p className="action-reason" id="confirm-reason">{confirmReason}</p>}
-        {!canUndo && undoReason && <p className="action-reason" id="undo-reason">{undoReason}</p>}
-        {animating && cameraReason && <p className="action-reason" id="camera-reason">{cameraReason}</p>}
-      </div>
-      <p className="hint-line">{hint}</p>
+      {reasons.length > 0 && (
+        <div className="action-reasons">
+          {reasons.map(([id, reason]) => <p className="action-reason" id={id} key={id}>{reason}</p>)}
+        </div>
+      )}
+      {hint && <p className="hint-line">{hint}</p>}
       {skipReason && <p className="hint-line" id="animation-reason" role="status">{skipReason}</p>}
       {cvStatus && <p className="hint-line" role="status" aria-live="polite">{cvStatus}</p>}
     </div>

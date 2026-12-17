@@ -154,12 +154,13 @@ test("HUD：回合橫幅說明誰的回合與下一步，玩家卡有編號、GP
   expect(cards[0].querySelector(".pstat")?.textContent).toMatch(/答對 0・答錯 0/);
 });
 
-test("一畫面一主行動：等待擲骰時手動確認禁用並說明原因", async () => {
+test("一畫面一主行動：等待擲骰時手動確認禁用，且不重複顯示多餘提示文字", async () => {
   render(<Game />);
   await screen.findByRole("button", { name: "擲骰" });
   const confirm = screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" });
   expect(confirm).toHaveProperty("disabled", true);
-  expect(screen.getByText(/輪到移動時才能確認/)).toBeTruthy();
+  expect(screen.queryByText(/輪到移動時才能確認/)).toBeNull();
+  expect(screen.queryByText(/請擲骰開始回合/)).toBeNull();
   expect(screen.getByRole("group", { name: "回合行動" })).toBeTruthy();
 });
 

@@ -656,7 +656,7 @@ export default function Game() {
     state.phase === PHASE.CRISIS ? "請先完成全桌合作危機。" :
     state.phase === PHASE.OVER ? "遊戲已結束。" : "";
   const confirmReason = !state ? "" :
-    state.phase !== PHASE.MOVING ? "輪到移動時才能確認。" :
+    state.phase !== PHASE.MOVING ? "" :
     animation !== null ? "動畫播放中，等代表物停下再確認。" :
     lastDetection.length === 0 ? "尚未辨識到代表物；請直接點棋盤格位。" : "";
   const nextStep = !state ? "" :
@@ -670,7 +670,6 @@ export default function Game() {
             : state.phase === PHASE.OVER ? "遊戲結束" : "";
   const hintLine = !state || !current ? "" :
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
-    state.phase === PHASE.WAIT_ROLL ? `${current.name}，請擲骰開始回合` :
     state.phase === PHASE.MOVING
       ? (animation
           ? `${current.name}：代表物自動前進中，可跳過動畫`
