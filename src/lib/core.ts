@@ -234,7 +234,7 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
     if (typeof tile.level !== "number") throw new Error(`quiz tile ${tile.index} missing level`);
     const q = drawQuestion(next, questions, tile.level);
     if (!q) {
-      next.log.push("題庫已用盡，跳過填空題");
+      next.log.push("題庫已用盡，跳過題目");
       return settle(next, config);
     }
     next.pending = { kind: "quiz", question: q, tileIndex: tile.index };
@@ -317,8 +317,8 @@ export function resolveQuiz(state: any, { given, config, revealed, wager = false
     p.stats.wagers[judged ? "correct" : "wrong"] += 1;
   }
   const attempt: QuizAttempt = { questionId: q.id, given, correct: judged };
-  // 選擇題另記玩家選的 option id（統一轉大寫，與判定一致）；錯題回顧才能顯示「你選了什麼」。
-  if (q.kind === "choice" && given.length > 0) {
+  // 另記玩家選的 option id（統一轉大寫，與判定一致）；錯題回顧才能顯示「你選了什麼」。
+  if (given.length > 0) {
     attempt.optionId = given.trim().toUpperCase();
   }
   p.stats.attempts.push(attempt);

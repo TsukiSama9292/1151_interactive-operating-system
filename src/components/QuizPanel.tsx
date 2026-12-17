@@ -19,8 +19,6 @@ export default function QuizPanel({
   pending, reward, wrongPenalty, wagerMultiplier, onAnswer,
 }: QuizPanelProps) {
   const { question } = pending;
-  const isChoice = question.kind === "choice";
-  const input = useRef<HTMLInputElement>(null);
   const firstOption = useRef<HTMLButtonElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
   const dialog = useDialogFocus(false);
@@ -29,11 +27,10 @@ export default function QuizPanel({
   const [wager, setWager] = useState(false);
   const [error, setError] = useState("");
 
-  // 填空題聚焦答案欄；選擇題聚焦第一個選項，鍵盤使用者可直接用 Tab／Enter 作答。
+  // 選擇題聚焦第一個選項，鍵盤使用者可直接用 Tab／Enter 作答。
   useEffect(() => {
-    if (isChoice) firstOption.current?.focus();
-    else input.current?.focus();
-  }, [isChoice]);
+    firstOption.current?.focus();
+  }, []);
 
   // 公布結果後把焦點移到「繼續」，鍵盤使用者不必再找下一個動作。
   useEffect(() => {
@@ -41,28 +38,17 @@ export default function QuizPanel({
   }, [result]);
 
   const meta = `${levelLabel(question.level)}・${topicLabel(question.topic)}`;
-  const selected = question.options?.find((option) => option.id === selectedId);
+  const selected = question.options.find((option) => option.id === selectedId);
 
   // 兩段式回饋：先在同一面板公布結果與解析，按「繼續」才交給核心結算。
   function submitAnswer() {
-    if (isChoice) {
-      if (!selectedId) {
-        setError("請先選一個選項；如果想看正解，按「直接看答案」。");
-        firstOption.current?.focus();
-        return;
-      }
-      setError("");
-      setResult({ correct: isCorrectAnswer(question, selectedId), given: selectedId, revealed: false, wager });
-      return;
-    }
-    const value = input.current?.value.trim() ?? "";
-    if (!value) {
-      setError("請先輸入答案；如果想看正解，按「直接看答案」。");
-      input.current?.focus();
+    if (!selectedId) {
+      setError("請先選一個選項；如果想看正解，按「直接看答案」。");
+      firstOption.current?.focus();
       return;
     }
     setError("");
-    setResult({ correct: isCorrectAnswer(question, value), given: value, revealed: false, wager });
+    setResult({ correct: isCorrectAnswer(question, selectedId), given: selectedId, revealed: false, wager });
   }
 
   // 共同判定：答案欄空白也能看正解與解析，不給分、不扣分。
@@ -94,9 +80,7 @@ export default function QuizPanel({
     : "";
 
   const givenText = result?.given
-    ? isChoice
-      ? `${result.given}．${optionLabel(question, result.given)}`
-      : result.given
+    ? `${result.given}．${optionLabel(question, result.given)}`
     : "（空白）";
 
   return (
@@ -140,46 +124,27 @@ export default function QuizPanel({
                 </span>
               </label>
             </fieldset>
-            {isChoice ? (
-              <div className="card-options quiz-options" role="group" aria-label="選一個最合適的答案" aria-describedby="quiz-feedback">
-                {question.options?.map((option, index) => (
-                  <button
-                    key={option.id}
-                    ref={index === 0 ? firstOption : undefined}
-                    className={`card-option quiz-option${selectedId === option.id ? " selected" : ""}`}
-                    type="button"
-                    aria-pressed={selectedId === option.id}
-                    onClick={() => {
-                      setSelectedId(option.id);
-                      setError("");
-                    }}
-                  >
-                    <span className="card-option-label">{option.id}．{option.label}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <label className="field">
-                <span>你的答案</span>
-                <input
-                  ref={input}
-                  type="text"
-                  autoComplete="off"
-                  aria-describedby="quiz-feedback"
-                  aria-invalid={error ? "true" : undefined}
-                  onChange={() => error && setError("")}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") submitAnswer();
+            <div className="card-options quiz-options" role="group" aria-label="選一個最合適的答案" aria-describedby="quiz-feedback">
+              {question.options.map((option, index) => (
+                <button
+                  key={option.id}
+                  ref={index === 0 ? firstOption : undefined}
+                  className={`card-option quiz-option${selectedId === option.id ? " selected" : ""}`}
+                  type="button"
+                  aria-pressed={selectedId === option.id}
+                  onClick={() => {
+                    setSelectedId(option.id);
+                    setError("");
                   }}
-                />
-              </label>
-            )}
+                >
+                  <span className="card-option-label">{option.id}．{option.label}</span>
+                </button>
+              ))}
+            </div>
             <p className={`quiz-feedback ${error ? "wrong" : "neutral"}`} id="quiz-feedback" role="status" aria-live="polite">
-              {error || `${isChoice
-                ? selected
-                  ? `已選 ${selected.id}．${selected.label}。按「送出答案」確認。`
-                  : "請選一個最合適的答案，送出後再公布結果。"
-                : "送出後先顯示結果與解析，按「繼續」才結算。"}${strategyNote}`}
+              {error || `${selected
+                ? `已選 ${selected.id}．${selected.label}。按「送出答案」確認。`
+                : "請選一個最合適的答案，送出後再公布結果。"}${strategyNote}`}
             </p>
             <div className="modal-actions">
               <button className="btn primary" type="button" onClick={submitAnswer}>送出答案</button>
@@ -228,9 +193,7 @@ export default function QuizPanel({
         )}
         <p className="sr-only quiz-announcer" role="status" aria-live="polite">
           {meta}。{question.text}
-          {isChoice
-            ? `。選項：${question.options?.map((option) => `${option.id}．${option.label}`).join("；")}`
-            : ""}
+          。選項：{question.options.map((option) => `${option.id}．${option.label}`).join("；")}
         </p>
       </div>
     </div>

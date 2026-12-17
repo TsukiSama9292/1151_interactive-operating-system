@@ -7,17 +7,6 @@ import type { Question } from "../lib/types";
 
 afterEach(cleanup);
 
-const fill: Question = {
-  id: "q-wager-fill",
-  kind: "fill",
-  level: 2,
-  topic: "ai-basics",
-  text: "用大量資料教導模型找出規律的過程，稱為____。",
-  answers: ["訓練"],
-  explanation: "訓練是用資料調整模型參數的過程。",
-  sdg: "4",
-};
-
 const choice: Question = {
   id: "q-wager-choice",
   kind: "choice",
@@ -27,13 +16,15 @@ const choice: Question = {
   options: [
     { id: "A", label: "先同意再說" },
     { id: "B", label: "拒絕並找替代方案" },
+    { id: "C", label: "分享給所有朋友" },
+    { id: "D", label: "關閉網路後再同意" },
   ],
   correctOptionId: "B",
   explanation: "權限應與功能相符。",
   sdg: "10",
 };
 
-function renderPanel(question: Question = fill, onAnswer = vi.fn()) {
+function renderPanel(question: Question = choice, onAnswer = vi.fn()) {
   const view = render(
     <QuizPanel
       pending={{ kind: "quiz", question }}
@@ -66,24 +57,26 @@ test("加碼答對：結果顯示 ×2 獎勵，按繼續才以 wager=true 結算
   fireEvent.click(double);
   expect(double).toBeChecked();
 
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "訓練" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: /^B．/ }));
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
 
   expect(within(dialog).getByText(/加碼答對 \+4 GPU/)).toBeTruthy();
+  expect(within(dialog).getByText(/你的答案：B．拒絕並找替代方案/)).toBeTruthy();
   expect(onAnswer).not.toHaveBeenCalled();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
-  expect(onAnswer).toHaveBeenCalledWith({ correct: true, given: "訓練", revealed: false, wager: true });
+  expect(onAnswer).toHaveBeenCalledWith({ correct: true, given: "B", revealed: false, wager: true });
 });
 
 test("加碼答錯：結果顯示 ×2 罰則，回傳 wager=true", () => {
   const { dialog, onAnswer } = renderPanel();
   fireEvent.click(within(dialog).getByRole("radio", { name: /算力加碼/ }));
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "亂答" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: /^A．/ }));
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
 
   expect(within(dialog).getByText(/加碼答錯 −2 GPU/)).toBeTruthy();
+  expect(within(dialog).getByText(/你的答案：A．先同意再說/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
-  expect(onAnswer).toHaveBeenCalledWith({ correct: false, given: "亂答", revealed: false, wager: true });
+  expect(onAnswer).toHaveBeenCalledWith({ correct: false, given: "A", revealed: false, wager: true });
 });
 
 test("直接看答案不觸發加碼：即使先選了加碼，回傳 wager=false", () => {
@@ -96,14 +89,22 @@ test("直接看答案不觸發加碼：即使先選了加碼，回傳 wager=fals
   expect(onAnswer).toHaveBeenCalledWith({ correct: false, given: "", revealed: true, wager: false });
 });
 
-test("選擇題也能加碼：選項與加碼狀態一起回傳", () => {
-  const { dialog, onAnswer } = renderPanel(choice);
+test("選擇題切換選項：只保留最後選取，選項與加碼狀態一起回傳", () => {
+  const { dialog, onAnswer } = renderPanel();
   fireEvent.click(within(dialog).getByRole("radio", { name: /算力加碼/ }));
-  // 選擇題的提示列同樣是 aria-live，切換加碼時會朗讀新的獎勵與罰則。
+  // 選擇題的提示列同樣是 aria-live，切換選項與加碼時會朗讀目前狀態。
   expect(within(dialog).getByText(/目前是算力加碼：答對 \+4 GPU，答錯 −2 GPU/)).toBeTruthy();
-  fireEvent.click(within(dialog).getByRole("button", { name: /^B．/ }));
-  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
 
+  const optionA = within(dialog).getByRole("button", { name: /^A．/ });
+  const optionB = within(dialog).getByRole("button", { name: /^B．/ });
+  fireEvent.click(optionA);
+  expect(optionA).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(optionB);
+  expect(optionA).toHaveAttribute("aria-pressed", "false");
+  expect(optionB).toHaveAttribute("aria-pressed", "true");
+  expect(within(dialog).getByText(/已選 B．拒絕並找替代方案。按「送出答案」確認。/)).toBeTruthy();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
   expect(within(dialog).getByText(/加碼答對 \+4 GPU/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
   expect(onAnswer).toHaveBeenCalledWith({ correct: true, given: "B", revealed: false, wager: true });

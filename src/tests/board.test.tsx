@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-// Vitest + Testing Library：棋盤格位、鍵盤巡覽與答案正規化（20 格版）
+// Vitest + Testing Library：棋盤格位、鍵盤巡覽與選擇題判定（20 格版）
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Board from "../components/Board";
 import { board } from "../lib/data";
-import { normalize, ringCell } from "../lib/ui";
+import { isCorrectAnswer, ringCell } from "../lib/ui";
+import type { Question } from "../lib/types";
 
 describe("介面純函式", () => {
   test("ringCell 把 20 格映射到 6x6 外圈（GO 右下、順時針）", () => {
@@ -35,9 +36,24 @@ describe("介面純函式", () => {
     expect(cells.size).toBe(20);
   });
 
-  test("normalize 去除大小寫、標點與全形", () => {
-    expect(normalize("  ＡＩ！ ")).toBe("ai");
-    expect(normalize("生成式ＡＩ")).toBe("生成式ai");
+  test("isCorrectAnswer 以選項 id 判定、忽略空白與大小寫，不接受其他選項", () => {
+    const question = {
+      id: "q-board-choice",
+      kind: "choice",
+      level: 1,
+      topic: "ai-basics",
+      text: "測試題目",
+      options: [
+        { id: "A", label: "選項甲" },
+        { id: "B", label: "選項乙" },
+      ],
+      correctOptionId: "B",
+      explanation: "測試解析",
+    } satisfies Question;
+    expect(isCorrectAnswer(question, "B")).toBe(true);
+    expect(isCorrectAnswer(question, " b ")).toBe(true);
+    expect(isCorrectAnswer(question, "A")).toBe(false);
+    expect(isCorrectAnswer(question, "")).toBe(false);
   });
 });
 

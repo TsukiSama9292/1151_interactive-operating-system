@@ -7,7 +7,7 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `src/data/questions.json` | 分級題庫：id、kind(fill/choice)、text、answers(fill)、options/correctOptionId(choice)、level(1-3)、topic、explanation、sdg |
+| `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、explanation、sdg |
 | `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B 兩選項，含 GPU 與風險效果）、reveal（事實／脈絡／素養／討論／來源） |
 | `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
 | `src/data/crises.json` | 6 個合作危機：id、title、scenario、relatedCardIds、imageId、lesson、options（A／B／C 三選項，其中一個 `correct: true`） |
@@ -24,9 +24,9 @@
 - 每筆資料要有穩定的 `id`（字串），程式以 id 引用，不用陣列索引。
 - 唯一不進版控的素材例外是 Demo 限定角色公仔（`ar-characters.json` ＋ `.gitignore`）：
   不得補進 `assets.json` 或版控，缺檔時遊戲仍必須完整可玩。
-- 答案判定集中在 `src/lib/ui.ts` 的 `isCorrectAnswer`：填空題比對採
-  「去除首尾空白＋全形半形正規化＋不區分大小寫」，多重正確答案放 `answers` 陣列；
-  選擇題以 `correctOptionId` 比對選項 id，核心與 UI 共用同一個函式。
+- 答案判定集中在 `src/lib/ui.ts` 的 `isCorrectAnswer`：全部題目皆為四選一選擇題，
+  以 `correctOptionId` 比對選項 id（去除首尾空白、忽略大小寫），不接受填空答案；
+  核心與 UI 共用同一個函式。
 - 題目必須帶 `level` 與 `topic`，缺一不可。
 - 新增題目／卡片時同步檢查 `docs/gameplay/` 規則文件。
 

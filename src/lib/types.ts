@@ -17,13 +17,10 @@ export interface QuestionOption {
 
 export interface Question {
   id: string;
-  // 未標記時視為填空題，相容舊題庫與測試夾具。
-  kind?: "fill" | "choice";
+  kind: "choice";
   text: string;
-  // 填空題的多重正解；選擇題不需要這個欄位。
-  answers?: string[];
-  options?: QuestionOption[];
-  correctOptionId?: string;
+  options: QuestionOption[];
+  correctOptionId: string;
   level: number;
   topic: string;
   explanation: string;
@@ -69,7 +66,7 @@ export interface Card {
 export interface QuizAttempt {
   questionId: string;
   given: string;
-  // 選擇題另存玩家選的選項 id；填空題沒有這個欄位。
+  // 玩家選的選項 id；直接看答案且未作答時可省略。
   optionId?: string;
   correct: boolean;
   // 直接看答案的共同判定：不計分，也不列入答對／答錯統計。

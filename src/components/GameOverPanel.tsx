@@ -101,8 +101,8 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
           <ul className="log">
             {mistakes.map((m, i) => {
               const q = byId.get(m.questionId);
-              // 選擇題記錄 option id，回顧時換成「A．選項文字」；填空題照原答案顯示。
-              const optionId = q?.kind === "choice" ? m.optionId ?? m.given : undefined;
+              // 選擇題記錄 option id，回顧時換成「A．選項文字」。
+              const optionId = m.optionId ?? m.given;
               const given = q && optionId
                 ? `${optionId}．${optionLabel(q, optionId)}`
                 : m.given || "（空白）";

@@ -44,28 +44,18 @@ function openSettings() {
   return screen.getByRole("group", { name: "遊戲設定" });
 }
 
-// 填空題輸入答案；選擇題按選項。value 可指定刻意答錯的內容。
+// 選擇題按選項；value 可指定刻意答錯的選項 id。
 function submitQuiz(dialog: HTMLElement, question: Question | undefined, value?: string) {
-  const input = within(dialog).queryByLabelText("你的答案");
-  if (input) {
-    fireEvent.change(input, { target: { value: value ?? question?.answers?.[0] ?? "" } });
-  } else {
-    const optionId = value ?? question?.correctOptionId;
-    expect(optionId, "選擇題應有正解選項").toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${optionId}．`) }));
-  }
+  const optionId = value ?? question?.correctOptionId;
+  expect(optionId, "選擇題應有正解選項").toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${optionId}．`) }));
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
 }
 
 function submitWrongQuiz(dialog: HTMLElement, question: Question | undefined) {
-  const input = within(dialog).queryByLabelText("你的答案");
-  if (input) {
-    fireEvent.change(input, { target: { value: "一定不對的答案" } });
-  } else {
-    const wrong = question?.options?.find((option) => option.id !== question.correctOptionId);
-    expect(wrong, "選擇題應有非正解選項").toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${wrong!.id}．`) }));
-  }
+  const wrong = question?.options.find((option) => option.id !== question.correctOptionId);
+  expect(wrong, "選擇題應有非正解選項").toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${wrong!.id}．`) }));
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
 }
 
@@ -128,7 +118,7 @@ test("答錯先顯示圖示＋文字與解析，繼續後才扣分（不只靠�
   expect(screen.getByText(/答對 0・答錯 1/)).toBeTruthy();
 });
 
-test("答案欄空白按直接看答案：顯示正解與解析、不計分並可繼續", async () => {
+test("未選選項按直接看答案：顯示正解與解析、不計分並可繼續", async () => {
   const { container } = render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
@@ -561,7 +551,8 @@ test("破產結算：結束排名面板出現", async () => {
   render(<Game />);
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe(questions.questions[0].text);
-  fireEvent.change(within(dialog).getByLabelText("你的答案"), { target: { value: "隨便答" } });
+  const wrongOption = questions.questions[0].options.find((option) => option.id !== questions.questions[0].correctOptionId)!;
+  fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^${wrongOption.id}．`) }));
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
   const over = await screen.findByRole("dialog");

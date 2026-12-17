@@ -1,4 +1,4 @@
-// 資料契約：20 格棋盤、100 題（50 填空＋50 選擇）、44 張抉擇卡（20 機會／20 命運／4 備用）、卡圖引用。
+// 資料契約：20 格棋盤、100 題選擇題、44 張抉擇卡（20 機會／20 命運／4 備用）、卡圖引用。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -63,47 +63,46 @@ test("config 為小額 GPU 經濟，舊欄位全部移除", () => {
   }
 });
 
-test("questions 100 題：50 填空＋50 選擇，level/topic 矩陣、來源與基本完整性", () => {
+test("questions 100 題全為選擇題，level/topic 矩陣、來源與基本完整性", () => {
   const qs = (questions as unknown as { questions: Record<string, unknown>[] }).questions;
   expect(qs).toHaveLength(100);
   expect(new Set(qs.map((q) => q.id)).size).toBe(100);
   expect(new Set(qs.map((q) => q.text)).size).toBe(100);
-
-  const fills = qs.filter((q) => q.kind === "fill");
-  const choices = qs.filter((q) => q.kind === "choice");
-  expect(fills).toHaveLength(50);
-  expect(choices).toHaveLength(50);
+  expect(qs.every((q) => q.kind === "choice"), "全部題目應為 choice").toBe(true);
+  expect(qs.filter((q) => q.kind !== "choice"), "不應再保留填空題").toHaveLength(0);
   expect(qs.filter((q) => q.level === 1), "level 1 總題數").toHaveLength(37);
   expect(qs.filter((q) => q.level === 2), "level 2 總題數").toHaveLength(43);
   expect(qs.filter((q) => q.level === 3), "level 3 總題數").toHaveLength(20);
-  expect(choices.filter((q) => q.level === 1), "level 1 選擇題數").toHaveLength(21);
-  expect(choices.filter((q) => q.level === 2), "level 2 選擇題數").toHaveLength(19);
-  expect(choices.filter((q) => q.level === 3), "level 3 選擇題數").toHaveLength(10);
 
-  // 填空題 topic／level 矩陣（基礎／進階／挑戰）。
+  // 六主題 × 三難度矩陣（基礎／進階／挑戰）。
   const matrix: Record<string, [number, number, number]> = {
-    "ai-basics": [3, 4, 2],
-    genai: [3, 5, 0],
-    privacy: [3, 4, 1],
-    copyright: [2, 4, 2],
-    bias: [2, 4, 3],
-    sustainability: [3, 3, 2],
+    "ai-basics": [9, 7, 3],
+    genai: [6, 9, 2],
+    privacy: [6, 7, 3],
+    copyright: [5, 7, 4],
+    bias: [5, 7, 4],
+    sustainability: [6, 6, 4],
   };
   for (const [topic, [l1, l2, l3]] of Object.entries(matrix)) {
     const count = (level: number) =>
-      fills.filter((q) => q.topic === topic && q.level === level).length;
-    expect(count(1), `${topic} 基礎填空題數`).toBe(l1);
-    expect(count(2), `${topic} 進階填空題數`).toBe(l2);
-    expect(count(3), `${topic} 挑戰填空題數`).toBe(l3);
+      qs.filter((q) => q.topic === topic && q.level === level).length;
+    expect(count(1), `${topic} 基礎題數`).toBe(l1);
+    expect(count(2), `${topic} 進階題數`).toBe(l2);
+    expect(count(3), `${topic} 挑戰題數`).toBe(l3);
   }
 
-  // 選擇題：六主題題數與每題 4 個白話選項、唯一正解。
-  for (const [topic, expected] of Object.entries({
-    "ai-basics": 10, genai: 9, privacy: 8, copyright: 8, bias: 7, sustainability: 8,
-  })) {
-    expect(choices.filter((q) => q.topic === topic).length, `${topic} 選擇題數`).toBe(expected);
-  }
-  for (const q of choices) {
+  for (const q of qs) {
+    expect(q.kind, `${q.id} kind`).toBe("choice");
+    expect(q.level, `${q.id} level`).toBeGreaterThanOrEqual(1);
+    expect(q.level, `${q.id} level`).toBeLessThanOrEqual(3);
+    expect(String(q.explanation).trim().length, `${q.id} explanation 非空`).toBeGreaterThan(0);
+    expect(String(q.text).trim().length, `${q.id} text 非空`).toBeGreaterThan(0);
+    expect(String(q.text), `${q.id} 不應再保留填空底線`).not.toContain("____");
+    expect(String(q.sdg ?? "").trim().length, `${q.id} sdg 非空`).toBeGreaterThan(0);
+    const source = q.source as { name?: unknown; url?: unknown } | undefined;
+    expect(String(source?.name ?? "").trim().length, `${q.id} source.name 非空`).toBeGreaterThan(0);
+    expect(String(source?.url ?? ""), `${q.id} source.url`).toMatch(/^https?:\/\//);
+
     const options = q.options as { id: string; label: string }[] | undefined;
     expect(Array.isArray(options), `${q.id} options`).toBe(true);
     expect(options!.length, `${q.id} 選項數`).toBe(4);
@@ -112,33 +111,15 @@ test("questions 100 題：50 填空＋50 選擇，level/topic 矩陣、來源與
       expect(String(option.id).trim().length, `${q.id} 選項 id`).toBeGreaterThan(0);
       expect(String(option.label).trim().length, `${q.id} 選項文字`).toBeGreaterThan(0);
     }
+    expect(new Set(options!.map((o) => o.label)).size, `${q.id} 選項文字不可重複`).toBe(4);
     const correctId = q.correctOptionId;
     expect(typeof correctId, `${q.id} correctOptionId`).toBe("string");
     expect(options!.filter((o) => o.id === correctId).length, `${q.id} 正解必須唯一`).toBe(1);
-    // 選擇題不需要填空答案欄位。
-    expect(q, `${q.id} 選擇題不應有 answers`).not.toHaveProperty("answers");
+    expect(q, `${q.id} 選擇題不應有填空 answers 欄位`).not.toHaveProperty("answers");
   }
   // 正解位置平均分布在 A／B／C／D，避免玩家學到「永遠選某一個位置」。
-  for (const [id, expected] of Object.entries({ A: 13, B: 13, C: 12, D: 12 })) {
-    expect(choices.filter((q) => q.correctOptionId === id).length, `正解 ${id} 題數`).toBe(expected);
-  }
-
-  for (const q of qs) {
-    expect(q.kind === "fill" || q.kind === "choice", `${q.id} kind`).toBe(true);
-    expect(q.level, `${q.id} level`).toBeGreaterThanOrEqual(1);
-    expect(q.level, `${q.id} level`).toBeLessThanOrEqual(3);
-    expect(String(q.explanation).trim().length, `${q.id} explanation 非空`).toBeGreaterThan(0);
-    expect(String(q.text).trim().length, `${q.id} text 非空`).toBeGreaterThan(0);
-    expect(String(q.sdg ?? "").trim().length, `${q.id} sdg 非空`).toBeGreaterThan(0);
-    const source = q.source as { name?: unknown; url?: unknown } | undefined;
-    expect(String(source?.name ?? "").trim().length, `${q.id} source.name 非空`).toBeGreaterThan(0);
-    expect(String(source?.url ?? ""), `${q.id} source.url`).toMatch(/^https?:\/\//);
-  }
-  for (const q of fills) {
-    expect(Array.isArray(q.answers) && (q.answers as unknown[]).length > 0, `${q.id} answers 非空`).toBe(true);
-    // 填空題不帶選擇題欄位，避免同一題混用兩種作答契約。
-    expect(q, `${q.id} 填空題不應有 options`).not.toHaveProperty("options");
-    expect(q, `${q.id} 填空題不應有 correctOptionId`).not.toHaveProperty("correctOptionId");
+  for (const [id, expected] of Object.entries({ A: 25, B: 25, C: 25, D: 25 })) {
+    expect(qs.filter((q) => q.correctOptionId === id).length, `正解 ${id} 題數`).toBe(expected);
   }
 });
 

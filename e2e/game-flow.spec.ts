@@ -62,13 +62,9 @@ async function resolveModal(page: Page) {
   await expect(dialog).toBeVisible();
   const heading = await dialog.getByRole("heading", { level: 2 }).textContent();
   if (heading === "遊戲結束") return;
-  if (await dialog.getByLabel("你的答案").count()) {
-    await dialog.getByLabel("你的答案").fill("不需要的答案");
-    await dialog.getByRole("button", { name: "送出答案" }).click();
-    await dialog.getByRole("button", { name: "繼續" }).click();
-  } else if (await dialog.getByRole("group", { name: "選一個最合適的答案" }).count()) {
+  if (await dialog.getByRole("group", { name: "選一個最合適的答案" }).count()) {
     // 情境選擇題：先選第一個選項，送出後按繼續。
-    await dialog.getByRole("button", { name: /^[ABC]．/ }).first().click();
+    await dialog.getByRole("button", { name: /^[A-D]．/ }).first().click();
     await dialog.getByRole("button", { name: "送出答案" }).click();
     await dialog.getByRole("button", { name: "繼續" }).click();
   } else if (await dialog.getByRole("group", { name: "選擇一個做法" }).count()) {
@@ -115,13 +111,11 @@ async function playQuizTile(page: Page, index = 1) {
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
-// 依題幹從題庫找題目與正解，填空與選擇題共用，避免新增題型後 E2E 只認填空欄。
+// 依題幹從題庫找題目與正解；全部題目都是四選一情境選擇題。
 type QuizQuestion = {
   text: string;
-  kind?: "fill" | "choice";
-  answers?: string[];
-  options?: { id: string; label: string }[];
-  correctOptionId?: string;
+  options: { id: string; label: string }[];
+  correctOptionId: string;
 };
 function questionForText(text: string): QuizQuestion {
   const question = (questionsData.questions as QuizQuestion[]).find((q) => q.text === text);
@@ -129,14 +123,12 @@ function questionForText(text: string): QuizQuestion {
   return question;
 }
 function correctAnswerFor(question: QuizQuestion): string {
-  if (question.kind === "choice") {
-    const option = question.options?.find((o) => o.id === question.correctOptionId);
-    return `${question.correctOptionId}．${option?.label ?? ""}`;
-  }
-  return question.answers?.[0] ?? "";
+  const option = question.options.find((o) => o.id === question.correctOptionId);
+  if (!option) throw new Error(`選擇題找不到正解選項：${question.text}`);
+  return `${option.id}．${option.label}`;
 }
 function wrongOptionFor(question: QuizQuestion): { id: string; label: string } {
-  const option = question.options?.find((o) => o.id !== question.correctOptionId);
+  const option = question.options.find((o) => o.id !== question.correctOptionId);
   if (!option) throw new Error(`選擇題缺少非正解選項：${question.text}`);
   return option;
 }
@@ -154,10 +146,10 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
     const base: Record<string, unknown> = {
       phase: "WAIT_ROLL",
       players: [
-        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-fill-01", given: "分類", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
+        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
         { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
       ],
-      turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-fill-01"],
+      turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-choice-01"],
       deckState: { chance: [], fate: [], crisis: [] }, pending: null, banner: null, log: [],
       winnerIds: [], sharedRisk: 0, boardSize: 20, savedAt: Date.now(),
     };
@@ -221,8 +213,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
       // 其餘玩家同分並列用：答對 1、答錯 1，以驗證 rankPlayers 並列合併與第一列顯示全部姓名；
       // 2 人局時玩家 2 即唯一勝者，不受並列斷言影響。
       stats: i === 0
-        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-fill-01", given: "分類", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } }
-        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-fill-02"], attempts: [{ questionId: "q-fill-01", given: "分類", correct: true }, { questionId: "q-fill-02", given: "不知道", correct: false }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
+        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } }
+        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-choice-05"], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }, { questionId: "q-choice-05", given: "B", optionId: "B", correct: false }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
     }));
     state.turnIndex = 0;
   });
@@ -231,17 +223,12 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   const quiz = page.getByRole("dialog");
   await expect(quiz).toBeVisible();
   const qtext = (await quiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
-  // 依題型故意答錯以觸發破產；正解與「你的答案」都從題庫取，避免只認填空題。
+  // 故意選錯選項以觸發破產；正解與「你的答案」都從題庫取。
   const question = questionForText(qtext);
   const expectedAnswer = correctAnswerFor(question);
-  let givenText = "不知道";
-  if (question.kind === "choice") {
-    const wrong = wrongOptionFor(question);
-    givenText = `${wrong.id}．${wrong.label}`;
-    await quiz.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
-  } else {
-    await quiz.getByLabel("你的答案").fill("不知道");
-  }
+  const wrong = wrongOptionFor(question);
+  const givenText = `${wrong.id}．${wrong.label}`;
+  await quiz.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
   await quiz.getByRole("button", { name: "送出答案" }).click();
   await expect(quiz.getByText(/答錯了/)).toBeVisible();
   await quiz.getByRole("button", { name: "繼續" }).click();
@@ -463,12 +450,8 @@ test("偏好減少動態效果：特效有圖示＋文字且可跳過", async ({
   await expect(dialog).toBeVisible();
   const qtext = (await dialog.getByRole("heading", { level: 2 }).textContent()) ?? "";
   const question = questionForText(qtext);
-  if (question.kind === "choice") {
-    const wrong = wrongOptionFor(question);
-    await dialog.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
-  } else {
-    await dialog.getByLabel("你的答案").fill("不知道");
-  }
+  const wrong = wrongOptionFor(question);
+  await dialog.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
   await dialog.getByRole("button", { name: "送出答案" }).click();
   await expect(dialog.getByText(/答錯了/)).toBeVisible();
   // 特效在按「繼續」結算時才觸發且時限僅 500ms：點擊前先在頁面內裝 MutationObserver
@@ -893,11 +876,7 @@ test("卡片危機加碼連續流程並推進到破產結算（工單 19）", as
   const qtext = (await quiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
   const question = questionForText(qtext);
   await quiz.getByRole("radio", { name: /算力加碼/ }).check();
-  if (question.kind === "choice") {
-    await quiz.getByRole("button", { name: new RegExp(`^${question.correctOptionId}．`) }).click();
-  } else {
-    await quiz.getByLabel("你的答案").fill(correctAnswerFor(question));
-  }
+  await quiz.getByRole("button", { name: new RegExp(`^${question.correctOptionId}．`) }).click();
   await quiz.getByRole("button", { name: "送出答案" }).click();
   await expect(quiz.getByText(/加碼答對/)).toBeVisible();
   await quiz.getByRole("button", { name: "繼續" }).click();
@@ -923,12 +902,8 @@ test("卡片危機加碼連續流程並推進到破產結算（工單 19）", as
   const finalQuiz = page.getByRole("dialog");
   const finalText = (await finalQuiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
   const finalQuestion = questionForText(finalText);
-  if (finalQuestion.kind === "choice") {
-    const wrong = wrongOptionFor(finalQuestion);
-    await finalQuiz.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
-  } else {
-    await finalQuiz.getByLabel("你的答案").fill("一定不對的答案");
-  }
+  const finalWrong = wrongOptionFor(finalQuestion);
+  await finalQuiz.getByRole("button", { name: new RegExp(`^${finalWrong.id}．`) }).click();
   await finalQuiz.getByRole("button", { name: "送出答案" }).click();
   await finalQuiz.getByRole("button", { name: "繼續" }).click();
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible({ timeout: 30000 });

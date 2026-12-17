@@ -24,15 +24,13 @@ function setGpu(state: any, index: number, gpu: number) {
   return state;
 }
 
-// 依題型取得作答字串：填空用第一個正解，選擇用正解選項 id。
+// 依選擇題取得作答字串：正解選項 id。
 function answerOf(state: any) {
-  const q = state.pending.question;
-  return q.kind === "choice" ? q.correctOptionId : q.answers[0];
+  return state.pending.question.correctOptionId;
 }
 function wrongAnswerOf(state: any) {
   const q = state.pending.question;
-  if (q.kind === "choice") return q.options.find((o: any) => o.id !== q.correctOptionId).id;
-  return "一定不對的答案";
+  return q.options.find((o: any) => o.id !== q.correctOptionId).id;
 }
 
 
@@ -118,9 +116,7 @@ test("直接看答案：顯示正解與解析、不給分不扣分、不記答�
   assert.equal(revealed.players[0].stats.wrongIds.length, 0);
   assert.equal(revealed.players[0].stats.attempts.length, 1);
   assert.equal(revealed.players[0].stats.attempts[0].revealed, true);
-  const answerText = q.kind === "choice"
-    ? `${q.correctOptionId}．${q.options.find((o: any) => o.id === q.correctOptionId).label}`
-    : q.answers[0];
+  const answerText = `${q.correctOptionId}．${q.options.find((o: any) => o.id === q.correctOptionId).label}`;
   assert.ok(revealed.banner.includes(answerText));
   assert.match(revealed.banner, /不計分/);
   assert.match(revealed.banner, new RegExp(q.explanation.slice(0, 6)));
@@ -170,8 +166,8 @@ test("抽題：同 level 不重複、難度相符、抽完才重置該 level", (
   for (const id of level2Used) assert.ok(t.usedQuestions.includes(id));
 });
 
-test("選擇題：核心以同一個判定函式判正解、記錄選項 id，不信任 UI 傳來的 correct", () => {
-  const choice = (questions as any).questions.find((q: any) => q.kind === "choice");
+test("核心以同一個判定函式判正解、記錄選項 id，不信任 UI 傳來的 correct", () => {
+  const choice = (questions as any).questions.find((q: any) => q.level === 1);
   assert.ok(choice, "題庫應有選擇題");
   const atQuiz = (state: any) => ({
     ...structuredClone(state),
@@ -413,17 +409,17 @@ test("答題寫入 attempts.correct 與 given、topics 同步", () => {
   s = rollTo(s, 1);
   s = triggerTile(s, { board, questions, cards, config });
   const q = s.pending.question;
-  const wrong = resolveQuiz(s, { given: "亂填", config });
+  const wrongGiven = wrongAnswerOf(s);
+  const wrong = resolveQuiz(s, { given: wrongGiven, config });
   assert.equal(wrong.players[0].stats.attempts[0].correct, false);
-  assert.equal(wrong.players[0].stats.attempts[0].given, "亂填");
+  assert.equal(wrong.players[0].stats.attempts[0].given, wrongGiven);
+  assert.equal(wrong.players[0].stats.attempts[0].optionId, wrongGiven);
   assert.equal(wrong.players[0].stats.attempts[0].questionId, q.id);
   let s2 = newGame();
   s2 = rollTo(s2, 3);
   s2 = triggerTile(s2, { board, questions, cards, config });
   const q2 = s2.pending.question;
-  // level 2 可能是填空或選擇題：取該題型的正解再送出。
-  const answer = q2.kind === "choice" ? q2.correctOptionId : q2.answers[0];
-  const right = resolveQuiz(s2, { given: answer, config });
+  const right = resolveQuiz(s2, { given: q2.correctOptionId, config });
   assert.equal(right.players[0].stats.topics[q2.topic] ?? 0, 1);
   assert.equal(right.players[0].stats.attempts[0].correct, true);
 });

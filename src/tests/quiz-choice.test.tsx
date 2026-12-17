@@ -46,9 +46,10 @@ test("選擇題判定集中在純函式：選項 id 不分大小寫，正解文�
   expect(correctAnswerText(choice)).toBe("B．拒絕權限，找只要求必要權限的替代方案");
 });
 
-test("選擇題面板：顯示選項而非填空欄，選取後才可送出，結果按繼續才結算", () => {
+test("選擇題面板：顯示選項，選取後才可送出，結果按繼續才結算", () => {
   const { dialog, onAnswer } = renderPanel();
   expect(within(dialog).queryByLabelText("你的答案")).toBeNull();
+  expect(within(dialog).getByRole("group", { name: "選一個最合適的答案" })).toBeTruthy();
   expect(within(dialog).getAllByRole("button", { name: /^[ABC]．/ })).toHaveLength(3);
 
   fireEvent.click(within(dialog).getByRole("button", { name: "送出答案" }));

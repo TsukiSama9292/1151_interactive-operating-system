@@ -194,6 +194,16 @@ test("crises.success 不得大於 total；待處理卡 kind 必須合法", () =>
   badPending.pending = { kind: "mystery" };
   localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(badPending));
   assert.equal(load(config, board.tiles.length), null);
+
+  // 舊版填空 pending 不再可玩：缺四選項／correctOptionId 一律丟棄，不讓面板讀不到 options。
+  const oldFill = structuredClone(state());
+  oldFill.phase = "QUIZ";
+  oldFill.pending = {
+    kind: "quiz",
+    question: { id: "q-fill-old", kind: "fill", text: "舊填空題 ____", answers: ["答案"] },
+  };
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(oldFill));
+  assert.equal(load(config, board.tiles.length), null);
 });
 
 test("CRISIS 階段與待處理危機進 v3 存檔，重載後回到同一個危機", () => {

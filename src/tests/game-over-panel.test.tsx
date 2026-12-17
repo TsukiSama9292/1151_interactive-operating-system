@@ -5,11 +5,34 @@ import { render, screen } from "@testing-library/react";
 import GameOverPanel from "../components/GameOverPanel";
 import type { GameState, Question } from "../lib/types";
 
-const QUESTIONS = [
-  { id: "q-right", topic: "ai-basics", text: "答對的題目文字", answers: ["訓練"], explanation: "解一" },
-  { id: "q-wrong", topic: "ai-basics", text: "答錯的題目文字", answers: ["生成式 AI"], explanation: "解二" },
-  { id: "q-revealed", topic: "ai-basics", text: "直接看答案的題目文字", answers: ["分類"], explanation: "解三" },
-] as unknown as Question[];
+function choiceQuestion(
+  id: string,
+  text: string,
+  correctOptionId: string,
+  explanation: string,
+): Question {
+  return {
+    id,
+    kind: "choice",
+    level: 1,
+    topic: "ai-basics",
+    text,
+    options: [
+      { id: "A", label: "訓練" },
+      { id: "B", label: "生成式 AI" },
+      { id: "C", label: "分類" },
+      { id: "D", label: "不知道" },
+    ],
+    correctOptionId,
+    explanation,
+  };
+}
+
+const QUESTIONS: Question[] = [
+  choiceQuestion("q-right", "答對的題目文字", "A", "解一"),
+  choiceQuestion("q-wrong", "答錯的題目文字", "B", "解二"),
+  choiceQuestion("q-revealed", "直接看答案的題目文字", "C", "解三"),
+];
 
 function stateWithAttempts(): GameState {
   return {
@@ -26,8 +49,8 @@ function stateWithAttempts(): GameState {
         topics: { "ai-basics": 1 },
         wrongIds: ["q-wrong"],
         attempts: [
-          { questionId: "q-right", given: "訓練", correct: true },
-          { questionId: "q-wrong", given: "不知道", correct: false },
+          { questionId: "q-right", given: "A", optionId: "A", correct: true },
+          { questionId: "q-wrong", given: "D", optionId: "D", correct: false },
           { questionId: "q-revealed", given: "", correct: false, revealed: true },
         ],
         wagers: { double: 1, correct: 1, wrong: 0 },
