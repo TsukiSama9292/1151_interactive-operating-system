@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 // Vitest：攝影機生命週期（工單 04）— 只在使用者點擊後索取權限，關閉時釋放 track
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { detectBoard, frameToGray, isRunning, start, stop } from "../lib/camera";
+import {
+  detectBoard, frameToGray, isRunning, listVideoDevices, onTrackEnded,
+  selectedCameraDevice, start, stop, switchCamera,
+} from "../lib/camera";
 import { vision } from "../lib/data";
 
 beforeEach(() => {
@@ -93,6 +96,75 @@ test("授權對話框還開著時重複點擊不建立第二條 stream", async (
 test("瀏覽器不支援攝影機時回 UNSUPPORTED，不中斷遊戲", async () => {
   vi.stubGlobal("navigator", {});
   await expect(start(document.createElement("video"))).rejects.toMatchObject({ code: "UNSUPPORTED" });
+});
+
+test("列舉 videoinput：只回相機、無標籤時序號命名；不支援時回空陣列", async () => {
+  vi.stubGlobal("navigator", {
+    mediaDevices: {
+      getUserMedia: vi.fn(),
+      enumerateDevices: vi.fn().mockResolvedValue([
+        { deviceId: "a", kind: "videoinput", label: "USB 相機" },
+        { deviceId: "b", kind: "audioinput", label: "麥克風" },
+        { deviceId: "c", kind: "videoinput", label: "" },
+      ]),
+    },
+  });
+  await expect(listVideoDevices()).resolves.toEqual([
+    { deviceId: "a", label: "USB 相機" },
+    { deviceId: "c", label: "相機 2" },
+  ]);
+
+  vi.stubGlobal("navigator", { mediaDevices: {} });
+  await expect(listVideoDevices()).resolves.toEqual([]);
+});
+
+test("ideal 約束失敗退回最低可用約束；切換裝置先停舊 track 且只記在記憶體", async () => {
+  const track1 = { stop: vi.fn() };
+  const stream1 = { getTracks: () => [track1] };
+  const track2 = { stop: vi.fn() };
+  const stream2 = { getTracks: () => [track2] };
+  const getUserMedia = vi.fn()
+    .mockRejectedValueOnce(new Error("OverconstrainedError"))
+    .mockResolvedValueOnce(stream1)
+    .mockResolvedValueOnce(stream2);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia, enumerateDevices: vi.fn().mockResolvedValue([]) } });
+  const video = document.createElement("video");
+
+  await expect(start(video)).resolves.toBe(stream1);
+  expect(getUserMedia).toHaveBeenCalledTimes(2);
+  expect(getUserMedia.mock.calls[1][0]).toEqual({ video: true });
+
+  await switchCamera(video, "cam2");
+  expect(track1.stop).toHaveBeenCalledTimes(1);
+  expect(selectedCameraDevice()).toBe("cam2");
+  expect(localStorage.length).toBe(0);
+  stop(video);
+});
+
+test("track ended 通知訂閱者（相機被拔掉）；stop 後不再通知", async () => {
+  const listeners: Record<string, () => void> = {};
+  const track = {
+    stop: vi.fn(),
+    addEventListener: (name: string, cb: () => void) => { listeners[name] = cb; },
+  };
+  const stream = { getTracks: () => [track] };
+  const stream2 = { getTracks: () => [{ stop: vi.fn() }] };
+  vi.stubGlobal("navigator", {
+    mediaDevices: { getUserMedia: vi.fn().mockResolvedValueOnce(stream).mockResolvedValueOnce(stream2) },
+  });
+  const onEnded = vi.fn();
+  onTrackEnded(onEnded);
+  const video = document.createElement("video");
+  await start(video);
+  listeners.ended?.();
+  expect(onEnded).toHaveBeenCalledTimes(1);
+  expect(isRunning()).toBe(false);
+  // 中斷後重新開啟應取得新 stream，不是死串流。
+  await expect(start(video)).resolves.toBe(stream2);
+  stop(video);
+  listeners.ended?.();
+  expect(onEnded).toHaveBeenCalledTimes(1);
+  onTrackEnded(null);
 });
 
 test("無影片尺寸或無影格時降級回 null，不拋未處理例外", () => {

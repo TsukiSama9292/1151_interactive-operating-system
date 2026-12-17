@@ -10,6 +10,7 @@ import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/f
 import { walkPlan } from "../lib/board-animation";
 import { NARROW_STAGE_QUERY } from "../lib/board-space";
 import * as camera from "../lib/camera";
+import { createBlackFrameDetector } from "../lib/camera-diagnostics";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
 import { nowMs, trackingLost } from "../lib/ar-tracking";
 import { effectSpec } from "../lib/ar-content";
@@ -57,6 +58,8 @@ export default function Game() {
   const [cornerCount, setCornerCount] = useState(0);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   const [arDrawerOpen, setArDrawerOpen] = useState(false);
+  const [videoDevices, setVideoDevices] = useState<camera.VideoDeviceInfo[]>([]);
+  const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
   const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
   const [arWaiting, setArWaiting] = useState(false);
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
@@ -89,6 +92,7 @@ export default function Game() {
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generation = useRef(0);
   const cameraOnRef = useRef(false);
+  const blackShownRef = useRef(false);
   const lastSeenRef = useRef(0);
   const stateRef = useRef<GameState | null>(null);
   const undoRef = useRef<GameState[]>([]);
@@ -287,6 +291,17 @@ export default function Game() {
     advance(restored, { snapshot: false });
   }
 
+  // 相機中途被拔／串流中斷（工單 16）：明確提示並退回手動操作，不假裝仍在辨識。
+  useEffect(() => {
+    camera.onTrackEnded(() => {
+      if (!cameraOnRef.current) return;
+      cameraOnRef.current = false;
+      setCameraOn(false);
+      setCvStatus("相機已中斷，請重新開啟，或改用滑鼠／方向鍵完成遊戲。");
+    });
+    return () => camera.onTrackEnded(null);
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const resize = () => {
@@ -384,6 +399,7 @@ export default function Game() {
   // 相機開著就持續更新疊合（回合提示、GPU 牌），只有 MOVING 階段才承認移動。
   async function runDetection() {
     const gen = ++generation.current;
+    const blackDetector = createBlackFrameDetector();
     try {
       const cv = fakeCvEnabled() ? null : await camera.loadOpenCV();
       while (gen === generation.current && cameraOnRef.current) {
@@ -412,6 +428,16 @@ export default function Game() {
             break;
           }
           const result = camera.detectBoard(videoRef.current, cv, vision);
+          // 全黑診斷（工單 16）：持續約 2.5 秒黑幀時中文指引，恢復後自動清除，不清空遊戲。
+          const luminance = camera.sampleFrameLuminance(videoRef.current);
+          const blackState = luminance ? blackDetector.sample(nowMs(), luminance) : "ok";
+          if (blackState === "black" && !blackShownRef.current) {
+            blackShownRef.current = true;
+            setCvStatus("畫面持續全黑：請確認鏡頭蓋已取下、USB 線連接正常，或更換上方相機；仍可改用滑鼠／方向鍵完成遊戲。");
+          } else if (blackState === "ok" && blackShownRef.current) {
+            blackShownRef.current = false;
+            setCvStatus("");
+          }
           if (videoRef.current?.videoWidth) {
             setVideoSize({ width: videoRef.current.videoWidth, height: videoRef.current.videoHeight });
           }
@@ -474,6 +500,8 @@ export default function Game() {
     try {
       // 只在這一步（使用者點擊）索取攝影機權限。
       if (!fakeCvEnabled()) await camera.start(videoRef.current!);
+      setVideoDevices(await camera.listVideoDevices());
+      setSelectedDevice(camera.selectedCameraDevice());
       cameraOnRef.current = true;
       lastSeenRef.current = nowMs();
       setArWaiting(false);
@@ -713,6 +741,24 @@ export default function Game() {
             message={cameraMessage}
             summary={cameraSummary}
             lost={arWaiting}
+            devices={videoDevices}
+            deviceId={selectedDevice}
+            onDeviceChange={(id) => {
+              setSelectedDevice(id);
+              blackShownRef.current = false;
+              void camera.switchCamera(videoRef.current!, id)
+                .then(async () => {
+                  setCvStatus("");
+                  setVideoDevices(await camera.listVideoDevices());
+                  // 切換期間舊迴圈可能已因 !isRunning 退出：重新啟動偵測（generation 守衛不重複）。
+                  void runDetection();
+                })
+                .catch(() => {
+                  cameraOnRef.current = false;
+                  setCameraOn(false);
+                  setCvStatus("無法切換相機，請重新開啟相機，或改用滑鼠／方向鍵完成遊戲。");
+                });
+            }}
             guide={cameraOn ? {
               text: cornerCount < cornerTotal
                 ? `請把棋盤四角對準取景框（${cornerCount}/${cornerTotal}）`

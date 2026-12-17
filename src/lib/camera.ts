@@ -3,18 +3,57 @@
 // 畫面只留在瀏覽器記憶體：不截圖、不上傳、不寫 localStorage。
 
 import { createPipeline } from "./vision";
+import {
+  fallbackVideoConstraints, frameLuminanceStats, idealVideoConstraints, videoDeviceLabel,
+  type LuminanceStats,
+} from "./camera-diagnostics";
 
 let stream: MediaStream | null = null;
 let startPromise: Promise<MediaStream> | null = null;
 let startGeneration = 0;
 let cvPromise: Promise<any> | null = null;
 let pipeline: ReturnType<typeof createPipeline> | null = null;
+// 選定裝置只記在本次工作階段記憶體（工單 16）：不寫 localStorage。
+let rememberedDeviceId: string | null = null;
+let trackEndedCallback: (() => void) | null = null;
+let endedSuppressed = false;
 
 export function isRunning() {
   return stream !== null;
 }
 
-export function start(video: HTMLVideoElement, { width = 1280, height = 720 } = {}) {
+export function selectedCameraDevice(): string | null {
+  return rememberedDeviceId;
+}
+
+/** 訂閱 track ended（相機被拔掉／串流中斷）；傳 null 取消訂閱。 */
+export function onTrackEnded(callback: (() => void) | null) {
+  trackEndedCallback = callback;
+}
+
+export interface VideoDeviceInfo {
+  deviceId: string;
+  label: string;
+}
+
+/** 列舉 videoinput；不支援或失敗回空陣列（UI 據此不顯示選擇器）。 */
+export async function listVideoDevices(): Promise<VideoDeviceInfo[]> {
+  const devices = navigator.mediaDevices?.enumerateDevices;
+  if (typeof devices !== "function") return [];
+  try {
+    const all = await devices.call(navigator.mediaDevices);
+    return all
+      .filter((d) => d.kind === "videoinput")
+      .map((d, index) => ({ deviceId: d.deviceId, label: videoDeviceLabel(d.label, index) }));
+  } catch {
+    return [];
+  }
+}
+
+export function start(
+  video: HTMLVideoElement,
+  { width = 1280, height = 720, deviceId }: { width?: number; height?: number; deviceId?: string } = {}
+) {
   if (stream) return Promise.resolve(stream);
   // 授權對話框還開著時重複點擊不能建立第二條 stream（第一條會泄漏）。
   if (startPromise) return startPromise;
@@ -24,8 +63,29 @@ export function start(video: HTMLVideoElement, { width = 1280, height = 720 } = 
     return Promise.reject(error);
   }
   const generation = ++startGeneration;
-  startPromise = navigator.mediaDevices
-    .getUserMedia({ video: { width, height } })
+  const targetDevice = deviceId ?? rememberedDeviceId ?? undefined;
+  if (targetDevice) rememberedDeviceId = targetDevice;
+  endedSuppressed = false;
+  const mediaDevices = navigator.mediaDevices;
+  const tryStart = async (): Promise<MediaStream> => {
+    try {
+      return await mediaDevices.getUserMedia(
+        width === 1280 && height === 720
+          ? (idealVideoConstraints(targetDevice) as MediaStreamConstraints)
+          : { video: { width, height, ...(targetDevice ? { deviceId: { exact: targetDevice } } : {}) } }
+      );
+    } catch (error) {
+      // 只有解析度／裝置不可用才退回最低可用約束；權限被拒不要重複彈窗（工單 16）。
+      const name = (error as { name?: string })?.name ?? "";
+      const message = (error as { message?: string })?.message ?? "";
+      const retryable = /Overconstrained|NotFound/.test(name) || /Overconstrained|NotFound/.test(message);
+      if (!retryable) throw error;
+      // 已失敗的指定裝置不再記住，避免拔除的 USB 相機被永遠重試。
+      rememberedDeviceId = null;
+      return mediaDevices.getUserMedia(fallbackVideoConstraints() as MediaStreamConstraints);
+    }
+  };
+  startPromise = tryStart()
     .then((next) => {
       // 若期間已關閉辨識，立刻釋放遲到的 stream，不留未熄燈的 track。
       if (generation !== startGeneration) {
@@ -34,6 +94,13 @@ export function start(video: HTMLVideoElement, { width = 1280, height = 720 } = 
       }
       stream = next;
       video.srcObject = next;
+      for (const track of next.getTracks()) {
+        track.addEventListener?.("ended", () => {
+          // 串流已死就清除引用：下次 start 不會拿到死 stream（工單 16）。
+          if (stream === next) stream = null;
+          if (!endedSuppressed) trackEndedCallback?.();
+        });
+      }
       // 只設定 srcObject 不會自動播放；停在第一幀會讓辨識永遠拿到空白畫面。
       try {
         const played = video.play();
@@ -49,8 +116,16 @@ export function start(video: HTMLVideoElement, { width = 1280, height = 720 } = 
   return startPromise;
 }
 
+/** 切換相機：記住選擇（僅記憶體）、立即停止舊 track，再以新裝置啟動。 */
+export async function switchCamera(video: HTMLVideoElement, deviceId: string) {
+  rememberedDeviceId = deviceId;
+  stop(video);
+  return start(video, { deviceId });
+}
+
 export function stop(video?: HTMLVideoElement | null) {
   startGeneration += 1;
+  endedSuppressed = true;
   stream?.getTracks().forEach((track) => track.stop()); // 錄影指示燈必須熄滅
   stream = null;
   startPromise = null;
@@ -123,6 +198,27 @@ export function detectBoard(video: HTMLVideoElement | null, cv: any, refs: any) 
     return null;
   } finally {
     gray.delete();
+  }
+}
+
+/** 取樣目前影格亮度（32×18 灰階）：供全黑診斷；無尺寸或 canvas 不可用回 null。只留在記憶體。 */
+export function sampleFrameLuminance(video: HTMLVideoElement | null): LuminanceStats | null {
+  if (!video?.videoWidth || !video.videoHeight) return null;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 32;
+    canvas.height = 18;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(video, 0, 0, 32, 18);
+    const data = ctx.getImageData(0, 0, 32, 18).data;
+    const gray = new Uint8Array(32 * 18);
+    for (let i = 0; i < gray.length; i++) {
+      gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    }
+    return frameLuminanceStats(gray);
+  } catch {
+    return null;
   }
 }
 

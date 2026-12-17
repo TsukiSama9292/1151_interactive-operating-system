@@ -360,6 +360,15 @@ a.btn {
   color: color-mix(in srgb, var(--c-surface) 82%, transparent);
   font-size: var(--fs-xs);
 }
+.camera-device {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.camera-device select { min-height: 44px; }
 .board-stage {
   position: absolute;
   inset: 0;
