@@ -72,6 +72,99 @@ def marker_group(mid: int, x: int, y: int, cell: int) -> str:
 
 LEVEL_NAMES = {1: "基礎", 2: "進階", 3: "挑戰"}
 
+# 格磚主題（工單 17）：與 src/lib/tile-models.ts 同一對應，data-theme 供契約測試核對，勿只改一邊。
+EVENT_THEME_BY_NAME = {
+    "算力補給": "event-energy-tower",
+    "停機維護": "event-gate",
+    "綠能機房": "event-turbine",
+    "資料外洩": "event-lock",
+    "違規訓練": "event-gavel",
+    "模型上線": "event-rocket",
+}
+
+
+def theme_for_tile(tile) -> str:
+    t = tile["type"]
+    if t == "start":
+        return "go-arch"
+    if t == "chance":
+        return "chance-device"
+    if t == "fate":
+        return "fate-crystal"
+    if t == "jail":
+        return "jail-bars"
+    if t == "quiz":
+        return f"quiz-{tile.get('level', 1)}"
+    return EVENT_THEME_BY_NAME.get(tile.get("name", ""), "event-generic")
+
+
+def theme_motif(theme_id: str, cx: float, cy: float, color: str) -> str:
+    """格面中央上方約 44px 的主題小圖（與 3D 格磚模型同主題、同一套線條語言）。"""
+    s = f'fill="none" stroke="{color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"'
+    if theme_id == "go-arch":
+        body = f'<path d="M{cx-17:.0f},{cy+13:.0f} V{cy-4:.0f} A17,17 0 0 1 {cx+17:.0f},{cy-4:.0f} V{cy+13:.0f}" {s}/>'
+    elif theme_id.startswith("quiz-"):
+        level = int(theme_id[-1])
+        hh = {1: 20, 2: 28, 3: 36}[level]
+        body = (
+            f'<rect x="{cx-9:.0f}" y="{cy+14-hh:.0f}" width="18" height="{hh}" {s}/>'
+            f'<path d="M{cx-13:.0f},{cy+14-hh:.0f} L{cx:.0f},{cy+14-hh-9:.0f} L{cx+13:.0f},{cy+14-hh:.0f}" {s}/>'
+            + "".join(f'<circle cx="{cx + (i-(level-1)/2)*11:.0f}" cy="{cy+24:.0f}" r="2.6" fill="{color}" stroke="none"/>' for i in range(level))
+        )
+    elif theme_id == "chance-device":
+        body = (
+            f'<rect x="{cx-13:.0f}" y="{cy-16:.0f}" width="26" height="32" rx="3" {s} transform="rotate(-12 {cx:.0f} {cy:.0f})"/>'
+            f'<path d="M{cx:.0f},{cy-7:.0f} L{cx+6:.0f},{cy:.0f} L{cx:.0f},{cy+7:.0f} L{cx-6:.0f},{cy:.0f} Z" {s}/>'
+        )
+    elif theme_id == "fate-crystal":
+        body = (
+            f'<path d="M{cx:.0f},{cy-18:.0f} L{cx+5:.0f},{cy-5:.0f} L{cx+18:.0f},{cy:.0f} L{cx+5:.0f},{cy+5:.0f} L{cx:.0f},{cy+18:.0f} L{cx-5:.0f},{cy+5:.0f} L{cx-18:.0f},{cy:.0f} L{cx-5:.0f},{cy-5:.0f} Z" {s}/>'
+            f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="3" fill="{color}" stroke="none"/>'
+        )
+    elif theme_id == "jail-bars":
+        bars = "".join(f'<line x1="{cx+dx:.0f}" y1="{cy-15:.0f}" x2="{cx+dx:.0f}" y2="{cy+15:.0f}" {s}/>' for dx in (-12, 0, 12))
+        body = bars + f'<line x1="{cx-18:.0f}" y1="{cy-15:.0f}" x2="{cx+18:.0f}" y2="{cy-15:.0f}" {s}/><line x1="{cx-18:.0f}" y1="{cy+15:.0f}" x2="{cx+18:.0f}" y2="{cy+15:.0f}" {s}/>'
+    elif theme_id == "event-energy-tower":
+        body = (
+            f'<path d="M{cx-11:.0f},{cy+16:.0f} L{cx-6:.0f},{cy-6:.0f} L{cx+6:.0f},{cy-6:.0f} L{cx+11:.0f},{cy+16:.0f}" {s}/>'
+            f'<path d="M{cx+3:.0f},{cy-16:.0f} L{cx-5:.0f},{cy-1:.0f} L{cx+1:.0f},{cy-1:.0f} L{cx-3:.0f},{cy+12:.0f}" {s}/>'
+        )
+    elif theme_id == "event-gate":
+        body = (
+            f'<rect x="{cx-16:.0f}" y="{cy-10:.0f}" width="6" height="26" {s}/>'
+            f'<rect x="{cx+10:.0f}" y="{cy-10:.0f}" width="6" height="26" {s}/>'
+            f'<rect x="{cx-20:.0f}" y="{cy-16:.0f}" width="40" height="7" {s}/>'
+        )
+    elif theme_id == "event-turbine":
+        import math
+        blades = ""
+        for k in range(3):
+            a = -math.pi / 2 + k * 2 * math.pi / 3
+            blades += f'<line x1="{cx:.0f}" y1="{cy:.0f}" x2="{cx+16*math.cos(a):.0f}" y2="{cy+16*math.sin(a):.0f}" {s}/>'
+        body = blades + f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="3.5" fill="{color}" stroke="none"/><line x1="{cx:.0f}" y1="{cy:.0f}" x2="{cx:.0f}" y2="{cy+18:.0f}" {s}/>'
+    elif theme_id == "event-lock":
+        body = (
+            f'<path d="M{cx-9:.0f},{cy:.0f} V{cy-6:.0f} A9,9 0 0 1 {cx+9:.0f},{cy-6:.0f} V{cy:.0f}" {s}/>'
+            f'<rect x="{cx-14:.0f}" y="{cy:.0f}" width="28" height="20" rx="3" {s}/>'
+            f'<circle cx="{cx:.0f}" cy="{cy+10:.0f}" r="3" fill="{color}" stroke="none"/>'
+        )
+    elif theme_id == "event-gavel":
+        body = (
+            f'<g transform="rotate(35 {cx:.0f} {cy:.0f})">'
+            f'<rect x="{cx-13:.0f}" y="{cy-16:.0f}" width="26" height="9" {s}/>'
+            f'<line x1="{cx:.0f}" y1="{cy-7:.0f}" x2="{cx:.0f}" y2="{cy+14:.0f}" {s}/></g>'
+            f'<line x1="{cx-14:.0f}" y1="{cy+18:.0f}" x2="{cx+14:.0f}" y2="{cy+18:.0f}" {s}/>'
+        )
+    elif theme_id == "event-rocket":
+        body = (
+            f'<path d="M{cx:.0f},{cy-18:.0f} C{cx+9:.0f},{cy-8:.0f} {cx+9:.0f},{cy+2:.0f} {cx+9:.0f},{cy+8:.0f} L{cx-9:.0f},{cy+8:.0f} C{cx-9:.0f},{cy+2:.0f} {cx-9:.0f},{cy-8:.0f} {cx:.0f},{cy-18:.0f}" {s}/>'
+            f'<circle cx="{cx:.0f}" cy="{cy-2:.0f}" r="3.5" {s}/>'
+            f'<path d="M{cx-4:.0f},{cy+12:.0f} L{cx:.0f},{cy+19:.0f} L{cx+4:.0f},{cy+12:.0f}" {s}/>'
+        )
+    else:
+        body = f'<rect x="{cx-12:.0f}" y="{cy-14:.0f}" width="24" height="28" {s}/>'
+    return f'<g data-theme-motif="{theme_id}">{body}</g>'
+
 
 def sub_label(tile) -> str:
     if tile["type"] == "quiz":
@@ -129,14 +222,17 @@ def build_board_svg() -> str:
         w = CELL - 6
         label = TYPE_LABEL.get(tile["type"], tile["name"])
         sub = sub_label(tile)
-        parts.append(f'<g data-tile-index="{idx}" class="tile tile-{tile["type"]}">')
+        theme_id = theme_for_tile(tile)
+        stroke_color = TYPE_FILL[tile["type"]][1]
+        parts.append(f'<g data-tile-index="{idx}" data-theme="{theme_id}" class="tile tile-{tile["type"]}">')
         parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{w}" rx="10"/>')
+        parts.append(theme_motif(theme_id, x + w / 2, y + 34, stroke_color))
         parts.append(
-            f'<text x="{x + w/2:.0f}" y="{y + w/2 - 8:.0f}" text-anchor="middle" font-size="30">{label}</text>'
+            f'<text x="{x + w/2:.0f}" y="{y + w/2 + 14:.0f}" text-anchor="middle" font-size="30">{label}</text>'
         )
         if sub:
             parts.append(
-                f'<text x="{x + w/2:.0f}" y="{y + w/2 + 30:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
+                f'<text x="{x + w/2:.0f}" y="{y + w/2 + 46:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
             )
         parts.append("</g>")
     # 四角 ArUco（外框外側，中心 (60,60)/(930,60)/(930,930)/(60,930)）
@@ -264,8 +360,10 @@ def main():
     for pid in (10, 11, 12, 13):
         (assets / f"piece-{pid}.svg").write_text(build_piece_svg(pid), encoding="utf-8")
     build_fixture()
-    # vision.json 定版幾何（與上方一致）
-    vision = {
+    # vision.json 定版幾何（與上方一致）；其餘欄位（refine/prefilter 等）保留不覆寫。
+    vision_path = ROOT / "src/data/vision.json"
+    vision = json.loads(vision_path.read_text(encoding="utf-8")) if vision_path.exists() else {}
+    vision.update({
         "dictionary": "DICT_4X4_50",
         "cornerIds": [0, 1, 2, 3],
         "playerIds": [10, 11, 12, 13],
@@ -274,7 +372,7 @@ def main():
         "cell": CELL,
         "size": SIZE,
         "minStableFrames": 3,
-    }
+    })
     (ROOT / "src/data/vision.json").write_text(
         json.dumps(vision, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

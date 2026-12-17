@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { arucoMarkers as markers, fixture } from "../lib/data";
+import { arucoMarkers as markers, board, fixture } from "../lib/data";
+import { themeForTile } from "../lib/tile-models";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -44,6 +45,18 @@ test("可列印棋盤 SVG 含 4 個角標與 20 格（6x6、500mm）", () => {
   }
   assert.match(svg, /viewBox="0 0 990 990"/);
   assert.match(svg, /width="500mm"/);
+});
+
+test("列印棋盤同步 13 款格磚主題：每格 data-theme 與 3D 主題規格一致（工單 17）", () => {
+  const svg = read("assets/board-layout.svg");
+  const expected = new Map(board.tiles.map((t) => [t.index, themeForTile(t).themeId]));
+  const found = [...svg.matchAll(/data-tile-index="(\d+)"[^>]*data-theme="([^"]+)"/g)]
+    .map((m) => [Number(m[1]), m[2]] as const);
+  assert.equal(found.length, 20, "20 格都要標 data-theme");
+  for (const [index, themeId] of found) {
+    assert.equal(themeId, expected.get(index), `格 ${index} 主題`);
+  }
+  assert.equal(new Set(found.map(([, t]) => t)).size, 13, "13 款主題齊備");
 });
 
 test("四張代表物貼紙：唯一 ID、頂面落在摺線內、側面含玩家編號", () => {
