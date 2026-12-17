@@ -14,6 +14,7 @@ interface MinimapProps {
   moveTarget: number | null;
   onInspect: (index: number) => void;
   onMove: (index: number) => void;
+  onClose?: () => void;
 }
 
 type Direction = "up" | "down" | "left" | "right";
@@ -40,7 +41,7 @@ function neighborOf(cells: MinimapCell[], current: MinimapCell, direction: Direc
 }
 
 export default function Minimap({
-  board, players, turnIndex, moveTarget, onInspect, onMove,
+  board, players, turnIndex, moveTarget, onInspect, onMove, onClose,
 }: MinimapProps) {
   const space = useMemo(() => createBoardSpace(board), [board]);
   const cells = useMemo(() => minimapLayout(space), [space]);
@@ -68,8 +69,20 @@ export default function Minimap({
   }
 
   return (
-    <section className="minimap" aria-label="棋盤小地圖">
-      <p className="minimap-title">小地圖</p>
+    <section className="minimap" id="board-minimap" aria-label="棋盤小地圖">
+      <div className="minimap-head">
+        <p className="minimap-title">小地圖</p>
+        {onClose && (
+          <button
+            className="btn ghost minimap-close"
+            type="button"
+            aria-label="收合小地圖"
+            onClick={onClose}
+          >
+            收合
+          </button>
+        )}
+      </div>
       <div className="minimap-grid" role="group" aria-label="以方向鍵選格，Enter 檢視" onKeyDown={(event) => {
         const index = Number((event.target as HTMLElement).dataset.index);
         const cell = cells.find((item) => item.index === index);

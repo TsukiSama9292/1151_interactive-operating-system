@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 
 test("列印素材頁：主畫面可進入，四張展開圖與 30 張 GPU 完整呈現", async ({ page }) => {
   await page.goto("/");
+  const settings = page.getByRole("button", { name: "設定" });
+  await expect(settings).toBeVisible();
+  await settings.click();
   const link = page.getByRole("link", { name: "列印素材" });
   await expect(link).toBeVisible();
   await link.click();

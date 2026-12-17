@@ -9,13 +9,18 @@ interface PlayerListProps {
   board?: { tiles: Tile[] };
   bank: number;
   gpuTotal: number;
+  showDetails: boolean;
+  onToggleDetails: () => void;
 }
 
-// 四位玩家卡：顏色＋編號、GPU、答對／答錯同屏可見；目前回合以 aria-current 標記。
-export default function PlayerList({ players, turnIndex, active, board, bank, gpuTotal }: PlayerListProps) {
+// 玩家列預設精簡：只留編號、名稱與 GPU；答對／答錯、所在格與銀行收進「詳情」。
+export default function PlayerList({
+  players, turnIndex, active, board, bank, gpuTotal, showDetails, onToggleDetails,
+}: PlayerListProps) {
   return (
     <section className="player-hud" aria-label="玩家狀態">
-      <ul className="players">
+      <div className="player-hud-row">
+        <ul className="players">
         {players.map((player, index) => {
           const isActive = active && index === turnIndex;
           const skip = player.skipTurns ? `・暫停 ${player.skipTurns}` : "";
@@ -29,14 +34,31 @@ export default function PlayerList({ players, turnIndex, active, board, bank, gp
               <span className={`piece-dot piece-${player.id}`} aria-hidden="true">
                 {playerNumber(player.id)}
               </span>
-              <span className="pname">{player.name}{isActive && <span className="turn-tag">目前回合</span>}</span>
+              <span className="pname">
+                {player.name}
+                {showDetails && isActive && <span className="turn-tag">目前回合</span>}
+              </span>
               <span className="pgpu"><GpuChip />{player.gpu} GPU{skip}</span>
-              <span className="pstat">答對 {player.stats.correct}・答錯 {player.stats.wrong}{here ? `・在 ${here}` : ""}</span>
+              {showDetails && (
+                <span className="pstat">答對 {player.stats.correct}・答錯 {player.stats.wrong}{here ? `・在 ${here}` : ""}</span>
+              )}
             </li>
           );
         })}
-      </ul>
-      <p className="bank-line">銀行 <GpuChip /> {bank}／{gpuTotal} GPU</p>
+        </ul>
+        <button
+          className="btn ghost hud-details-toggle"
+          type="button"
+          aria-expanded={showDetails}
+          aria-label={showDetails ? "收合玩家詳情" : "顯示玩家詳情"}
+          onClick={onToggleDetails}
+        >
+          {showDetails ? "收合" : "詳情"}
+        </button>
+      </div>
+      {showDetails && (
+        <p className="bank-line">銀行 <GpuChip /> {bank}／{gpuTotal} GPU</p>
+      )}
     </section>
   );
 }

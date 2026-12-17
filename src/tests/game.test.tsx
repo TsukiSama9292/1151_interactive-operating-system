@@ -33,6 +33,17 @@ function currentPlayerName(): string {
   return document.querySelector(".player[aria-current='true'] .pname")?.firstChild?.textContent ?? "";
 }
 
+function openPlayerDetails() {
+  fireEvent.click(screen.getByRole("button", { name: "顯示玩家詳情" }));
+}
+
+function openSettings() {
+  if (!screen.queryByRole("group", { name: "遊戲設定" })) {
+    fireEvent.click(screen.getByRole("button", { name: "設定" }));
+  }
+  return screen.getByRole("group", { name: "遊戲設定" });
+}
+
 // 填空題輸入答案；選擇題按選項。value 可指定刻意答錯的內容。
 function submitQuiz(dialog: HTMLElement, question: Question | undefined, value?: string) {
   const input = within(dialog).queryByLabelText("你的答案");
@@ -89,12 +100,14 @@ test("擲骰 → 手動選格 → 答對 → 換手且 GPU 增加", async () => 
   fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
 
   expect(screen.queryByRole("dialog")).toBeNull();
+  openPlayerDetails();
   expect(screen.getByText(/答對 1・答錯 0/)).toBeTruthy();
   expect(currentPlayerName()).toBe("玩家 2");
 });
 
 test("答錯先顯示圖示＋文字與解析，繼續後才扣分（不只靠顏色）", async () => {
   render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "顯示玩家詳情" }));
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
 
@@ -133,6 +146,7 @@ test("答案欄空白按直接看答案：顯示正解與解析、不計分並�
   expect(screen.queryByRole("dialog")).toBeNull();
   // 換手到玩家 2；兩人仍是 3 GPU，共同判定不記答對也不記答錯。
   expect(currentPlayerName()).toBe("玩家 2");
+  openPlayerDetails();
   const statCells = [...container.querySelectorAll(".pstat")].map((node) => node.textContent ?? "");
   expect(statCells.length).toBeGreaterThan(0);
   expect(statCells.every((text) => text.startsWith("答對 0・答錯 0"))).toBe(true);
@@ -151,35 +165,46 @@ test("HUD：回合橫幅說明誰的回合與下一步，玩家卡有編號、GP
   expect(cards.length).toBeGreaterThan(0);
   expect(cards[0].querySelector(".piece-dot")?.textContent).toBe("1");
   expect(cards[0].querySelector(".pgpu")?.textContent).toContain("3 GPU");
-  expect(cards[0].querySelector(".pstat")?.textContent).toMatch(/答對 0・答錯 0/);
+  // 精簡模式不顯示統計與銀行列。
+  expect(cards[0].querySelector(".pstat")).toBeNull();
+  expect(screen.queryByText(/銀行/)).toBeNull();
+  const toggle = screen.getByRole("button", { name: "顯示玩家詳情" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
+  expect(screen.getByRole("button", { name: "收合玩家詳情" }).getAttribute("aria-expanded")).toBe("true");
+  expect(container.querySelector(".player .pstat")?.textContent).toMatch(/答對 0・答錯 0/);
+  expect(container.querySelector(".turn-tag")?.textContent).toBe("目前回合");
+  expect(screen.getByText(/銀行 21／30 GPU/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "收合玩家詳情" }));
+  expect(container.querySelector(".player .pstat")).toBeNull();
 });
 
-test("一畫面一主行動：等待擲骰時手動確認禁用，且不重複顯示多餘提示文字", async () => {
-  render(<Game />);
+test("一畫面一主行動：等待擲骰時只留必要控制，且不重複顯示多餘提示文字", async () => {
+  const { container } = render(<Game />);
   await screen.findByRole("button", { name: "擲骰" });
-  const confirm = screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" });
-  expect(confirm).toHaveProperty("disabled", true);
+  expect(screen.queryByRole("button", { name: "以目前辨識到的代表物位置確認移動" })).toBeNull();
+  expect(container.querySelector(".dice")).toBeNull();
   expect(screen.queryByText(/輪到移動時才能確認/)).toBeNull();
   expect(screen.queryByText(/請擲骰開始回合/)).toBeNull();
   expect(screen.getByRole("group", { name: "回合行動" })).toBeTruthy();
 });
 
-test("事件紀錄可收起與展開，收起後不佔棋盤空間", async () => {
+test("事件紀錄預設收起，可展開與收起且收起後不佔棋盤空間", async () => {
   render(<Game />);
   await screen.findByText("玩家 1 的回合");
-  const collapse = screen.getByRole("button", { name: "收起事件紀錄" });
-  expect(collapse.getAttribute("aria-expanded")).toBe("true");
-  expect(screen.getByRole("heading", { name: "事件紀錄" })).toBeTruthy();
-
-  fireEvent.click(collapse);
   expect(screen.queryByRole("heading", { name: "事件紀錄" })).toBeNull();
   const expand = screen.getByRole("button", { name: "展開事件紀錄" });
   expect(expand.getAttribute("aria-expanded")).toBe("false");
-  expect(screen.getAllByText(/還沒有事件/).length).toBeGreaterThan(0);
 
   fireEvent.click(expand);
   expect(screen.getByRole("heading", { name: "事件紀錄" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "收起事件紀錄" }).getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByText(/還沒有事件/)).toBeTruthy();
+  const collapse = screen.getByRole("button", { name: "收起事件紀錄" });
+  expect(collapse.getAttribute("aria-expanded")).toBe("true");
+
+  fireEvent.click(collapse);
+  expect(screen.queryByRole("heading", { name: "事件紀錄" })).toBeNull();
+  expect(screen.getByRole("button", { name: "展開事件紀錄" }).getAttribute("aria-expanded")).toBe("false");
 });
 
 test("動畫播放期間其他行動禁用並顯示原因；無相機時給出指引", async () => {
@@ -223,33 +248,40 @@ test("相機全幅視圖：點擊後才開啟、aria-pressed 同步、關閉後�
   }
 });
 
-test("AR 精簡 HUD：根節點 ar-mode、更多設定抽屜可展開、事件紀錄抽屜含小地圖（工單 15）", async () => {
+test("AR 精簡 HUD：根節點 ar-mode、齒輪設定可展開、事件紀錄與小地圖預設收起（工單 15）", async () => {
   window.history.replaceState({}, "", "/?fakeCv=1");
   try {
     const { container } = render(<Game />);
     fireEvent.click(await screen.findByRole("button", { name: "開啟相機" }));
     await screen.findByRole("button", { name: "關閉相機" });
     expect(container.querySelector(".app-shell.ar-mode")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
 
-    const toggle = screen.getByRole("button", { name: "設定與存檔" });
+    const toggle = screen.getByRole("button", { name: "設定" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.getAttribute("aria-controls")).toBe("topbar-actions");
+    expect(toggle.getAttribute("aria-controls")).toBe("settings-panel");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector("#topbar-actions.open")).toBeTruthy();
-    // 抽屜內的畫質與人數控制仍可操作（鍵盤可達）。
+    expect(container.querySelector("#settings-panel")).toBeTruthy();
+    // 面板內的畫質與人數控制仍可操作（鍵盤可達）。
     expect(screen.getByLabelText("畫質")).toBeTruthy();
     expect(screen.getByLabelText("玩家人數")).toBeTruthy();
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector("#settings-panel")).toBeNull();
 
-    // 事件紀錄抽屜在 AR 時含小地圖（預設開啟；收起再展開仍在）。
-    expect(await screen.findByRole("region", { name: "棋盤小地圖" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "收起事件紀錄" }));
-    expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
+    // 事件紀錄與小地圖在 AR 都先收起；展開事件紀錄後才能再展開小地圖。
+    expect(screen.queryByRole("heading", { name: "事件紀錄" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "展開事件紀錄" }));
+    expect(screen.getByRole("heading", { name: "事件紀錄" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "展開小地圖" }));
     expect(screen.getByRole("region", { name: "棋盤小地圖" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "收合小地圖" }));
+    expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "收起事件紀錄" }));
+    expect(screen.queryByRole("heading", { name: "事件紀錄" })).toBeNull();
   } finally {
     window.history.replaceState({}, "", "/");
   }
@@ -294,22 +326,43 @@ test("相機裝置選擇：有裝置時顯示相機選單並回呼，無裝置�
   expect(screen.queryByLabelText("相機")).toBeNull();
 });
 
-test("AR 抽屜開關可聚焦（原生按鈕），展開後畫質選單可聚焦（工單 18）", async () => {
-  window.history.replaceState({}, "", "/?fakeCv=1");
-  try {
-    render(<Game />);
-    fireEvent.click(await screen.findByRole("button", { name: "開啟相機" }));
-    await screen.findByRole("button", { name: "關閉相機" });
-    const toggle = screen.getByRole("button", { name: "設定與存檔" });
-    toggle.focus();
-    expect(document.activeElement).toBe(toggle);
-    fireEvent.click(toggle);
-    const quality = screen.getByLabelText("畫質");
-    quality.focus();
-    expect(document.activeElement).toBe(quality);
-  } finally {
-    window.history.replaceState({}, "", "/");
-  }
+test("齒輪設定可聚焦，展開後畫質選單可聚焦（工單 18）", async () => {
+  render(<Game />);
+  const toggle = await screen.findByRole("button", { name: "設定" });
+  toggle.focus();
+  expect(document.activeElement).toBe(toggle);
+  fireEvent.click(toggle);
+  const quality = screen.getByLabelText("畫質");
+  quality.focus();
+  expect(document.activeElement).toBe(quality);
+});
+
+test("齒輪設定：點擊外部或按 Escape 關閉，Escape 將焦點還給設定按鈕", async () => {
+  render(<Game />);
+  const toggle = await screen.findByRole("button", { name: "設定" });
+  fireEvent.click(toggle);
+  expect(screen.getByRole("group", { name: "遊戲設定" })).toBeTruthy();
+  fireEvent.mouseDown(document.body);
+  expect(screen.queryByRole("group", { name: "遊戲設定" })).toBeNull();
+
+  fireEvent.click(toggle);
+  const quality = screen.getByLabelText("畫質");
+  quality.focus();
+  fireEvent.keyDown(quality, { key: "Escape" });
+  expect(screen.queryByRole("group", { name: "遊戲設定" })).toBeNull();
+  expect(document.activeElement).toBe(toggle);
+});
+
+test("棋盤小地圖預設收起，可展開檢視並收合", async () => {
+  render(<Game />);
+  await screen.findByText("玩家 1 的回合");
+  expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
+  const expand = screen.getByRole("button", { name: "展開小地圖" });
+  expect(expand.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(expand);
+  expect(screen.getByRole("region", { name: "棋盤小地圖" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "收合小地圖" }));
+  expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
 });
 
 test("相機權限只在使用者點擊後索取；拒絕時給出中文指引且不中斷遊戲", async () => {
@@ -347,11 +400,13 @@ test("每局開新局使用不同亂數種子（非固定 12345），骰子序�
   expect(first.rngSeed).not.toBe(12345);
 
   mockNow += 1000;
+  openSettings();
   fireEvent.click(screen.getByRole("button", { name: "新遊戲" }));
   const second = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
   expect(second.rngSeed).not.toBe(first.rngSeed);
 
   mockNow += 1000;
+  openSettings();
   fireEvent.click(screen.getByRole("button", { name: "新遊戲" }));
   const third = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
   expect(third.rngSeed).not.toBe(second.rngSeed);
@@ -362,6 +417,7 @@ test("清除存檔後回到新遊戲初始狀態", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   expect(screen.getByRole("button", { name: "擲骰" })).toHaveProperty("disabled", true);
 
+  openSettings();
   fireEvent.click(screen.getByRole("button", { name: "清除存檔" }));
   expect(await screen.findByRole("button", { name: "擲骰" })).toHaveProperty("disabled", false);
   expect(localStorage.getItem("monopoly-ai-save-v3")).toBeTruthy();
@@ -379,6 +435,7 @@ test("重新掛載後從 localStorage 續玩", async () => {
   first.unmount();
 
   render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "顯示玩家詳情" }));
   expect(await screen.findByText(/答對 1・答錯 0/)).toBeTruthy();
 });
 
@@ -557,6 +614,8 @@ test("玩家卡與銀行以晶片形狀呈現 GPU，數字仍可讀", async () =
   const chips = container.querySelectorAll(".pgpu .gpu-chip");
   expect(chips.length).toBe(config.playersMin + 1);
   expect(screen.getAllByText(/^3 GPU$/).length).toBe(config.playersMin + 1);
+  expect(screen.queryByText(/銀行 21／30 GPU/)).toBeNull();
+  openPlayerDetails();
   expect(screen.getByText(/銀行 21／30 GPU/)).toBeTruthy();
 });
 

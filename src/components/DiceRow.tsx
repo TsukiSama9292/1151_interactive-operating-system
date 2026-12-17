@@ -32,7 +32,6 @@ export default function DiceRow({
   const reasons: [string, string][] = [];
   if (!canRoll && rollReason) reasons.push(["roll-reason", rollReason]);
   if (!canConfirm && confirmReason) reasons.push(["confirm-reason", confirmReason]);
-  if (!canUndo && undoReason) reasons.push(["undo-reason", undoReason]);
   if (animating && cameraReason) reasons.push(["camera-reason", cameraReason]);
   return (
     <div className="action-zone">
@@ -46,17 +45,19 @@ export default function DiceRow({
         >
           擲骰
         </button>
-        <div className="dice" aria-label="骰子點數">{moving ? dice : "–"}</div>
-        <button
-          className={`btn${canConfirm ? " primary" : ""}`}
-          type="button"
-          onClick={onConfirm}
-          disabled={!canConfirm}
-          aria-describedby={!canConfirm && confirmReason ? "confirm-reason" : undefined}
-          aria-label="以目前辨識到的代表物位置確認移動"
-        >
-          手動確認
-        </button>
+        {moving && <div className="dice" aria-label="骰子點數">{dice}</div>}
+        {moving && (
+          <button
+            className={`btn${canConfirm ? " primary" : ""}`}
+            type="button"
+            onClick={onConfirm}
+            disabled={!canConfirm}
+            aria-describedby={!canConfirm && confirmReason ? "confirm-reason" : undefined}
+            aria-label="以目前辨識到的代表物位置確認移動"
+          >
+            手動確認
+          </button>
+        )}
         <button
           className="btn"
           type="button"
@@ -73,6 +74,7 @@ export default function DiceRow({
           onClick={onUndo}
           disabled={!canUndo}
           aria-describedby={!canUndo && undoReason ? "undo-reason" : undefined}
+          title={!canUndo && undoReason ? undoReason : undefined}
         >
           撤回
         </button>
@@ -85,6 +87,7 @@ export default function DiceRow({
           {reasons.map(([id, reason]) => <p className="action-reason" id={id} key={id}>{reason}</p>)}
         </div>
       )}
+      {!canUndo && undoReason && <p className="sr-only" id="undo-reason">{undoReason}</p>}
       {hint && <p className="hint-line">{hint}</p>}
       {skipReason && <p className="hint-line" id="animation-reason" role="status">{skipReason}</p>}
       {cvStatus && <p className="hint-line" role="status" aria-live="polite">{cvStatus}</p>}

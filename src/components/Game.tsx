@@ -8,7 +8,6 @@ import {
 } from "../lib/core";
 import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/flow";
 import { walkPlan } from "../lib/board-animation";
-import { NARROW_STAGE_QUERY } from "../lib/board-space";
 import * as camera from "../lib/camera";
 import { createBlackFrameDetector } from "../lib/camera-diagnostics";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
@@ -67,7 +66,9 @@ export default function Game() {
   // 四角定位進度（工單 13）：驅動取景引導；開相機歸零，偵測迴圈更新。
   const [cornerCount, setCornerCount] = useState(0);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
-  const [arDrawerOpen, setArDrawerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [videoDevices, setVideoDevices] = useState<camera.VideoDeviceInfo[]>([]);
   const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
   const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
@@ -82,11 +83,8 @@ export default function Game() {
   // 畫質偏好（自動／高／中／低）與遊戲存檔分離存放；auto 交由場景依裝置能力選級。
   const [qualityPreference, setQualityPreference] = useState(() => storage.loadQualityPreference());
   const [walkView, setWalkView] = useState<{ tile: number; lit: number[] } | null>(null);
-  const [logOpen, setLogOpen] = useState(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
-    // 1024×768 等較窄的舞台：事件紀錄預設收起，把中央留給棋盤；玩家仍可手動展開。
-    return !window.matchMedia(NARROW_STAGE_QUERY).matches;
-  });
+  // 事件紀錄與小地圖都預設收起，需要時再從舞台邊角展開，把中央留給棋盤。
+  const [logOpen, setLogOpen] = useState(false);
   // 建立鏡頭只在整頁第一次進舞台時播放；切到相機 AR 再回來不重播。
   const [introPlayed, setIntroPlayed] = useState(false);
   const [focusRequest, setFocusRequest] = useState<{ index: number; key: number } | null>(null);
@@ -101,6 +99,8 @@ export default function Game() {
   const rafRef = useRef(0);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generation = useRef(0);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const cameraOnRef = useRef(false);
   const blackShownRef = useRef(false);
   const lastSeenRef = useRef(0);
@@ -110,6 +110,27 @@ export default function Game() {
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  // 齒輪設定選單：點擊外部或按 Esc 收起，Esc 歸還焦點到觸發按鈕。
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const closeOnOutside = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && settingsRef.current?.contains(target)) return;
+      setSettingsOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setSettingsOpen(false);
+      settingsButtonRef.current?.focus();
+    };
+    document.addEventListener("mousedown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [settingsOpen]);
 
   useEffect(() => () => {
     if (animationRef.current?.timer) clearTimeout(animationRef.current.timer);
@@ -125,7 +146,6 @@ export default function Game() {
     cornersRef.current = [];
     setCvSummary("");
     setCornerCount(0);
-    setArDrawerOpen(false);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
     arSceneRef.current?.dispose();
@@ -687,57 +707,87 @@ export default function Game() {
     <div className={`app-shell${cameraOn ? " ar-mode" : ""}`}>
       <header className="topbar">
         <h1>大富翁 <span className="accent">AI 通識教育</span></h1>
-        <button
-          className="btn ghost ar-drawer-toggle"
-          type="button"
-          aria-expanded={arDrawerOpen}
-          aria-controls="topbar-actions"
-          onClick={() => setArDrawerOpen((open) => !open)}
-        >
-          設定與存檔
-        </button>
-        <div className={`topbar-actions${arDrawerOpen ? " open" : ""}`} id="topbar-actions">
-          <Link className="btn ghost" href="/print">列印素材</Link>
-          <label className="player-count">
-            人數
-            <select
-              aria-label="玩家人數"
-              value={state?.players.length ?? playerCount}
-              onChange={(event) => {
-                const n = Number(event.target.value);
-                setPlayerCount(n);
-                storage.clear();
-                cancelAnimation();
-                setOverOpen(false);
-                setCvStatus("");
-                advance(freshGame(n), { reset: true });
-              }}
-            >
-              {Array.from({ length: config.playersMax - config.playersMin + 1 }, (_, i) => config.playersMin + i).map((n) => (
-                <option key={n} value={n}>{n} 人</option>
-              ))}
-            </select>
-          </label>
-          <label className="quality-count">
-            畫質
-            <select
-              aria-label="畫質"
-              value={qualityPreference}
-              onChange={(event) => {
-                const preference: QualityPreference =
-                  event.target.value === "auto" ? "auto" : parseQualityTier(event.target.value) ?? "auto";
-                setQualityPreference(preference);
-                storage.saveQualityPreference(preference);
-              }}
-            >
-              <option value="auto">自動</option>
-              <option value="high">高</option>
-              <option value="medium">中</option>
-              <option value="low">低</option>
-            </select>
-          </label>
-          <button className="btn ghost" type="button" onClick={startNewGame}>新遊戲</button>
-          <button className="btn ghost" type="button" onClick={clearSave}>清除存檔</button>
+        <div className="settings-menu" ref={settingsRef}>
+          <button
+            ref={settingsButtonRef}
+            className="btn ghost settings-toggle"
+            type="button"
+            aria-label="設定"
+            aria-expanded={settingsOpen}
+            aria-controls="settings-panel"
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <span className="settings-icon" aria-hidden="true">⚙️</span> 設定
+          </button>
+          {settingsOpen && (
+            <div className="settings-panel" id="settings-panel" role="group" aria-label="遊戲設定">
+              <Link className="btn ghost settings-link" href="/print" onClick={() => setSettingsOpen(false)}>
+                列印素材
+              </Link>
+              <div className="settings-divider" aria-hidden="true" />
+              <label className="settings-field">
+                人數
+                <select
+                  aria-label="玩家人數"
+                  value={state.players.length}
+                  onChange={(event) => {
+                    const n = Number(event.target.value);
+                    setPlayerCount(n);
+                    storage.clear();
+                    cancelAnimation();
+                    setOverOpen(false);
+                    setCvStatus("");
+                    setSettingsOpen(false);
+                    advance(freshGame(n), { reset: true });
+                  }}
+                >
+                  {Array.from({ length: config.playersMax - config.playersMin + 1 }, (_, i) => config.playersMin + i).map((n) => (
+                    <option key={n} value={n}>{n} 人</option>
+                  ))}
+                </select>
+              </label>
+              <label className="settings-field">
+                畫質
+                <select
+                  aria-label="畫質"
+                  value={qualityPreference}
+                  onChange={(event) => {
+                    const preference: QualityPreference =
+                      event.target.value === "auto" ? "auto" : parseQualityTier(event.target.value) ?? "auto";
+                    setQualityPreference(preference);
+                    storage.saveQualityPreference(preference);
+                    setSettingsOpen(false);
+                  }}
+                >
+                  <option value="auto">自動</option>
+                  <option value="high">高</option>
+                  <option value="medium">中</option>
+                  <option value="low">低</option>
+                </select>
+              </label>
+              <div className="settings-divider" aria-hidden="true" />
+              <button
+                className="btn"
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  startNewGame();
+                }}
+              >
+                新遊戲
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  clearSave();
+                }}
+              >
+                清除存檔
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -799,14 +849,6 @@ export default function Game() {
                   onSelect={manualMove}
                   onReady={handleBoardReady}
                 />
-                <Minimap
-                  board={board}
-                  players={state.players}
-                  turnIndex={state.turnIndex}
-                  moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
-                  onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
-                  onMove={manualMove}
-                />
               </div>
               <TileNav board={board} enabled={state.phase === PHASE.MOVING} onSelect={manualMove} />
             </>
@@ -841,42 +883,57 @@ export default function Game() {
             board={board}
             bank={state.bank}
             gpuTotal={config.gpuTotal}
+            showDetails={showDetails}
+            onToggleDetails={() => setShowDetails((open) => !open)}
           />
         </section>
 
         <div className={`game-body${logOpen ? " log-open" : ""}`}>
-          <aside className="log-panel" id="event-log" aria-label="事件紀錄面板" hidden={!logOpen}>
-            <div className="log-head">
-              <h2>事件紀錄</h2>
-              <button
-                className="btn ghost"
-                type="button"
-                aria-label="收起事件紀錄"
-                aria-expanded="true"
-                aria-controls="event-log"
-                onClick={() => setLogOpen(false)}
-              >
-                收起
-              </button>
-            </div>
-            {state.log.length === 0 ? (
-              <p className="log-empty">還沒有事件，擲骰開始這一局。</p>
-            ) : (
-              <ol className="log">
-                {[...state.log].reverse().slice(0, 30).map((entry, index) => <li key={index}>{entry}</li>)}
-              </ol>
-            )}
-            {cameraOn && (
-              <Minimap
-                board={board}
-                players={state.players}
-                turnIndex={state.turnIndex}
-                moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
-                onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
-                onMove={manualMove}
-              />
-            )}
-          </aside>
+          {logOpen && (
+            <aside className="log-panel" id="event-log" aria-label="事件紀錄面板">
+              <div className="log-head">
+                <h2>事件紀錄</h2>
+                <button
+                  className="btn ghost"
+                  type="button"
+                  aria-label="收起事件紀錄"
+                  aria-expanded="true"
+                  aria-controls="event-log"
+                  onClick={() => setLogOpen(false)}
+                >
+                  收起
+                </button>
+              </div>
+              {state.log.length === 0 ? (
+                <p className="log-empty">還沒有事件，擲骰開始這一局。</p>
+              ) : (
+                <ol className="log">
+                  {[...state.log].reverse().slice(0, 30).map((entry, index) => <li key={index}>{entry}</li>)}
+                </ol>
+              )}
+              {cameraOn && (mapOpen ? (
+                <Minimap
+                  board={board}
+                  players={state.players}
+                  turnIndex={state.turnIndex}
+                  moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
+                  onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
+                  onMove={manualMove}
+                  onClose={() => setMapOpen(false)}
+                />
+              ) : (
+                <button
+                  className="btn ghost map-toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="board-minimap"
+                  onClick={() => setMapOpen(true)}
+                >
+                  展開小地圖
+                </button>
+              ))}
+            </aside>
+          )}
 
           {!logOpen && (
             <div className="board-tools">
@@ -913,6 +970,29 @@ export default function Game() {
             onSkip={skipAnimation}
             onCamera={() => void toggleCamera()}
           />
+          {!cameraOn && (mapOpen ? (
+            <Minimap
+              board={board}
+              players={state.players}
+              turnIndex={state.turnIndex}
+              moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
+              onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
+              onMove={manualMove}
+              onClose={() => setMapOpen(false)}
+            />
+          ) : (
+            <div className="map-tools">
+              <button
+                className="btn ghost map-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="board-minimap"
+                onClick={() => setMapOpen(true)}
+              >
+                展開小地圖
+              </button>
+            </div>
+          ))}
           {skipped && (
             <div className="skip-row">
               <button className="btn primary" type="button" onClick={skipTurn}>跳過本回合</button>

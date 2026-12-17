@@ -85,38 +85,56 @@ html, body {
 }
 .topbar h1 { font-size: var(--fs-lg); margin: 0; }
 .topbar .accent { color: var(--c-accent); }
-.topbar-actions { display: flex; gap: var(--sp-2); align-items: center; }
 
-/* AR 精簡模式（工單 15）：設定收進抽屜、HUD 緊湊膠囊列，中央棋盤區不被面板壓住。 */
-.ar-drawer-toggle { display: none; }
-.app-shell.ar-mode .ar-drawer-toggle { display: inline-flex; align-items: center; }
-.app-shell.ar-mode .topbar-actions { display: none; }
-.app-shell.ar-mode .topbar-actions.open {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+/* 齒輪設定：次要設定與存檔操作都收在同一個下拉面板，平時只留一顆按鈕。 */
+.settings-menu { position: relative; }
+.settings-toggle { display: inline-flex; align-items: center; gap: var(--sp-1); white-space: nowrap; }
+.settings-icon { font-size: var(--fs-md); line-height: 1; }
+.settings-panel {
   position: absolute;
-  top: calc(100% + var(--sp-1));
-  right: var(--sp-3);
-  z-index: 20;
-  max-width: min(420px, 92vw);
-  padding: var(--sp-2);
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(280px, calc(100dvw - var(--sp-4)));
+  padding: var(--sp-3);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
 }
+.settings-panel .btn,
+.settings-link { justify-content: flex-start; width: 100%; }
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.settings-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+.settings-divider { height: 1px; background: var(--c-border); }
+
+/* AR 精簡模式（工單 15）：HUD 緊湊膠囊列，中央棋盤區不被面板壓住。 */
 .app-shell.ar-mode .topbar { padding-block: var(--sp-1); }
 .app-shell.ar-mode .hud { gap: var(--sp-2); }
 .app-shell.ar-mode .players { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .app-shell.ar-mode .player { padding: var(--sp-1) var(--sp-2); }
 .app-shell.ar-mode .turn-banner { padding: var(--sp-1) var(--sp-3); }
-/* AR 緊湊膠囊只留玩家、GPU 與回合；統計與銀行列收進一般模式（工單 15 覆蓋 ≤20%）。 */
-.app-shell.ar-mode .pstat,
-.app-shell.ar-mode .bank-line { display: none; }
 /* 抽屜內小地圖改靜態流動並允許面板捲動，避免被裁切或脫出面板。 */
 .app-shell.ar-mode .log-panel { overflow-y: auto; }
-.app-shell.ar-mode .log-panel .minimap { position: static; margin-top: var(--sp-2); }
+.app-shell.ar-mode .log-panel .minimap { position: static; width: 100%; margin-top: var(--sp-2); }
 
 /* ---------- 全幅舞台：3D 鋪滿視窗，HUD 浮層 ---------- */
 .app-shell {
@@ -256,7 +274,20 @@ a.btn {
   max-width: min(320px, 30vw);
   min-height: 0;
 }
-.board-tools .btn { flex: none; background: var(--c-surface); }
+.board-tools .btn { flex: none; background: var(--c-surface); box-shadow: var(--shadow-1); }
+.map-tools {
+  position: absolute;
+  right: var(--sp-3);
+  bottom: var(--overlay-bottom);
+  z-index: 4;
+}
+.map-tools .btn,
+.log-panel .map-toggle {
+  background: var(--c-surface);
+  box-shadow: var(--shadow-1);
+  white-space: nowrap;
+}
+.log-panel .map-toggle { align-self: flex-start; }
 .camera-stage {
   position: absolute;
   inset: 0;
@@ -402,11 +433,15 @@ a.btn {
   box-shadow: var(--shadow-1);
 
 }
-.minimap-title {
-  margin: 0 0 var(--sp-1);
-  font-size: var(--fs-sm);
-  font-weight: 700;
+.minimap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
 }
+.minimap-title { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
+.minimap-close { min-height: 44px; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
 .minimap-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -638,13 +673,24 @@ a.btn {
 
 /* ---------- 玩家 HUD ---------- */
 .player-hud { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.player-hud-row { display: flex; align-items: flex-start; gap: var(--sp-2); min-width: 0; }
 .players {
+  flex: 1 1 auto;
+  min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--sp-2);
+}
+.btn.hud-details-toggle {
+  flex: none;
+  min-width: 44px;
+  padding: var(--sp-1) var(--sp-2);
+  background: var(--c-surface);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-1);
 }
 .player {
   display: grid;
@@ -1015,7 +1061,7 @@ a.btn {
   .player { padding: var(--sp-1) var(--sp-2); }
   /* 窄版以左色條表示玩家色，圓點徽章與名稱重複，隱藏以保名稱可讀。 */
   .player .piece-dot { display: none; }
-  .player .pstat { display: none; }
+  .player .pstat { grid-column: 1 / -1; }
   /* 1024 寬度下以顏色框與 aria-current 表示當前回合，避免名稱換行擠壓 GPU。 */
   .turn-tag { display: none; }
   .log-panel { width: 184px; }
@@ -1028,7 +1074,7 @@ a.btn {
   .topbar { flex-wrap: wrap; }
   .turn-banner { flex: 1 1 100%; }
   .players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .minimap { display: none; }
+  .minimap, .map-tools, .log-panel .map-toggle { display: none; }
   .log-panel { top: auto; bottom: var(--overlay-bottom); max-height: 220px; }
   .action-zone { width: calc(100dvw - 2 * var(--sp-3)); }
   .board { width: min(calc(100dvh - 320px), calc(100dvw - 2 * var(--sp-3))); }
@@ -1038,12 +1084,7 @@ a.btn {
   .tile:hover { transform: none; }
 }
 
-/* 工單 03：人數選擇、暫停列、卡牌插圖 */
-.player-count, .quality-count { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
-.player-count select, .quality-count select {
-  font: inherit; min-height: 44px; padding: var(--sp-2) var(--sp-4);
-  border: 1px solid var(--c-border); border-radius: var(--r-pill); background: var(--c-surface);
-}
+/* 工單 03：暫停列、卡牌插圖 */
 .skip-row {
   position: absolute;
   left: 50%;

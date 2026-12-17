@@ -35,6 +35,20 @@ async function freshGame(page: Page, url = "/") {
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
 }
 
+async function openSettings(page: Page) {
+  if (await page.locator("#settings-panel").count() === 0) {
+    await page.getByRole("button", { name: "設定" }).click();
+  }
+  await expect(page.locator("#settings-panel")).toBeVisible();
+}
+
+async function openMinimap(page: Page) {
+  if (await page.locator(".minimap").count() === 0) {
+    await page.getByRole("button", { name: "展開小地圖" }).click();
+  }
+  await expect(page.locator(".minimap")).toBeVisible();
+}
+
 async function freezeClock(page: Page) {
   // 建立鏡頭只有 2 秒，假時鐘要先安裝並立即暫停，載入與截圖才不會吃掉開場。
   const frozen = new Date("2026-01-01T00:00:00Z");
@@ -184,7 +198,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  // 經人數 UI 選人（驗證 select 生效）
+  // 經齒輪設定的人數選單選人（驗證 select 生效）
+  await openSettings(page);
   await page.getByLabel("玩家人數").selectOption(String(playerCount));
   await expect(page.getByText(/玩家 1/).first()).toBeVisible();
   await expect(page.getByText(/玩家 2/).first()).toBeVisible();
@@ -253,9 +268,18 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
   await expect(page.getByRole("heading", { name: "遊戲結束" })).toHaveCount(0);
 }
 
-test("假 CV 全流程：擲骰→自動移動→事件結算→換手→存檔", async ({ page }) => {
+test("假 CV 全流程：擲骰→自動移動→答題結算→換手→存檔", async ({ page }) => {
   const errors = watchErrors(page);
-  await freshGame(page, "/?fakeCv=1");
+  // 固定種子與起始玩家：新局種子取當下時間，起始玩家會隨時間變動，不能假設一定是玩家 1。
+  await seedState(page, (state) => {
+    // 答錯只扣 1 GPU，不能讓起始 1 GPU 的玩家 1 立刻破產而留在遊戲結束面板。
+    for (const player of state.players as { gpu: number }[]) player.gpu = 3;
+    state.rngSeed = 42;
+    state.rngIndex = 14;
+  });
+  await page.goto("/?fakeCv=1");
+  await waitForBoardAssets(page);
+  await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   await page.getByRole("button", { name: "開啟相機" }).click();
   await expect(page.getByRole("button", { name: "關閉相機" })).toBeVisible();
   await expect(page.getByRole("region", { name: "相機畫面" })).toBeVisible();
@@ -265,13 +289,9 @@ test("假 CV 全流程：擲骰→自動移動→事件結算→換手→存檔"
   await expect(page.locator("body")).not.toContainText(/ArUco|OpenCV/);
 
   await page.getByRole("button", { name: "擲骰" }).click();
-  // 骰子落點由 seed 與牌堆洗牌決定：可能直接結算事件，也可能開答題或抉擇卡。
-  await page.waitForFunction(() => {
-    const dialog = document.querySelector('[role="dialog"]');
-    const current = document.querySelector('.player[aria-current="true"]')?.textContent ?? "";
-    return !!dialog || current.includes("玩家 2");
-  }, null, { timeout: 15000 });
-  if (await page.getByRole("dialog").count()) await resolveModal(page);
+  // 種子 42／rngIndex 14 的第一顆骰為 1：自動走到格 1（題目・基礎）開答題面板。
+  await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15000 });
+  await resolveModal(page);
 
   await expect(page.locator('.player[aria-current="true"]')).toContainText("玩家 2");
   expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v3"))).toBe(true);
@@ -358,6 +378,8 @@ test("小地圖：點格位只移動相機，不改遊戲狀態", async ({ page 
   await freshGame(page);
   const canvas = page.locator("canvas[aria-label^='3D 棋盤']");
   await expect(canvas).toBeVisible();
+  await openMinimap(page);
+  await page.getByRole("button", { name: "顯示玩家詳情" }).click();
   const beforeView = await canvas.screenshot();
   const before = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v3"));
 
@@ -377,6 +399,7 @@ test("小地圖：點格位只移動相機，不改遊戲狀態", async ({ page 
 test("小地圖：移動階段點骰子落點才移動代表物", async ({ page }) => {
   const errors = watchErrors(page);
   await seedRollOne(page);
+  await openMinimap(page);
   await page.getByRole("button", { name: "擲骰" }).click();
   // dice=3，落點格 3；點小地圖落點即完成移動，其他格位只會移動相機。
   // 頁面內等 MOVING 後同任務點擊：locator 點擊的可操作性等待會讓走格先完成並開對話框攔截點擊。
@@ -620,12 +643,17 @@ test("TileNav：鍵盤聚焦時格位選單展開可見", async ({ page }) => {
 test("畫質偏好：選擇後重載保留，壞值回到自動", async ({ page }) => {
   const errors = watchErrors(page);
   await freshGame(page);
+  await openSettings(page);
   await page.getByLabel("畫質").selectOption("low");
+  await expect(page.locator("#settings-panel")).toHaveCount(0);
+  await openSettings(page);
   await expect(page.getByLabel("畫質")).toHaveValue("low");
   await page.reload();
+  await openSettings(page);
   await expect(page.getByLabel("畫質")).toHaveValue("low");
   await page.evaluate(() => localStorage.setItem("monopoly-ai-quality-v1", "壞掉的存檔內容"));
   await page.reload();
+  await openSettings(page);
   await expect(page.getByLabel("畫質")).toHaveValue("auto");
   expect(errors).toEqual([]);
 });
@@ -666,6 +694,7 @@ async function stageLayout(page: Page) {
       action: box(document.querySelector(".action-zone")),
       log: box(document.querySelector(".log-panel:not([hidden])")),
       tools: box(document.querySelector(".board-tools")),
+      mapTools: box(document.querySelector(".map-tools")),
     };
   });
 }
@@ -699,7 +728,7 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 1024, height: 76
     const intersects = (a: Bounds, b: Bounds) =>
       a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     const overlays = [
-      layout.turn, ...layout.players, layout.minimap, layout.action, layout.log, layout.tools,
+      layout.turn, ...layout.players, layout.minimap, layout.action, layout.log, layout.tools, layout.mapTools,
     ].filter((item): item is ElementBox => item !== null);
     expect(overlays.length, "至少要量到回合列、玩家卡與行動列").toBeGreaterThanOrEqual(3);
     for (const overlay of overlays) {
@@ -723,6 +752,17 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 1024, height: 76
       await page.getByRole("button", { name: "收起事件紀錄" }).click();
       await expect(page.getByRole("button", { name: "展開事件紀錄" })).toBeVisible();
     }
+
+    // 小地圖預設收起；展開後同樣不得侵入中央 60% 或壓住行動列。
+    expect(layout.minimap).toBeNull();
+    await page.getByRole("button", { name: "展開小地圖" }).click();
+    await expect(page.locator(".minimap")).toBeVisible();
+    const mapOpened = await stageLayout(page);
+    expect(mapOpened.minimap).not.toBeNull();
+    expect(intersects(mapOpened.minimap!, safe), `展開的小地圖侵入中央 60%：${JSON.stringify(mapOpened.minimap)}`).toBe(false);
+    expect(intersects(mapOpened.minimap!, mapOpened.action!), "小地圖與行動列重疊").toBe(false);
+    await page.getByRole("button", { name: "收合小地圖" }).click();
+    await expect(page.getByRole("button", { name: "展開小地圖" })).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
