@@ -26,7 +26,7 @@
 > 註：以上為歷史紀錄；現行棋盤為 6×6／20 格、全場 30 GPU 銀行制、每人初始 3 GPU，
 > 驗證數字見下。
 
-目前驗證：`pnpm run test` 364 項、`pnpm run e2e` 29 情境（含工具鏈首頁）、typecheck、lint、
+目前驗證：`pnpm run test` 365 項、`pnpm run e2e` 29 情境（含工具鏈首頁）、typecheck、lint、
 `pnpm run build`、`pre-commit run --all-files` 全綠。流程情境皆有明確的流程推進斷言與零 console 錯誤，
 失敗時非零退出。真辨識另以 `pnpm run demo:cv` 驗證（見下一節與
 [`cv-virtual-camera.md`](cv-virtual-camera.md)）。

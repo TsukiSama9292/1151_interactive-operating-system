@@ -22,7 +22,7 @@ import {
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
 import { atlasCell, atlasLayout } from "./tile-atlas";
-import { diceFaceEuler } from "./board-animation";
+import { DICE_FACE_VALUES, diceFaceEuler } from "./board-animation";
 import {
   LAND_SQUASH_MS, birdOrbit, birdWingPose, diceThrowPose, floatingBob, glowPulseOpacity, hash01, hopPose,
   isStepHop, particleDrift, steamPuffPose, vegetationSway, waterScroll,
@@ -2083,7 +2083,7 @@ export function createBoardScene(
   }
 
   // 3D 骰子：象牙白圓角立方體，點數以 albedo＋normal map 呈現凹陷；翻滾只是旋轉。
-  const DICE_FACES = [2, 5, 3, 4, 1, 6];
+  const DICE_FACES = DICE_FACE_VALUES;
   const diceFaceTextures = DICE_FACES.map((value) => {
     const texture = pipTexture(value);
     if (texture) track(texture);
