@@ -36,8 +36,8 @@ pnpm run dev                 # http://localhost:3100
 pnpm run dev:restart         # 停止既有 dev server 後重新啟動
 pnpm run dev:stop            # 只停止 dev server
 pnpm run build && pnpm start # http://localhost:3100
-pnpm run test                # Vitest（254 項）
-pnpm run e2e                 # Playwright（28 情境；首次先 pnpm exec playwright install chromium）
+pnpm run test                # Vitest（364 項）
+pnpm run e2e                 # Playwright（29 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
@@ -89,7 +89,7 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（254 項 Vitest）、`pnpm run e2e`（28 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（364 項 Vitest）、`pnpm run e2e`（29 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、撤回、小地圖檢視、2D 降級、
 假 CV 全流程與落點不一致手動覆蓋、相機 AR 開關與權限失敗指引、列印素材頁、
 暫停與入監、2 人與 4 人破產結算（含勝者與錯題四欄斷言）與離線操作；
@@ -104,7 +104,8 @@ E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、
 仍需真人與器材實測；虛擬驗證只證明程式管線正確，不代表實體環境可用。
 兩個解析度的驗收截圖在 [docs/development/acceptance/](docs/development/acceptance/)：
 1600×1000 與 1024×768 各涵蓋 3D 主視角、答題面板、相機 AR（虛擬攝影機、四角 4/4）
-與列印素材頁，皆無橫向溢出。投影 2 公尺可讀性、50 cm 實際印製與摺紙、
+與列印素材頁，皆無橫向溢出（截圖組為升級前版本，升級後 AR 截圖步驟逾時尚未整批更新，見效能文件）。
+投影 2 公尺可讀性、50 cm 實際印製與摺紙、
 2 人／4 人真人實玩節奏尚未實測，屬待補手動驗收。
 
 ## 品質閘門（每個 clone 裝一次）

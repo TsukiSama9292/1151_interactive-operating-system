@@ -2,6 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import configData from "../src/data/config.json" with { type: "json" };
 import questionsData from "../src/data/questions.json" with { type: "json" };
+import crisesData from "../src/data/crises.json" with { type: "json" };
 import { CAMERA_DEFAULTS } from "../src/lib/board-space";
 
 function watchErrors(page: Page) {
@@ -806,6 +807,94 @@ test("3D 素材載入失敗：保留替代模型、顯示提示，仍可擲骰�
 
   // 模型請求被攔截，瀏覽器一定會留下網路錯誤；只要求沒有其他未處理的例外。
   expect(errors.filter((message) => !message.includes("net::ERR_FAILED"))).toEqual([]);
+});
+
+test("卡片危機加碼連續流程並推進到破產結算（工單 19）", async ({ page }) => {
+  const errors = watchErrors(page);
+  // 植入：p1 在機會格前一格、共享風險 5、指定機會卡（A 選項 risk+1）與危機牌（正解 A）。
+  await seedState(page, (state) => {
+    const blank = { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } };
+    state.players = [
+      { id: "p1", name: "玩家 1", gpu: 3, position: 4, skipTurns: 0, stats: structuredClone(blank) },
+      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: structuredClone(blank) },
+    ];
+    state.turnIndex = 0;
+    state.rngSeed = 42;
+    state.rngIndex = 14;
+    state.sharedRisk = 5;
+    state.deckState = { chance: ["card-23-01"], fate: [], crisis: ["crisis-deepfake"] };
+  });
+
+  // 擲骰後手動落在機會格（格 5）抽卡，選 A（risk+1 → 滿上限先結卡再進危機）。
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await pickTile(page, 5);
+  const cardDialog = page.getByRole("dialog");
+  await expect(cardDialog).toBeVisible({ timeout: 30000 });
+  await cardDialog.getByRole("button", { name: /^A．/ }).click();
+  await cardDialog.getByRole("button", { name: "繼續" }).click();
+
+  // 合作危機：選正解（crisis-deepfake 正解 A）並送出全桌決定。
+  const crisis = (crisesData.crises as { id: string; options: { id: string; correct?: boolean }[] }[])
+    .find((c) => c.id === "crisis-deepfake")!;
+  const correctOption = crisis.options.find((o) => o.correct)!;
+  const crisisDialog = page.getByRole("dialog");
+  await expect(crisisDialog.getByText(/合作危機/)).toBeVisible({ timeout: 30000 });
+  await crisisDialog.getByRole("button", { name: new RegExp(`^${correctOption.id}．`) }).click();
+  await crisisDialog.getByRole("button", { name: "送出全桌決定" }).click();
+  await expect(page.locator(".banner")).toContainText(/合作危機/);
+
+  const afterCrisis = await readSave(page);
+  expect(afterCrisis.sharedRisk).toBe(0);
+  expect(afterCrisis.players[0].stats.crises.success).toBe(1);
+  expect(afterCrisis.players[0].gpu).toBeGreaterThan(3);
+
+  // 下一回合（p2）答題加碼：選「算力加碼」並答對。
+  await playQuizTile(page, 1);
+  const quiz = page.getByRole("dialog");
+  const qtext = (await quiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  const question = questionForText(qtext);
+  await quiz.getByRole("radio", { name: /算力加碼/ }).check();
+  if (question.kind === "choice") {
+    await quiz.getByRole("button", { name: new RegExp(`^${question.correctOptionId}．`) }).click();
+  } else {
+    await quiz.getByLabel("你的答案").fill(correctAnswerFor(question));
+  }
+  await quiz.getByRole("button", { name: "送出答案" }).click();
+  await expect(quiz.getByText(/加碼答對/)).toBeVisible();
+  await quiz.getByRole("button", { name: "繼續" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const afterQuiz = await readSave(page);
+  expect(afterQuiz.players[1].stats.wagers.double).toBe(1);
+  expect(afterQuiz.players[1].stats.wagers.correct).toBe(1);
+  const held = afterQuiz.players.reduce((sum: number, p: { gpu: number }) => sum + p.gpu, 0);
+  expect(held + afterQuiz.bank).toBe(configData.gpuTotal);
+
+  // 同一局推進到勝負結算：p1 壓到 1 GPU（銀行等量回補），答錯 -1 破產，玩家 2 勝出。
+  await page.evaluate((gpuTotal) => {
+    const state = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
+    state.players[0].gpu = 1;
+    const heldNow = state.players.reduce((sum: number, p: { gpu: number }) => sum + p.gpu, 0);
+    state.bank = gpuTotal - heldNow;
+    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(state));
+  }, configData.gpuTotal);
+  await page.reload();
+  await waitForBoardAssets(page);
+  await playQuizTile(page, 1);
+  const finalQuiz = page.getByRole("dialog");
+  const finalText = (await finalQuiz.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  const finalQuestion = questionForText(finalText);
+  if (finalQuestion.kind === "choice") {
+    const wrong = wrongOptionFor(finalQuestion);
+    await finalQuiz.getByRole("button", { name: new RegExp(`^${wrong.id}．`) }).click();
+  } else {
+    await finalQuiz.getByLabel("你的答案").fill("一定不對的答案");
+  }
+  await finalQuiz.getByRole("button", { name: "送出答案" }).click();
+  await finalQuiz.getByRole("button", { name: "繼續" }).click();
+  await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole("dialog")).toContainText("玩家 2");
+  expect(errors).toEqual([]);
 });
 
 test("離線操作：套件已本機安裝，斷網仍能完成一回合", async ({ page, context }) => {
