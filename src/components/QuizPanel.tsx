@@ -196,15 +196,18 @@ export default function QuizPanel({
               <p className="quiz-result-headline">{headline}</p>
               {!result.revealed && <p className="quiz-answer">你的答案：{givenText}</p>}
               <p className="quiz-answer">正解：{correctAnswerText(question)}</p>
-              <p className="quiz-explanation">解析：{question.explanation}</p>
-              {question.source?.name && (
-                <p className="quiz-note quiz-source">
-                  資料來源：
-                  {question.source.url
-                    ? <a href={question.source.url} target="_blank" rel="noreferrer">{question.source.name}</a>
-                    : question.source.name}
-                </p>
-              )}
+              <p className="quiz-explanation">
+                解析：{question.explanation}
+                {question.source?.name && (
+                  <>
+                    {" "}（資料來源：
+                    {question.source.url
+                      ? <a href={question.source.url} target="_blank" rel="noreferrer">{question.source.name}</a>
+                      : question.source.name}
+                    ）
+                  </>
+                )}
+              </p>
               {result.revealed && (
                 <p className="quiz-note">這一題由大家一起判定，不列入答對或答錯。</p>
               )}

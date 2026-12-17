@@ -178,7 +178,7 @@ html, body {
   letter-spacing: 0.08em;
 }
 .turn-player { font-size: var(--fs-num); line-height: 1.25; color: var(--c-accent-strong); }
-.turn-next { color: var(--c-muted); font-size: var(--fs-sm); }
+.turn-next { color: var(--c-text); font-size: var(--fs-sm); font-weight: 600; }
 
 .game-body {
   position: absolute;
@@ -211,7 +211,7 @@ html, body {
 .log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .log-head h2 { margin: 0; font-size: var(--fs-md); }
 .log-panel .log { max-height: 100%; overflow-y: auto; }
-.log-empty { margin: 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.log-empty { margin: 0; color: var(--c-text); font-size: var(--fs-sm); }
 
 /* ---------- 按鈕 ---------- */
 .btn {
@@ -255,19 +255,6 @@ a.btn {
   min-height: 0;
 }
 .board-tools .btn { flex: none; background: var(--c-glass); backdrop-filter: blur(var(--blur-glass)); }
-.log-latest {
-  min-width: 0;
-  max-width: 100%;
-  padding: var(--sp-1) var(--sp-2);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  color: var(--c-muted);
-  font-size: var(--fs-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .camera-stage {
   position: absolute;
   inset: 0;
@@ -614,7 +601,7 @@ a.btn {
   backdrop-filter: blur(var(--blur-glass));
 }
 .action-reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-4); }
-.action-reason { margin: 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.action-reason { margin: 0; color: var(--c-text); font-size: var(--fs-sm); font-weight: 600; }
 .dice {
   width: 64px; height: 64px;
   background: var(--c-surface);
@@ -627,7 +614,8 @@ a.btn {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.hint-line { color: var(--c-muted); margin: 0; }
+.hint-line { color: var(--c-text); margin: 0; }
+.hint-line[role="status"] { font-weight: 600; }
 
 /* ---------- 橫幅 ---------- */
 .banner {
@@ -707,7 +695,7 @@ a.btn {
   text-align: right;
   white-space: nowrap;
 }
-.pstat { grid-column: 2 / -1; color: var(--c-muted); font-size: var(--fs-sm); }
+.pstat { grid-column: 2 / -1; color: var(--c-text); font-size: var(--fs-sm); }
 .bank-line {
   margin: 0;
   color: var(--c-muted);
@@ -716,7 +704,7 @@ a.btn {
   text-align: right;
 }
 
-.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-muted); max-height: 260px; overflow-y: auto; }
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-text); max-height: 260px; overflow-y: auto; }
 .log li { padding-left: var(--sp-3); border-left: 2px solid var(--c-border); }
 
 .fx-label {
@@ -796,7 +784,7 @@ a.btn {
   padding: 0;
   border: 0;
 }
-.quiz-strategy legend { padding: 0; margin-bottom: var(--sp-1); font-size: var(--fs-sm); color: var(--c-muted); }
+.quiz-strategy legend { padding: 0; margin-bottom: var(--sp-1); font-size: var(--fs-sm); font-weight: 700; }
 .quiz-strategy-option {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -812,9 +800,9 @@ a.btn {
 .quiz-strategy-option input { margin: 0; accent-color: var(--c-accent); }
 .quiz-strategy-option:focus-within { outline: 3px solid var(--c-accent); outline-offset: 1px; }
 .quiz-strategy-name { font-weight: 700; }
-.quiz-strategy-effect { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--c-muted); }
+.quiz-strategy-effect { grid-column: 1 / -1; font-size: var(--fs-sm); }
 .field { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-3); }
-.field span { font-size: var(--fs-sm); color: var(--c-muted); }
+.field span { font-size: var(--fs-sm); font-weight: 600; }
 .field input {
   font: inherit;
   padding: var(--sp-2) var(--sp-3);
@@ -826,7 +814,7 @@ a.btn {
 .field input[aria-invalid="true"] { border-color: var(--c-danger); }
 .quiz-feedback { min-height: 1.4em; margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }
 .quiz-feedback.wrong { color: var(--c-danger); }
-.quiz-feedback.neutral { color: var(--c-muted); }
+.quiz-feedback.neutral { color: var(--c-text); }
 
 .quiz-result {
   margin-top: var(--sp-3);
@@ -841,9 +829,8 @@ a.btn {
 .quiz-result-headline { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); font-weight: 700; }
 .quiz-answer { margin: 0; font-weight: 600; }
 .quiz-explanation { margin: var(--sp-1) 0 0; line-height: 1.55; }
-.quiz-note { margin: var(--sp-2) 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
-.quiz-source { overflow-wrap: anywhere; }
-.quiz-source a { color: inherit; }
+.quiz-explanation a { color: var(--c-accent-strong); overflow-wrap: anywhere; }
+.quiz-note { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); font-weight: 600; }
 
 /* 抽卡面板：卡面、效果、知識補充三段，顏色只用在卡種與效果。 */
 .card-face {
@@ -863,7 +850,7 @@ a.btn {
   font-weight: 700;
 }
 .card-face.fate .card-deck { background: color-mix(in srgb, var(--tile-fate) 14%, var(--c-surface)); }
-.card-meme { font-size: var(--fs-lg); color: var(--c-muted); font-style: italic; }
+.card-meme { font-size: var(--fs-lg); font-style: italic; }
 .card-effect {
   margin: var(--sp-2) 0;
   padding: var(--sp-2) var(--sp-3);
@@ -874,12 +861,13 @@ a.btn {
   color: var(--c-accent-strong);
 }
 .card-knowledge { background: var(--c-bg); padding: var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); }
-.card-knowledge h3 { margin: 0 0 var(--sp-1); color: var(--c-muted); font-size: var(--fs-sm); }
+.card-knowledge h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 700; }
 .card-knowledge p { margin: 0; line-height: 1.55; }
 
 /* 抉擇卡：卡面圖、事實標籤、兩個選項與揭示；顏色只標卡種，其餘靠文字與圖示。 */
 .card-choice { width: min(640px, 100%); }
 .card-art {
+  position: relative;
   margin: var(--sp-3) 0;
   border-radius: var(--r-md);
   overflow: hidden;
@@ -900,13 +888,20 @@ a.btn {
 }
 .card-choice.fate .card-art-fallback { background: color-mix(in srgb, var(--tile-fate) 12%, var(--c-surface)); }
 .card-art-fallback span { font-size: var(--fs-xl); }
-.card-art-fallback small { color: var(--c-muted); }
+.card-art-fallback small { color: var(--c-text); }
 .card-credit {
+  position: absolute;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  bottom: var(--sp-2);
+  overflow-wrap: anywhere;
   margin: 0;
   padding: var(--sp-1) var(--sp-2);
-  background: var(--c-bg);
-  color: var(--c-muted);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-text);
   font-size: var(--fs-xs);
+  font-weight: 600;
+  border-radius: var(--r-sm);
 }
 .card-scenario { line-height: 1.6; }
 .card-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: var(--sp-2) 0; }
@@ -915,7 +910,7 @@ a.btn {
   border: 1px solid var(--c-border);
   border-radius: 999px;
   background: var(--c-bg);
-  color: var(--c-muted);
+  color: var(--c-text);
   font-size: var(--fs-xs);
   font-weight: 700;
 }
@@ -940,16 +935,29 @@ a.btn {
 .card-option:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
 .card-option-label { font-weight: 700; }
 .card-option-effect {
-  color: var(--c-muted);
-  font-size: var(--fs-sm);
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
+.effect-chip {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.effect-chip.gpu { background: color-mix(in srgb, var(--c-gold) 30%, var(--c-surface)); }
+/* 紅綠只留給答對答錯與破產（tokens 規則）：其餘效果一律中性晶片，靠文字與正負號區分。 */
+.effect-chip.gpu-down,
+.effect-chip.risk { background: var(--c-bg); border: 1px solid var(--c-border); }
+.effect-chip.risk-down { background: var(--c-bg); border: 1px dashed var(--c-border); }
+.effect-chip.none { background: var(--c-bg); color: var(--c-muted); }
 .card-reveal:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 4px; }
 .card-choice-made { margin: var(--sp-2) 0; font-weight: 700; color: var(--c-accent-strong); }
 .card-outcome { margin: 0 0 var(--sp-2); line-height: 1.6; }
 .card-lesson { margin-top: var(--sp-2) !important; }
-.card-discussion { margin-top: var(--sp-2) !important; color: var(--c-muted); }
+.card-discussion { margin-top: var(--sp-2) !important; }
 .card-sources { margin: var(--sp-2) 0 0; padding-left: var(--sp-4); }
 .card-sources li { line-height: 1.6; }
 .risk-number { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--c-accent-strong); }
@@ -967,7 +975,7 @@ a.btn {
   box-shadow: var(--shadow-2);
   backdrop-filter: blur(var(--blur-glass));
 }
-.risk-meter .risk-label { font-size: var(--fs-sm); color: var(--c-muted); }
+.risk-meter .risk-label { font-size: var(--fs-sm); font-weight: 600; }
 .risk-pips { display: flex; gap: 3px; }
 .risk-pip {
   width: 14px;

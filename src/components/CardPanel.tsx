@@ -26,9 +26,25 @@ const KIND_LABELS: Record<string, string> = {
   original: "原創示意",
 };
 
-function effectText(option: CardOption): string {
+/** 效果晶片：只顯示非零項（GPU 金色、風險紅色；負風險為降低風險用綠色），零效果顯示中性標籤。 */
+function effectChips(option: CardOption) {
   const e = option.effect ?? {};
-  return `GPU ${e.gpu && e.gpu > 0 ? "+" : ""}${e.gpu ?? 0}・風險 ${e.risk && e.risk > 0 ? "+" : ""}${e.risk ?? 0}`;
+  const chips = [];
+  if (e.gpu) {
+    chips.push(
+      <span key="gpu" className={`effect-chip ${e.gpu > 0 ? "gpu" : "gpu-down"}`}>
+        GPU {e.gpu > 0 ? `+${e.gpu}` : e.gpu}
+      </span>
+    );
+  }
+  if (e.risk) {
+    chips.push(
+      <span key="risk" className={`effect-chip ${e.risk > 0 ? "risk" : "risk-down"}`}>
+        風險 {e.risk > 0 ? `+${e.risk}` : `−${Math.abs(e.risk)}`}
+      </span>
+    );
+  }
+  return chips.length ? chips : [<span key="none" className="effect-chip none">無直接效果</span>];
 }
 
 // 情境抉擇卡：先看情境與兩個選項，選完才揭示結果、事實、出處與討論提示。
@@ -106,13 +122,13 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
                 onClick={() => setSelectedId(option.id)}
               >
                 <span className="card-option-label">{option.id}．{option.label}</span>
-                <span className="card-option-effect">{effectText(option)}</span>
+                <span className="card-option-effect">{effectChips(option)}</span>
               </button>
             ))}
           </div>
         ) : (
           <div className="card-reveal" ref={revealRef} tabIndex={-1}>
-            <p className="card-choice-made">你選了 {selected.id}．{selected.label}（{effectText(selected)}）</p>
+            <p className="card-choice-made">你選了 {selected.id}．{selected.label} <span className="card-option-effect">{effectChips(selected)}</span></p>
             <p className="card-outcome">{selected.outcome}</p>
             <div className="card-knowledge">
               <h3>事實怎麼說</h3>

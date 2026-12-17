@@ -890,7 +890,6 @@ export default function Game() {
               >
                 展開事件紀錄
               </button>
-              <span className="log-latest">{state.log.at(-1) ?? "還沒有事件"}</span>
             </div>
           )}
           {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}
