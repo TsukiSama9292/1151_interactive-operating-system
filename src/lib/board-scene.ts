@@ -34,9 +34,10 @@ import {
   type BoardSpace, type CameraKeyframe, type CameraSpec, type TileSpace,
 } from "./board-space";
 import {
-  LOOKOUT_CENTER, POND_CENTER, foamBand, segmentsForQuality, surfaceKindAt, terrainHeight,
-  type IslandSurface,
+  LOOKOUT_CENTER, POND_CENTER, foamBand, segmentsForQuality, surfaceKindAt, terrainGroupAt,
+  terrainHeight, type IslandSurface, type TerrainGroup,
 } from "./island-terrain";
+import { generateDetailTexture, generateNormalTexture, type SurfaceTextureKind } from "./surface-textures";
 import type { GameContext, GameState, TileType } from "./types";
 
 // Canvas 標籤用純文字字形（避免 emoji 在不同平台字型渲染不一致）；DOM 介面（ui.ts）與 AR 疊合使用 emoji 圖示，兩處刻意分工。
@@ -893,17 +894,86 @@ export function createBoardScene(
     terrainGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     terrainGeometry.computeVertexNormals();
   }
-  const terrainNoise = surfaceNoiseTexture();
-  if (terrainNoise) track(terrainNoise);
-  const terrainMaterial = track(new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.9,
-    metalness: 0,
-    ...(terrainNoise ? { bumpMap: terrainNoise, bumpScale: 0.015 } : {}),
-  }));
-  const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
-  terrain.receiveShadow = true;
-  scene.add(terrain);
+  // 依表面分三組套用程序化 PBR 貼圖（工單 08）：亮度細節與法線皆由純函式像素陣列產生，
+  // 與頂點色相乘；沙地組在 CC0 沙貼圖載入後改用授權貼圖，其餘組維持程序化貼圖。
+  function canvasTextureFrom(generated: { size: number; data: Uint8Array }, srgb: boolean): THREE.CanvasTexture | null {
+    try {
+      const canvasEl = document.createElement("canvas");
+      canvasEl.width = generated.size;
+      canvasEl.height = generated.size;
+      const ctx = canvasEl.getContext("2d");
+      if (!ctx) return null;
+      const image = ctx.createImageData(generated.size, generated.size);
+      image.data.set(generated.data);
+      ctx.putImageData(image, 0, 0);
+      const texture = new THREE.CanvasTexture(canvasEl);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(6, 6);
+      texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return track(texture);
+    } catch {
+      return null;
+    }
+  }
+  const terrainGroupMaterials = {} as Record<TerrainGroup, THREE.MeshStandardMaterial>;
+  const TERRAIN_GROUPS: readonly TerrainGroup[] = ["grass", "sand", "rock"];
+  for (const groupName of TERRAIN_GROUPS) {
+    const kind: SurfaceTextureKind = groupName;
+    const detail = canvasTextureFrom(generateDetailTexture(kind), true);
+    const normal = canvasTextureFrom(generateNormalTexture(kind), false);
+    // roughnessMap 只吃線性資料：同圖複本改 NoColorSpace，不與 sRGB 的 map 共用色彩空間。
+    const roughnessTex = detail ? track(detail.clone()) : null;
+    if (roughnessTex) {
+      roughnessTex.colorSpace = THREE.NoColorSpace;
+      roughnessTex.needsUpdate = true;
+    }
+    terrainGroupMaterials[groupName] = track(new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: groupName === "rock" ? 0.95 : 0.9,
+      metalness: 0,
+      ...(detail ? { map: detail } : {}),
+      ...(roughnessTex ? { roughnessMap: roughnessTex } : {}),
+      ...(normal ? { normalMap: normal, normalScale: new THREE.Vector2(0.7, 0.7) } : {}),
+    }));
+  }
+  // CC0 沙貼圖只套用到沙地組（見 loadSandTexture），名稱點明範圍。
+  const sandTerrainMaterial = terrainGroupMaterials.sand;
+  {
+    const positions = terrainGeometry.getAttribute("position");
+    const index = terrainGeometry.getIndex();
+    const facesByGroup: Record<TerrainGroup, number[]> = { grass: [], sand: [], rock: [] };
+    if (index) {
+      for (let f = 0; f < index.count; f += 3) {
+        let cx = 0;
+        let cz = 0;
+        for (let k = 0; k < 3; k++) {
+          const vi = index.getX(f + k);
+          cx += positions.getX(vi) / 3;
+          cz += positions.getZ(vi) / 3;
+        }
+        facesByGroup[terrainGroupAt(cx, cz)].push(f);
+      }
+    }
+    for (const groupName of TERRAIN_GROUPS) {
+      const faces = facesByGroup[groupName];
+      if (faces.length === 0) continue;
+      const sub = track(new THREE.BufferGeometry());
+      for (const name of ["position", "color", "normal", "uv"]) {
+        const attr = terrainGeometry.getAttribute(name);
+        if (attr) sub.setAttribute(name, attr);
+      }
+      const subIndex = new Uint32Array(faces.length * 3);
+      faces.forEach((faceStart, fi) => {
+        for (let k = 0; k < 3; k++) subIndex[fi * 3 + k] = index ? index.getX(faceStart + k) : faceStart + k;
+      });
+      sub.setIndex(new THREE.BufferAttribute(subIndex, 1));
+      const part = new THREE.Mesh(sub, terrainGroupMaterials[groupName]);
+      part.receiveShadow = true;
+      scene.add(part);
+    }
+  }
 
   // 小池塘水面：微下陷處的靜水面（材質與主水面同色系、較平滑）。
   const pond = new THREE.Mesh(
@@ -1523,16 +1593,16 @@ export function createBoardScene(
       texture.colorSpace = slot === "map" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       track(texture);
-      if (slot === "map") {
-        terrainMaterial.map = texture;
-        terrainMaterial.color.set(0xffffff);
-      } else if (slot === "normalMap") {
-        terrainMaterial.normalMap = texture;
-        terrainMaterial.normalScale.set(0.6, 0.6);
-      } else {
-        terrainMaterial.roughnessMap = texture;
+      // CC0 diffuse 不覆寫程序化亮度 map：沙地頂點色已是 token 沙色，再乘米色 diffuse 會雙重染色；
+      // 改用 CC0 法線／粗糙度（線性貼圖不受染色影響），diffuse 僅登記為已載入素材。
+      if (slot === "normalMap") {
+        sandTerrainMaterial.normalMap = texture;
+        sandTerrainMaterial.normalScale.set(0.6, 0.6);
+        sandTerrainMaterial.needsUpdate = true;
+      } else if (slot === "roughnessMap") {
+        sandTerrainMaterial.roughnessMap = texture;
+        sandTerrainMaterial.needsUpdate = true;
       }
-      terrainMaterial.needsUpdate = true;
     }).catch((error) => failAsset(id, error)).finally(settleAsset);
   }
 

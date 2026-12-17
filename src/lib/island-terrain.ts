@@ -114,6 +114,16 @@ export function surfaceKindAt(x: number, z: number): IslandSurface {
   return "grass";
 }
 
+export type TerrainGroup = "grass" | "sand" | "rock";
+
+/** 地形材質分組：草地／沙地（含池塘）／岩石（含路徑與廣場），供依表面套用 PBR 貼圖。 */
+export function terrainGroupAt(x: number, z: number): TerrainGroup {
+  const kind = surfaceKindAt(x, z);
+  if (kind === "grass") return "grass";
+  if (kind === "sand" || kind === "pond") return "sand";
+  return "rock";
+}
+
 /** 岸線浪花帶：海岸比接近 1 的窄帶（水面接觸處），頂點色在此轉白形成浪花線。 */
 export function foamBand(x: number, z: number): boolean {
   const t = coastT(x, z);
