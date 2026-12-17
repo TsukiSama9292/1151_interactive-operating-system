@@ -116,7 +116,7 @@ test("破產結束可撤回最後一步，回到結算前並保持總量 30", ()
   assert.equal(gpuCensus(restored).total, config.gpuTotal);
 });
 
-test("撤回可用範圍：特效中、空堆疊、失效回合都禁用並顯示原因", () => {
+test("撤回可用範圍：特效中禁用不顯示原因；空堆疊、失效回合顯示原因", () => {
   const s = newGame();
   const empty = undoStatus([], s, false);
   assert.equal(empty.canUndo, false);
@@ -124,7 +124,7 @@ test("撤回可用範圍：特效中、空堆疊、失效回合都禁用並顯�
 
   const animating = undoStatus([snapshotOf(s)], s, true);
   assert.equal(animating.canUndo, false);
-  assert.match(animating.reason, /特效/);
+  assert.equal(animating.reason, "");
 
   const stale = undoStatus([snapshotOf({ ...s, turnSeq: 0 })], { ...s, turnSeq: 3 }, false);
   assert.equal(stale.canUndo, false);

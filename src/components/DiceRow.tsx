@@ -5,7 +5,6 @@ interface DiceRowProps {
   rollReason: string;
   moving: boolean;
   animating: boolean;
-  skipReason: string;
   dice: number;
   hint: string;
   cvStatus: string;
@@ -14,7 +13,6 @@ interface DiceRowProps {
   canConfirm: boolean;
   confirmReason: string;
   cameraOn: boolean;
-  cameraReason: string;
   onRoll: () => void;
   onConfirm: () => void;
   onUndo: () => void;
@@ -25,14 +23,13 @@ interface DiceRowProps {
 // 行動列：主要行動（擲骰／確認移動）依階段只有一個 primary；
 // 其餘按鈕禁用時把原因文字接在旁邊，讓玩家知道「為什麼不能按」。
 export default function DiceRow({
-  canRoll, rollReason, moving, animating, skipReason, dice, hint, cvStatus,
-  canUndo, undoReason, canConfirm, confirmReason, cameraOn, cameraReason,
+  canRoll, rollReason, moving, animating, dice, hint, cvStatus,
+  canUndo, undoReason, canConfirm, confirmReason, cameraOn,
   onRoll, onConfirm, onUndo, onSkip, onCamera,
 }: DiceRowProps) {
   const reasons: [string, string][] = [];
   if (!canRoll && rollReason) reasons.push(["roll-reason", rollReason]);
   if (!canConfirm && confirmReason) reasons.push(["confirm-reason", confirmReason]);
-  if (animating && cameraReason) reasons.push(["camera-reason", cameraReason]);
   return (
     <div className="action-zone">
       <div className="action-bar" role="group" aria-label="回合行動">
@@ -63,7 +60,6 @@ export default function DiceRow({
           type="button"
           aria-pressed={cameraOn}
           disabled={animating}
-          aria-describedby={animating && cameraReason ? "camera-reason" : undefined}
           onClick={onCamera}
         >
           {cameraOn ? "關閉相機" : "開啟相機"}
@@ -89,7 +85,6 @@ export default function DiceRow({
       )}
       {!canUndo && undoReason && <p className="sr-only" id="undo-reason">{undoReason}</p>}
       {hint && <p className="hint-line">{hint}</p>}
-      {skipReason && <p className="hint-line" id="animation-reason" role="status">{skipReason}</p>}
       {cvStatus && <p className="hint-line" role="status" aria-live="polite">{cvStatus}</p>}
     </div>
   );

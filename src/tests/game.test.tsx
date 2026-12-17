@@ -207,7 +207,7 @@ test("事件紀錄預設收起，可展開與收起且收起後不佔棋盤空�
   expect(screen.getByRole("button", { name: "展開事件紀錄" }).getAttribute("aria-expanded")).toBe("false");
 });
 
-test("動畫播放期間其他行動禁用並顯示原因；無相機時給出指引", async () => {
+test("動畫播放期間其他行動禁用且不顯示動畫提示；無相機時給出指引", async () => {
   render(<Game />);
   await screen.findByRole("button", { name: "擲骰" });
 
@@ -219,7 +219,11 @@ test("動畫播放期間其他行動禁用並顯示原因；無相機時給出�
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
   expect(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" })).toHaveProperty("disabled", true);
   expect(screen.getByRole("button", { name: "開啟相機" })).toHaveProperty("disabled", true);
-  expect(screen.getByText(/動畫播放中：其他行動先暫停/)).toBeTruthy();
+  expect(screen.queryByText(/動畫播放中|代表物自動前進中|請先跳過動畫|等代表物停下再確認|先暫停相機|其他行動先暫停/)).toBeNull();
+  expect(document.getElementById("roll-reason")).toBeNull();
+  expect(document.getElementById("confirm-reason")).toBeNull();
+  expect(document.getElementById("animation-reason")).toBeNull();
+  expect(document.getElementById("camera-reason")).toBeNull();
   expect(screen.getByRole("button", { name: "跳過動畫" })).toBeTruthy();
 });
 
@@ -648,9 +652,10 @@ test("結算後可撤回答題；下一位擲骰後封印上一回合", async ()
   fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
   const question = await answerCurrentQuiz();
 
-  // 特效播放中不可撤回，跳過後才可撤回。
+  // 特效播放中不可撤回，且不顯示動畫提示；跳過後才可撤回。
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
-  expect(screen.getByText(/動畫或特效播放中/)).toBeTruthy();
+  expect(document.getElementById("undo-reason")).toBeNull();
+  expect(screen.queryByText(/動畫或特效播放中|動畫播放中/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", false);
 
@@ -662,10 +667,11 @@ test("結算後可撤回答題；下一位擲骰後封印上一回合", async ()
   await answerCurrentQuiz();
   fireEvent.click(screen.getByRole("button", { name: "跳過特效" }));
 
-  // 玩家 2 擲骰後動畫播放中：撤回先暫停，避免動畫與回溯互相打架。
+  // 玩家 2 擲骰後動畫播放中：撤回先暫停且不顯示動畫提示，避免動畫與回溯互相打架。
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
   expect(screen.getByRole("button", { name: "撤回" })).toHaveProperty("disabled", true);
-  expect(screen.getByText(/動畫或特效播放中/)).toBeTruthy();
+  expect(document.getElementById("undo-reason")).toBeNull();
+  expect(screen.queryByText(/動畫或特效播放中|動畫播放中/)).toBeNull();
   expect(screen.getByRole("button", { name: "跳過動畫" })).toBeTruthy();
   expect(screen.getAllByText(/玩家 2/).length).toBeGreaterThan(0);
 });

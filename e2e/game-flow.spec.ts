@@ -313,7 +313,7 @@ test("跳過動畫：立即到位並開啟同一格面板", async ({ page }) => 
   const errors = watchErrors(page);
   await seedRollOne(page);
   await page.getByRole("button", { name: "擲骰" }).click();
-  // 動畫期間撤回不可用且畫面說明原因（工單 16）：等待與點擊在頁面內一次完成，
+  // 動畫期間撤回與其他行動禁用（不顯示動畫提示）：等待與點擊在頁面內一次完成，
   // 逐次 Playwright 往返會超過走格動畫窗口。
   await page.evaluate(async () => {
     const deadline = Date.now() + 5000;
@@ -322,8 +322,7 @@ test("跳過動畫：立即到位並開啟同一格面板", async ({ page }) => 
     while (Date.now() < deadline) {
       const undo = findButton("撤回");
       const skip = findButton("跳過動畫");
-      const reason = document.querySelector("#undo-reason")?.textContent ?? "";
-      if (undo?.disabled && reason.includes("動畫或特效播放中") && skip) {
+      if (undo?.disabled && skip) {
         skip.click();
         return;
       }

@@ -302,7 +302,7 @@ export default function Game() {
     finishMove();
   }
 
-  // 撤回＝還原上一筆快照；動畫或特效播放中由 undoStatus 擋下，先跳過即可撤回。
+  // 撤回＝還原上一筆快照；動畫或特效播放中由 undoStatus 擋下，不顯示動畫提示。
   function undoLastStep() {
     const currentState = stateRef.current;
     if (!currentState) return;
@@ -667,17 +667,15 @@ export default function Game() {
   })();
   const cornerTotal = vision.cornerIds.length;
   const canConfirmMove = state?.phase === PHASE.MOVING && lastDetection.length > 0 && animation === null;
-  const rollReason = !state ? "" :
-    animation !== null ? "動畫播放中，請先跳過動畫或等代表物停下。" :
+  const rollReason = !state || animation !== null ? "" :
     skipped ? "本回合暫停，請按「跳過本回合」換手。" :
     state.phase === PHASE.MOVING ? "代表物尚未走到骰子落點。" :
     state.phase === PHASE.QUIZ ? "請先完成題目。" :
     state.phase === PHASE.CARD ? "請先完成卡片抉擇。" :
     state.phase === PHASE.CRISIS ? "請先完成全桌合作危機。" :
     state.phase === PHASE.OVER ? "遊戲已結束。" : "";
-  const confirmReason = !state ? "" :
+  const confirmReason = !state || animation !== null ? "" :
     state.phase !== PHASE.MOVING ? "" :
-    animation !== null ? "動畫播放中，等代表物停下再確認。" :
     lastDetection.length === 0 ? "尚未辨識到代表物；請直接點棋盤格位。" : "";
   const nextStep = !state ? "" :
     skipped ? "跳過本回合" :
@@ -692,7 +690,7 @@ export default function Game() {
     skipped ? `${current.name} 暫停一回合，請點「跳過本回合」換手` :
     state.phase === PHASE.MOVING
       ? (animation
-          ? `${current.name}：代表物自動前進中，可跳過動畫`
+          ? ""
           : cameraOn
             ? `${current.name}：請把代表物放到骰子落點，或按「手動確認」`
             : `${current.name}：請點棋盤上的骰子落點`)
@@ -954,7 +952,6 @@ export default function Game() {
             rollReason={rollReason}
             moving={state.phase === PHASE.MOVING}
             animating={animation !== null}
-            skipReason={animation !== null ? "動畫播放中：其他行動先暫停，可按「跳過動畫」立即完成。" : ""}
             dice={state.dice}
             hint={hintLine}
             cvStatus={cameraOn ? "" : cvStatus}
@@ -963,7 +960,6 @@ export default function Game() {
             canConfirm={canConfirmMove}
             confirmReason={confirmReason}
             cameraOn={cameraOn}
-            cameraReason={animation !== null ? "動畫播放中，先暫停相機操作。" : ""}
             onRoll={doRoll}
             onConfirm={manualConfirm}
             onUndo={undoLastStep}
