@@ -40,9 +40,19 @@ function playerName(index: number): string {
   return `玩家 ${index + 1}`;
 }
 
+/** 每局開新局的亂數種子：以按下當下的時間（毫秒）播種，避免每局序列相同。
+ * 局內仍由 seed+index 可重現（存檔續玩、撤回重現、測試可重現的核心設計不變）。 */
+function newGameSeed(): number {
+  return Date.now() >>> 0;
+}
+
 function freshGame(count: number): GameState {
   return attachBoard(
-    createGame({ players: Array.from({ length: count }, (_, i) => playerName(i)), config, board, cards, crises }),
+    createGame({
+      players: Array.from({ length: count }, (_, i) => playerName(i)),
+      config, board, cards, crises,
+      seed: newGameSeed(),
+    }),
     board
   );
 }

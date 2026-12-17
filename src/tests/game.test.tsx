@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Vitest + Testing Library：完整回合操作流程（工單 03）
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Game from "../components/Game";
 import CameraStage from "../components/CameraStage";
@@ -14,9 +14,18 @@ import * as storage from "../lib/storage";
 import { snapshotOf } from "../lib/undo";
 import type { Card, Crisis, GameState, Player, Question } from "../lib/types";
 
+// 開新局種子 = Date.now()：固定回傳可被 3 整除的時間，讓預設 3 人局起始玩家為玩家 1（與既有流程測試一致）。
+let mockNow = 1700000000000;
+
 beforeEach(() => {
   localStorage.clear();
   cleanup();
+  mockNow = 1700000000000;
+  vi.spyOn(Date, "now").mockImplementation(() => mockNow);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 // 當前回合以 aria-current 標記，玩家名稱另以 badge 呈現；測試讀名稱本體。
@@ -328,6 +337,23 @@ test("相機權限只在使用者點擊後索取；拒絕時給出中文指引�
     if (original) Object.defineProperty(navigator, "mediaDevices", original);
     else delete (navigator as { mediaDevices?: unknown }).mediaDevices;
   }
+});
+
+test("每局開新局使用不同亂數種子（非固定 12345），骰子序列不再每局相同（種子修復）", async () => {
+  render(<Game />);
+  await screen.findByRole("button", { name: "擲骰" });
+  const first = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
+  expect(first.rngSeed).not.toBe(12345);
+
+  mockNow += 1000;
+  fireEvent.click(screen.getByRole("button", { name: "新遊戲" }));
+  const second = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
+  expect(second.rngSeed).not.toBe(first.rngSeed);
+
+  mockNow += 1000;
+  fireEvent.click(screen.getByRole("button", { name: "新遊戲" }));
+  const third = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
+  expect(third.rngSeed).not.toBe(second.rngSeed);
 });
 
 test("清除存檔後回到新遊戲初始狀態", async () => {
