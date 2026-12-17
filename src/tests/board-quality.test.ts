@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   adaptiveResolutionStep, createAdaptiveResolution, defaultQualityForRenderer, envIntensityForQuality,
-  isSoftwareRenderer, parseQualityPreference, parseQualityTier, postFxForQuality, resolveQualityTier,
+  dynamicsPlanForQuality, isSoftwareRenderer, parseQualityPreference, parseQualityTier, postFxForQuality, resolveQualityTier,
   type RendererCaps,
 } from "../lib/board-quality";
 
@@ -39,6 +39,13 @@ describe("品質級後製與陰影規劃", () => {
 
   test("未知品質級退回 high 的完整規劃", () => {
     expect(postFxForQuality("ultra")).toEqual(postFxForQuality("high"));
+  });
+
+  test("環境動態分級：low 關粒子／蒸氣／雲朵／格磚動態，high 與 medium 全開", () => {
+    expect(dynamicsPlanForQuality("low")).toEqual({ particles: false, steam: false, clouds: false, tileMotion: false });
+    expect(dynamicsPlanForQuality("high").steam).toBe(true);
+    expect(dynamicsPlanForQuality("medium").tileMotion).toBe(true);
+    expect(dynamicsPlanForQuality("ultra")).toEqual(dynamicsPlanForQuality("high"));
   });
 });
 

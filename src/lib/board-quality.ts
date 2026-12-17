@@ -44,6 +44,30 @@ export function postFxForQuality(quality: string | null | undefined): PostFxPlan
   return POST_FX.high;
 }
 
+export interface DynamicsPlan {
+  /** 塵埃／螢火粒子。 */
+  particles: boolean;
+  /** 資料中心蒸氣。 */
+  steam: boolean;
+  /** 雲朵。 */
+  clouds: boolean;
+  /** 格磚主題模型動態（風機、漂浮、微光）。 */
+  tileMotion: boolean;
+}
+
+const DYNAMICS: Readonly<Record<QualityTier, DynamicsPlan>> = Object.freeze({
+  high: Object.freeze({ particles: true, steam: true, clouds: true, tileMotion: true }),
+  medium: Object.freeze({ particles: true, steam: true, clouds: true, tileMotion: true }),
+  low: Object.freeze({ particles: false, steam: false, clouds: false, tileMotion: false }),
+});
+
+/** 環境動態分級（工單 11）：low 關閉非必要粒子／蒸氣／雲朵與格磚動態，海鳥與水面保留。 */
+export function dynamicsPlanForQuality(quality: string | null | undefined): DynamicsPlan {
+  if (quality === "low") return DYNAMICS.low;
+  if (quality === "medium") return DYNAMICS.medium;
+  return DYNAMICS.high;
+}
+
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|software/i;
 
 // 無 GPU（CI、遠端桌面、軟體光柵）下後製鏈會把互動回應壓到不可用；

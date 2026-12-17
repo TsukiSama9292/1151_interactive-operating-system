@@ -15,17 +15,17 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
 import { isWebGLAvailable } from "./ar-scene";
 import {
-  adaptiveResolutionStep, createAdaptiveResolution, envIntensityForQuality, isSoftwareRenderer,
+  adaptiveResolutionStep, createAdaptiveResolution, dynamicsPlanForQuality, envIntensityForQuality, isSoftwareRenderer,
   postFxForQuality, resolveQualityTier,
-  type AdaptiveResolutionState, type PostFxPlan, type QualityTier,
+  type AdaptiveResolutionState, type DynamicsPlan, type PostFxPlan, type QualityTier,
 } from "./board-quality";
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
 import { atlasCell, atlasLayout } from "./tile-atlas";
 import { diceFaceEuler } from "./board-animation";
 import {
-  LAND_SQUASH_MS, birdOrbit, diceThrowPose, floatingBob, glowPulseOpacity, hash01, hopPose,
-  isStepHop, particleDrift, vegetationSway, waterScroll,
+  LAND_SQUASH_MS, birdOrbit, birdWingPose, diceThrowPose, floatingBob, glowPulseOpacity, hash01, hopPose,
+  isStepHop, particleDrift, steamPuffPose, vegetationSway, waterScroll,
 } from "./board-motion";
 import { config as gameConfig } from "./data";
 import {
@@ -648,6 +648,7 @@ export function createBoardScene(
   // 會把幀時間拉到秒級（實測約 1fps），改由燈光配置支撐畫面；明確指定品質不受影響。
   const skipEnvironment = quality === undefined && isSoftwareRenderer(rendererInfo);
   let plan: PostFxPlan = postFxForQuality(resolvedTier);
+  let dynPlan: DynamicsPlan = dynamicsPlanForQuality(resolvedTier);
   renderer.shadowMap.enabled = plan.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -1188,7 +1189,10 @@ export function createBoardScene(
   }
 
   // ---------- 格磚主題模型（工單 09）：13 款程序化微縮模型，集中在格位外側約六成 ----------
-  const tileMotionParts: { rotor?: THREE.Object3D; floater?: THREE.Object3D; baseY: number; phase: number }[] = [];
+  const tileMotionParts: {
+    rotor?: THREE.Object3D; floater?: THREE.Object3D; baseY: number; phase: number;
+    flame?: THREE.Object3D; pulsing?: THREE.MeshStandardMaterial;
+  }[] = [];
   const tileThemeMaterials = new Map<string, THREE.MeshStandardMaterial>();
   function tileThemeMaterial(type: TileType) {
     const cached = tileThemeMaterials.get(type);
@@ -1291,6 +1295,12 @@ export function createBoardScene(
       case "event-lock": {
         box(0.26, h * 0.55, 0.12, 0, h * 0.3, 0);
         add(new THREE.TorusGeometry(0.11, 0.03, 8, 18, Math.PI), tileLightMaterial, 0, h * 0.58, 0);
+        // 警示鎖微光：正面小燈緩脈動（工單 11）。
+        const lampMaterial = track(new THREE.MeshStandardMaterial({
+          color: readCssColor("--c-danger", 0xb4432f), emissive: readCssColor("--c-danger", 0xb4432f), emissiveIntensity: 0.8, roughness: 0.4,
+        }));
+        add(new THREE.SphereGeometry(0.045, 10, 8), lampMaterial, 0, h * 0.38, 0.07);
+        tileMotionParts.push({ baseY: 0, phase: 0.9, pulsing: lampMaterial });
         break;
       }
       case "event-gavel": {
@@ -1302,13 +1312,33 @@ export function createBoardScene(
         break;
       }
       case "event-rocket": {
-        add(new THREE.CylinderGeometry(0.09, 0.11, h * 0.55, 12), tileLightMaterial, 0, h * 0.3, 0);
-        add(new THREE.ConeGeometry(0.11, h * 0.3, 12), accent, 0, h * 0.72, 0);
+        // 火箭微浮＋尾焰（工單 11）：本體浮動，尾焰錐隨時間抖動。
+        const rocketBody = new THREE.Group();
+        const bodyMesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.11, h * 0.55, 12)), tileLightMaterial);
+        bodyMesh.position.y = h * 0.3;
+        bodyMesh.castShadow = true;
+        rocketBody.add(bodyMesh);
+        const nose = new THREE.Mesh(track(new THREE.ConeGeometry(0.11, h * 0.3, 12)), accent);
+        nose.position.y = h * 0.72;
+        nose.castShadow = true;
+        rocketBody.add(nose);
         for (let i = 0; i < 3; i++) {
           const a = (i * Math.PI * 2) / 3;
-          const fin = box(0.03, h * 0.22, 0.12, Math.cos(a) * 0.13, h * 0.12, Math.sin(a) * 0.13);
+          const fin = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, h * 0.22, 0.12)), accent);
+          fin.position.set(Math.cos(a) * 0.13, h * 0.12, Math.sin(a) * 0.13);
           fin.rotation.y = -a;
+          fin.castShadow = true;
+          rocketBody.add(fin);
         }
+        const flame = new THREE.Mesh(track(new THREE.ConeGeometry(0.07, h * 0.22, 10)),
+          track(new THREE.MeshStandardMaterial({
+            color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 1.4, roughness: 0.4,
+          })));
+        flame.rotation.x = Math.PI;
+        flame.position.y = h * 0.02;
+        rocketBody.add(flame);
+        group.add(rocketBody);
+        tileMotionParts.push({ floater: rocketBody, baseY: 0, phase: 1.7, flame });
         break;
       }
       default: {
@@ -1347,6 +1377,14 @@ export function createBoardScene(
         tower.position.set(-0.32 + i * 0.32, 0.55 + i * 0.08, 0);
         tower.castShadow = true;
         group.add(tower);
+        // 指示燈（工單 11）：塔身前緣小燈錯相脈動，替代物模式才有（GLTF 載入後隨替代物隱藏）。
+        const lampMaterial = track(new THREE.MeshStandardMaterial({
+          color: readCssColor("--c-success", 0x2e7d54), emissive: readCssColor("--c-success", 0x2e7d54), emissiveIntensity: 0.9, roughness: 0.4,
+        }));
+        const lamp = new THREE.Mesh(track(new THREE.SphereGeometry(0.035, 8, 8)), lampMaterial);
+        lamp.position.set(-0.32 + i * 0.32, 0.62 + i * 0.08, 0.13);
+        group.add(lamp);
+        tileMotionParts.push({ baseY: 0, phase: i * 1.1, pulsing: lampMaterial });
       }
     } else if (landmark.kind === "energy") {
       const ground = new THREE.Mesh(track(new THREE.CylinderGeometry(w / 2, w / 2, 0.16, 24)), track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-success", 0x2e7d54), roughness: 0.7 })));
@@ -1591,6 +1629,8 @@ export function createBoardScene(
   }
 
   const singleFallbacks = new Map<string, THREE.Group>();
+  // 小船浮沉：fallback 與 GLTF 載入後都登記，逐幀套 floatingBob（工單 11）。
+  const bobbingSingles: { obj: THREE.Object3D; baseY: number; phase: number }[] = [];
   for (const spec of SINGLE_SPECS) {
     const group = new THREE.Group();
     group.position.set(...spec.position);
@@ -1622,6 +1662,7 @@ export function createBoardScene(
     }
     scene.add(group);
     singleFallbacks.set(spec.assetId, group);
+    if (spec.fallback === "boat") bobbingSingles.push({ obj: group, baseY: spec.position[1], phase: 1.2 });
   }
 
   // 塵埃與螢火共用單一 Points（一個 draw call）：位置逐幀由 board-motion 的確定性漂移給出。
@@ -1672,18 +1713,77 @@ export function createBoardScene(
   particles.frustumCulled = false;
   scene.add(particles);
 
-  // 遠景鳥群：單一 InstancedMesh（3 群 × 5 隻），逐幀依 birdOrbit 重組矩陣，剪影不受霧光影響太多。
-  const BIRD_COUNT = 15;
-  const birdGeometry = track(new THREE.ConeGeometry(0.3, 2.0, 4));
-  birdGeometry.rotateX(Math.PI / 2);
-  birdGeometry.scale(1, 0.5, 1);
-  const birdMesh = track(new THREE.InstancedMesh(
-    birdGeometry,
-    track(new THREE.MeshBasicMaterial({ color: readCssColor("--c-accent-strong", 0x1f3a5f) })),
-    BIRD_COUNT
+  // 遠景鳥群（工單 11）：身體＋雙翼＋尾羽各一組 InstancedMesh（3 群 × 6 隻），
+  // 逐幀依 birdOrbit 組合身體矩陣、依 birdWingPose 拍翅／滑翔；不再用四邊錐剪影。
+  const BIRDS_PER_FLOCK = 6;
+  const BIRD_COUNT = 3 * BIRDS_PER_FLOCK;
+  const birdBodyGeometry = track(new THREE.SphereGeometry(0.3, 10, 8));
+  birdBodyGeometry.scale(0.55, 0.42, 1.5);
+  const birdWingGeometry = track(new THREE.BoxGeometry(1.05, 0.035, 0.32));
+  birdWingGeometry.translate(0.55, 0, 0); // 樞軸在肩部，拍翅以旋轉帶動翼尖。
+  const birdTailGeometry = track(new THREE.BoxGeometry(0.36, 0.03, 0.3));
+  birdTailGeometry.translate(0, 0, -0.48);
+  const birdMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-surface", 0xffffff), roughness: 0.85, metalness: 0, side: THREE.DoubleSide,
+  }));
+  birdMaterial.envMapIntensity = envIntensity * 0.5;
+  const birdBodyMesh = track(new THREE.InstancedMesh(birdBodyGeometry, birdMaterial, BIRD_COUNT));
+  const birdWingRMesh = track(new THREE.InstancedMesh(birdWingGeometry, birdMaterial, BIRD_COUNT));
+  const birdWingLMesh = track(new THREE.InstancedMesh(birdWingGeometry, birdMaterial, BIRD_COUNT));
+  const birdTailMesh = track(new THREE.InstancedMesh(birdTailGeometry, birdMaterial, BIRD_COUNT));
+  for (const mesh of [birdBodyMesh, birdWingRMesh, birdWingLMesh, birdTailMesh]) {
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+
+  // 雲朵：3–4 球合併的低平雲，沿外圍緩漂（工單 11）；減少動態時隱藏。
+  const cloudMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-surface", 0xffffff), roughness: 1, metalness: 0, transparent: true, opacity: 0.85,
+  }));
+  interface CloudDef { group: THREE.Group; base: [number, number, number]; seed: number }
+  const clouds: CloudDef[] = [];
+  for (let i = 0; i < 5; i++) {
+    const group = new THREE.Group();
+    const puffs = 3 + (i % 2);
+    const puffGeometries: THREE.BufferGeometry[] = [];
+    for (let p = 0; p < puffs; p++) {
+      const puffGeo = track(new THREE.SphereGeometry(0.9 + hash01(i * 7 + p, 31) * 0.7, 12, 10));
+      puffGeo.scale(1, 0.55, 1);
+      puffGeo.translate(p * 1.1 - puffs * 0.5, hash01(i * 3 + p, 37) * 0.3, hash01(i * 5 + p, 41) * 0.7 - 0.35);
+      puffGeometries.push(puffGeo);
+    }
+    // 每朵雲合併為單一 Mesh（一朵一 draw call，工單 11 低 draw call）。
+    const cloudMesh = new THREE.Mesh(track(mergeGeometries(puffGeometries) ?? puffGeometries[0]), cloudMaterial);
+    group.add(cloudMesh);
+    const angle = i * 1.37 + 0.4;
+    const radius = 17 + (i % 3) * 3;
+    const base: [number, number, number] = [Math.cos(angle) * radius, 6.5 + (i % 3) * 1.4, Math.sin(angle) * radius];
+    group.position.set(...base);
+    scene.add(group);
+    clouds.push({ group, base, seed: 200 + i });
+  }
+
+  // 資料中心蒸氣（工單 11）：冷卻塔位上升膨脹的蒸氣球，low 畫質關閉。
+  const STEAM_COUNT = 10;
+  const steamMesh = track(new THREE.InstancedMesh(
+    track(new THREE.SphereGeometry(0.18, 10, 8)),
+    track(new THREE.MeshStandardMaterial({
+      color: readCssColor("--c-surface", 0xffffff), roughness: 1, transparent: true, opacity: 0.5, depthWrite: false,
+    })),
+    STEAM_COUNT
   ));
-  birdMesh.frustumCulled = false;
-  scene.add(birdMesh);
+  steamMesh.frustumCulled = false;
+  scene.add(steamMesh);
+  // 蒸氣出口由地標配置推導（資料中心位置＋冷卻部件偏移），避免兩處常數漂移。
+  const datacenterSpec = islandLandmarks().find((l) => l.kind === "datacenter")!;
+  const coolingPart = datacenterSpec.parts.find((p) => p.assetId === "landmark-datacenter-cooling")!;
+  const STEAM_BASE: readonly [number, number, number] = [
+    datacenterSpec.position[0] + coolingPart.offset[0],
+    ISLAND.landmarkY + 0.55,
+    datacenterSpec.position[2] + coolingPart.offset[2],
+  ];
+
+  // 小船浮沉清單在 birds 區段後方登記使用（宣告提前於 SINGLE fallback 迴圈，見該處）。
 
   async function loadScatter(spec: ScatterSpec) {
     try {
@@ -1721,6 +1821,7 @@ export function createBoardScene(
       gltf.scene.position.set(...spec.position);
       trackObject(gltf.scene);
       scene.add(gltf.scene);
+      if (spec.fallback === "boat") bobbingSingles.push({ obj: gltf.scene, baseY: spec.position[1], phase: 1.2 });
       const fallback = singleFallbacks.get(spec.assetId);
       if (fallback) fallback.visible = false;
     } catch (error) {
@@ -2253,21 +2354,70 @@ export function createBoardScene(
     particleGeometry.getAttribute("color").needsUpdate = true;
   }
 
+  const tmpBody = new THREE.Matrix4();
+  const tmpLocal = new THREE.Matrix4();
+  const tmpOffset = new THREE.Vector3();
+  const tmpWingQuat = new THREE.Quaternion();
+  const MIRROR_X = new THREE.Matrix4().makeScale(-1, 1, 1);
+
   function updateBirds(tMs: number) {
     for (let flock = 0; flock < 3; flock++) {
-      for (let bird = 0; bird < 5; bird++) {
-        const index = flock * 5 + bird;
+      for (let bird = 0; bird < BIRDS_PER_FLOCK; bird++) {
+        const index = flock * BIRDS_PER_FLOCK + bird;
         const pose = birdOrbit(tMs, flock, bird);
+        const wing = birdWingPose(tMs, index);
         tmpPos.set(...pose.position);
         tmpQuat.setFromAxisAngle(UP, pose.heading);
-        tmpRoll.setFromAxisAngle(Z_AXIS, Math.sin(tMs * 0.008 + index * 1.3) * 0.45);
-        tmpQuat.multiply(tmpRoll);
+        if (!wing.gliding) {
+          tmpRoll.setFromAxisAngle(Z_AXIS, Math.sin(tMs * 0.008 + index * 1.3) * 0.35);
+          tmpQuat.multiply(tmpRoll);
+        }
         tmpScale.set(1, 1, 1);
-        tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
-        birdMesh.setMatrixAt(index, tmpMatrix);
+        tmpBody.compose(tmpPos, tmpQuat, tmpScale);
+        birdBodyMesh.setMatrixAt(index, tmpBody);
+        birdTailMesh.setMatrixAt(index, tmpBody);
+        // 右翼：肩部偏移後繞前軸（z）拍翅；左翼鏡像 X 後反向旋轉。
+        tmpWingQuat.setFromAxisAngle(Z_AXIS, wing.wingAngle);
+        tmpOffset.set(0.12, 0.06, 0.02);
+        tmpLocal.compose(tmpOffset, tmpWingQuat, tmpScale);
+        tmpMatrix.copy(tmpBody).multiply(tmpLocal);
+        birdWingRMesh.setMatrixAt(index, tmpMatrix);
+        tmpWingQuat.setFromAxisAngle(Z_AXIS, -wing.wingAngle);
+        tmpOffset.set(-0.12, 0.06, 0.02);
+        tmpLocal.compose(tmpOffset, tmpWingQuat, tmpScale).multiply(MIRROR_X);
+        tmpMatrix.copy(tmpBody).multiply(tmpLocal);
+        birdWingLMesh.setMatrixAt(index, tmpMatrix);
       }
     }
-    birdMesh.instanceMatrix.needsUpdate = true;
+    birdBodyMesh.instanceMatrix.needsUpdate = true;
+    birdWingRMesh.instanceMatrix.needsUpdate = true;
+    birdWingLMesh.instanceMatrix.needsUpdate = true;
+    birdTailMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function updateAmbientMotion(tMs: number) {
+    for (const cloud of clouds) {
+      const drift = particleDrift(cloud.seed, tMs);
+      cloud.group.position.set(
+        cloud.base[0] + drift[0] * 3,
+        cloud.base[1] + drift[1] * 0.4,
+        cloud.base[2] + drift[2] * 3
+      );
+    }
+    for (let i = 0; i < STEAM_COUNT; i++) {
+      const pose = steamPuffPose(tMs, 40 + i);
+      const drift = particleDrift(40 + i, tMs);
+      tmpPos.set(STEAM_BASE[0] + drift[0] * 0.3, STEAM_BASE[1] + pose.rise, STEAM_BASE[2] + drift[2] * 0.3);
+      tmpQuat.identity();
+      tmpScale.setScalar(pose.scale);
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
+      steamMesh.setMatrixAt(i, tmpMatrix);
+    }
+    steamMesh.instanceMatrix.needsUpdate = true;
+    for (const boat of bobbingSingles) {
+      boat.obj.position.y = boat.baseY + floatingBob(tMs, boat.phase);
+      boat.obj.rotation.z = 0.04 * Math.sin(tMs * 0.0009 + boat.phase);
+    }
   }
 
   function applyEnvironmentMotion(now: number) {
@@ -2289,6 +2439,10 @@ export function createBoardScene(
     if (reduced) {
       if (!motionRestored) {
         restoreMotionBases();
+        for (const boat of bobbingSingles) {
+          boat.obj.position.y = boat.baseY;
+          boat.obj.rotation.z = 0;
+        }
         motionRestored = true;
       }
     } else {
@@ -2300,17 +2454,28 @@ export function createBoardScene(
       }
     }
 
-    particles.visible = !reduced;
-    birdMesh.visible = !reduced;
+    particles.visible = !reduced && dynPlan.particles;
+    const birdsVisible = !reduced;
+    birdBodyMesh.visible = birdsVisible;
+    birdWingRMesh.visible = birdsVisible;
+    birdWingLMesh.visible = birdsVisible;
+    birdTailMesh.visible = birdsVisible;
+    for (const cloud of clouds) cloud.group.visible = !reduced && dynPlan.clouds;
+    steamMesh.visible = !reduced && dynPlan.steam;
     if (!reduced) {
-      updateParticles(t);
+      if (dynPlan.particles) updateParticles(t);
       updateBirds(t);
+      updateAmbientMotion(t);
     }
 
-    // 格磚主題模型動態：風機旋轉、卡牌／水晶／能量塔浮動；減少動態時停在起始姿態。
+    // 格磚主題模型動態：風機旋轉、卡牌／水晶／火箭浮動、尾焰抖動、微光脈動；
+    // 減少動態或 low 分級（dynPlan.tileMotion 關）時停在起始姿態。
+    const tileMotionFrozen = reduced || !dynPlan.tileMotion;
     for (const part of tileMotionParts) {
-      if (part.rotor) part.rotor.rotation.z = reduced ? 0 : (t * 0.0012) % (Math.PI * 2);
-      if (part.floater) part.floater.position.y = part.baseY + (reduced ? 0 : floatingBob(t, part.phase));
+      if (part.rotor) part.rotor.rotation.z = tileMotionFrozen ? 0 : (t * 0.0012) % (Math.PI * 2);
+      if (part.floater) part.floater.position.y = part.baseY + (tileMotionFrozen ? 0 : floatingBob(t, part.phase));
+      if (part.flame) part.flame.scale.setScalar(tileMotionFrozen ? 0.001 : 0.85 + 0.3 * Math.sin(t * 0.02 + part.phase * 7));
+      if (part.pulsing) part.pulsing.emissiveIntensity = tileMotionFrozen ? 0.6 : 0.65 + 0.45 * Math.sin(t * 0.004 + part.phase * 3);
     }
 
     // 光暈脈動：落點保持全亮，其餘依亮起順序錯相位。
@@ -2493,6 +2658,7 @@ export function createBoardScene(
       if (nextPlan === plan) return;
       const shadowsChanged = nextPlan.shadows !== plan.shadows;
       plan = nextPlan;
+      dynPlan = dynamicsPlanForQuality(tier);
       envIntensity = envIntensityForQuality(tier);
       applyEnvIntensity();
       renderer.shadowMap.enabled = nextPlan.shadows;

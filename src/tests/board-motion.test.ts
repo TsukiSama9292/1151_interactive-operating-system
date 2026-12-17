@@ -3,6 +3,7 @@ import {
   FLOATING_BOB_AMPLITUDE,
   FLOATING_PERIOD_MS,
   birdOrbit,
+  birdWingPose,
   diceThrowPose,
   floatingBob,
   glowPulseOpacity,
@@ -10,6 +11,7 @@ import {
   isStepHop,
   landSquash,
   particleDrift,
+  steamPuffPose,
   vegetationSway,
   waterScroll,
 } from "../lib/board-motion";
@@ -155,5 +157,48 @@ describe("經過格位光暈脈動", () => {
     // 相鄰順序的光暈不同相：同一時刻至少一組(t, order)組合與下一序不同
     const differs = [0, 400, 800, 1200].some((t) => glowPulseOpacity(t, 0) !== glowPulseOpacity(t, 1));
     expect(differs).toBe(true);
+  });
+});
+
+describe("海鳥拍翅與滑翔交替（工單 11）", () => {
+  test("週期內同時有拍翅段與滑翔段：滑翔段翅膀角度固定、拍翅段角度變化", () => {
+    let sawGlide = false;
+    let sawFlapMove = false;
+    for (let t = 0; t < 12000; t += 120) {
+      const pose = birdWingPose(t, 3);
+      expect(Math.abs(pose.wingAngle)).toBeLessThanOrEqual(0.95);
+      if (pose.gliding) {
+        sawGlide = true;
+        const next = birdWingPose(t + 120, 3);
+        if (next.gliding) expect(next.wingAngle).toBe(pose.wingAngle);
+      } else if (t > 0 && !birdWingPose(t - 120, 3).gliding) {
+        if (birdWingPose(t, 3).wingAngle !== birdWingPose(t - 120, 3).wingAngle) sawFlapMove = true;
+      }
+    }
+    expect(sawGlide).toBe(true);
+    expect(sawFlapMove).toBe(true);
+  });
+
+  test("不同鳥相位錯開：同一時刻至少兩隻翅膀角度不同", () => {
+    const angles = [0, 1, 2, 3, 4].map((bird) => birdWingPose(2345, bird).wingAngle);
+    expect(new Set(angles.map((a) => a.toFixed(4))).size).toBeGreaterThan(1);
+  });
+
+  test("確定性：同輸入同姿勢（靜止段不隨呼叫漂移）", () => {
+    expect(birdWingPose(7777, 2)).toEqual(birdWingPose(7777, 2));
+  });
+});
+
+describe("資料中心蒸氣（工單 11）", () => {
+  test("上升循環：高度隨時間上升後回到起點、大小隨高度成長", () => {
+    const start = steamPuffPose(0, 5);
+    const mid = steamPuffPose(1500, 5);
+    expect(mid.rise).toBeGreaterThan(start.rise);
+    expect(mid.scale).toBeGreaterThan(start.scale);
+    expect(steamPuffPose(6000, 5)).toEqual(steamPuffPose(0, 5));
+  });
+
+  test("不同 seed 起始相位不同", () => {
+    expect(steamPuffPose(0, 1).rise).not.toBe(steamPuffPose(0, 2).rise);
   });
 });
