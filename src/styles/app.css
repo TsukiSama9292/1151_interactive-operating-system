@@ -88,6 +88,37 @@ html, body {
 .topbar .accent { color: var(--c-accent); }
 .topbar-actions { display: flex; gap: var(--sp-2); align-items: center; }
 
+/* AR 精簡模式（工單 15）：設定收進抽屜、HUD 緊湊膠囊列，中央棋盤區不被面板壓住。 */
+.ar-drawer-toggle { display: none; }
+.app-shell.ar-mode .ar-drawer-toggle { display: inline-flex; align-items: center; }
+.app-shell.ar-mode .topbar-actions { display: none; }
+.app-shell.ar-mode .topbar-actions.open {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  right: var(--sp-3);
+  z-index: 20;
+  max-width: min(420px, 92vw);
+  padding: var(--sp-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+.app-shell.ar-mode .topbar { padding-block: var(--sp-1); }
+.app-shell.ar-mode .hud { gap: var(--sp-2); }
+.app-shell.ar-mode .players { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.app-shell.ar-mode .player { padding: var(--sp-1) var(--sp-2); }
+.app-shell.ar-mode .turn-banner { padding: var(--sp-1) var(--sp-3); }
+/* AR 緊湊膠囊只留玩家、GPU 與回合；統計與銀行列收進一般模式（工單 15 覆蓋 ≤20%）。 */
+.app-shell.ar-mode .pstat,
+.app-shell.ar-mode .bank-line { display: none; }
+/* 抽屜內小地圖改靜態流動並允許面板捲動，避免被裁切或脫出面板。 */
+.app-shell.ar-mode .log-panel { overflow-y: auto; }
+.app-shell.ar-mode .log-panel .minimap { position: static; margin-top: var(--sp-2); }
+
 /* ---------- 全幅舞台：3D 鋪滿視窗，HUD 浮層 ---------- */
 .app-shell {
   display: flex;

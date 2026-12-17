@@ -56,6 +56,7 @@ export default function Game() {
   // 四角定位進度（工單 13）：驅動取景引導；開相機歸零，偵測迴圈更新。
   const [cornerCount, setCornerCount] = useState(0);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
+  const [arDrawerOpen, setArDrawerOpen] = useState(false);
   const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
   const [arWaiting, setArWaiting] = useState(false);
   const [lastDetection, setLastDetection] = useState<DetectedTile[]>([]);
@@ -110,6 +111,7 @@ export default function Game() {
     cornersRef.current = [];
     setCvSummary("");
     setCornerCount(0);
+    setArDrawerOpen(false);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
     arSceneRef.current?.dispose();
@@ -645,10 +647,19 @@ export default function Game() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${cameraOn ? " ar-mode" : ""}`}>
       <header className="topbar">
         <h1>大富翁 <span className="accent">AI 通識教育</span></h1>
-        <div className="topbar-actions">
+        <button
+          className="btn ghost ar-drawer-toggle"
+          type="button"
+          aria-expanded={arDrawerOpen}
+          aria-controls="topbar-actions"
+          onClick={() => setArDrawerOpen((open) => !open)}
+        >
+          設定與存檔
+        </button>
+        <div className={`topbar-actions${arDrawerOpen ? " open" : ""}`} id="topbar-actions">
           <Link className="btn ghost" href="/print">列印素材</Link>
           <label className="player-count">
             人數
@@ -799,6 +810,16 @@ export default function Game() {
               <ol className="log">
                 {[...state.log].reverse().slice(0, 30).map((entry, index) => <li key={index}>{entry}</li>)}
               </ol>
+            )}
+            {cameraOn && (
+              <Minimap
+                board={board}
+                players={state.players}
+                turnIndex={state.turnIndex}
+                moveTarget={state.phase === PHASE.MOVING ? expectedTile(state, state.boardSize) : null}
+                onInspect={(index) => setFocusRequest({ index, key: ++focusSeq.current })}
+                onMove={manualMove}
+              />
             )}
           </aside>
 

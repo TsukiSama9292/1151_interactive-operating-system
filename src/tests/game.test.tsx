@@ -211,6 +211,38 @@ test("相機全幅視圖：點擊後才開啟、aria-pressed 同步、關閉後�
   }
 });
 
+test("AR 精簡 HUD：根節點 ar-mode、更多設定抽屜可展開、事件紀錄抽屜含小地圖（工單 15）", async () => {
+  window.history.replaceState({}, "", "/?fakeCv=1");
+  try {
+    const { container } = render(<Game />);
+    fireEvent.click(await screen.findByRole("button", { name: "開啟相機" }));
+    await screen.findByRole("button", { name: "關閉相機" });
+    expect(container.querySelector(".app-shell.ar-mode")).toBeTruthy();
+
+    const toggle = screen.getByRole("button", { name: "設定與存檔" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("aria-controls")).toBe("topbar-actions");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector("#topbar-actions.open")).toBeTruthy();
+    // 抽屜內的畫質與人數控制仍可操作（鍵盤可達）。
+    expect(screen.getByLabelText("畫質")).toBeTruthy();
+    expect(screen.getByLabelText("玩家人數")).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    // 事件紀錄抽屜在 AR 時含小地圖（預設開啟；收起再展開仍在）。
+    expect(await screen.findByRole("region", { name: "棋盤小地圖" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "收起事件紀錄" }));
+    expect(screen.queryByRole("region", { name: "棋盤小地圖" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "展開事件紀錄" }));
+    expect(screen.getByRole("region", { name: "棋盤小地圖" })).toBeTruthy();
+  } finally {
+    window.history.replaceState({}, "", "/");
+  }
+});
+
 test("相機權限只在使用者點擊後索取；拒絕時給出中文指引且不中斷遊戲", async () => {
   const getUserMedia = vi.fn().mockRejectedValue(
     Object.assign(new Error("denied"), { name: "NotAllowedError" })
