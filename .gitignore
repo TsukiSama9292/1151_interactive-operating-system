@@ -31,3 +31,6 @@ __pycache__/
 # 臨時輸出
 *.tmp
 /tmp/
+
+# Demo 專用 AR 名人公仔（AR_quartet.zip／AR_trio.zip；授權未釐清，模型不進版控）
+public/assets/models/ar-characters/

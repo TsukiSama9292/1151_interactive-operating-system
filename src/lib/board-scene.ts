@@ -13,6 +13,8 @@ import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
+import { arCharacterFor, arCharacterUrl } from "./ar-characters";
+import { loadCharacterInto } from "./ar-character-loader";
 import { isWebGLAvailable } from "./ar-scene";
 import {
   adaptiveResolutionStep, createAdaptiveResolution, dynamicsPlanForQuality, envIntensityForQuality, isSoftwareRenderer,
@@ -340,8 +342,10 @@ function labelTexture(text: string, {
   }
 }
 
-// 代表物編號 decal：透明底粗體數字，貼在圓角方塊頂面，避免數字被擠到圓角邊。
-function numberTexture(text: string, ink: string) {
+// 代表物頭頂編號徽章：玩家色圓底＋對比墨色數字，與 HUD 的 piece-dot 同一套配色。
+// 掛在頭頂 billboard 而非貼在模型胸前，換成 Demo 名人公仔後不會被身體遮住，
+// 白墨（玩家 4）也有玩家色圓底，壓在淺色棋盤或白名牌上依然清楚。
+function playerBadgeTexture(text: string, background: string, ink: string) {
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 128;
@@ -349,11 +353,18 @@ function numberTexture(text: string, ink: string) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.beginPath();
+    ctx.arc(64, 64, 54, 0, Math.PI * 2);
+    ctx.fillStyle = background;
+    ctx.fill();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = readCssColorString("--c-surface");
+    ctx.stroke();
     ctx.fillStyle = ink;
-    ctx.font = "800 86px 'Noto Sans TC', system-ui, sans-serif";
+    ctx.font = "800 76px 'Noto Sans TC', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 64, 66);
+    ctx.fillText(text, 64, 68);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -1944,6 +1955,10 @@ export function createBoardScene(
     hop?: { fromX: number; fromZ: number; toX: number; toZ: number; started: number };
   }
   const pieceMeshes = new Map<string, PieceEntry>();
+  // 底座高 0.04（中心 y=0），模型腳底貼在頂面 y=0.02；頭頂徽章與模型最高點留 0.14。
+  const PIECE_SEAT_Y = 0.02;
+  const BADGE_GAP = 0.14;
+  const EXPLORER_TOP_Y = 0.78 + 0.045; // 天線球頂：球心 0.78＋半徑 0.045
   const baseGeometries: Record<string, THREE.BufferGeometry> = {
     square: track(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 4)),
     circle: track(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 24)),
@@ -1952,7 +1967,7 @@ export function createBoardScene(
   };
 
   // 代表物：迷你探險員（見下方建構）；底座下方再加徑向接觸陰影。
-  const decalGeometry = track(new THREE.PlaneGeometry(0.28, 0.28));
+  const badgeGeometry = track(new THREE.PlaneGeometry(0.24, 0.24));
   const shadowTexture = contactShadowTexture();
   if (shadowTexture) track(shadowTexture);
   const shadowGeometry = track(new THREE.PlaneGeometry(0.64, 0.64));
@@ -1976,7 +1991,20 @@ export function createBoardScene(
   const explorerGoldMaterial = track(new THREE.MeshStandardMaterial({
     color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 0.9, roughness: 0.3,
   }));
-  const pieceNumberDecals: THREE.Mesh[] = [];
+  const pieceBadges: THREE.Mesh[] = [];
+
+  // Demo 名人公仔（AR_quartet.zip）：每位玩家專屬 3D 角色，路徑取自 src/data/ar-characters.json；
+  // 模型不進版控、不在 assets manifest，缺檔或載入失敗時默默沿用程序化探險員。
+  const characterHooks = {
+    loadAsync: (url: string) => gltfLoader.loadAsync(url),
+    isDisposed: () => disposed,
+    dispose: disposeObjectNow,
+    normalize: normalizeModel,
+    enableShadows: enableMeshShadows,
+    track: trackObject,
+    seatY: PIECE_SEAT_Y,
+    badgeGap: BADGE_GAP,
+  };
 
   for (const spec of PIECE_SPECS) {
     const group = new THREE.Group();
@@ -2000,6 +2028,8 @@ export function createBoardScene(
     // 迷你 AI 探險員（工單 10）：軀幹（玩家色釉面）＋頭＋面罩＋依號碼分頭飾；
     // 底座保留玩家色與大號碼；AR 標記仍走 ar-scene，不在此渲染機器人。
     // 共用幾何與中性材質在迴圈外建立（explorerShared*），玩家迴圈只建玩家色材質。
+    // 放入 Demo 名人公仔後此組隱藏，作為缺檔時的程序化替代物。
+    const explorer = new THREE.Group();
     const suitMaterial = track(new THREE.MeshPhysicalMaterial({
       color,
       roughness: 0.22,
@@ -2011,46 +2041,46 @@ export function createBoardScene(
     const torso = new THREE.Mesh(explorerTorsoGeometry, suitMaterial);
     torso.position.y = 0.19;
     torso.castShadow = true;
-    group.add(torso);
+    explorer.add(torso);
     for (const side of [-1, 1] as const) {
       const arm = new THREE.Mesh(explorerArmGeometry, suitMaterial);
       arm.position.set(side * 0.21, 0.2, 0);
       arm.rotation.z = side * -0.35;
       arm.castShadow = true;
-      group.add(arm);
+      explorer.add(arm);
     }
     const head = new THREE.Mesh(explorerHeadGeometry, explorerHeadMaterial);
     head.position.y = 0.48;
     head.castShadow = true;
-    group.add(head);
+    explorer.add(head);
     const visor = new THREE.Mesh(explorerVisorGeometry, explorerVisorMaterial);
     visor.position.set(0, 0.49, 0.13);
     visor.castShadow = true;
-    group.add(visor);
+    explorer.add(visor);
     switch (spec.headgear) {
       case "antenna": {
         const rod = new THREE.Mesh(explorerAntennaGeometry, explorerHeadMaterial);
         rod.position.y = 0.68;
         rod.castShadow = true;
-        group.add(rod);
+        explorer.add(rod);
         const ball = new THREE.Mesh(explorerAntennaBallGeometry, explorerGoldMaterial);
         ball.position.y = 0.78;
         ball.castShadow = true;
-        group.add(ball);
+        explorer.add(ball);
         break;
       }
       case "dome": {
         const dome = new THREE.Mesh(explorerDomeGeometry, suitMaterial);
         dome.position.y = 0.52;
         dome.castShadow = true;
-        group.add(dome);
+        explorer.add(dome);
         break;
       }
       case "cone-hat": {
         const hat = new THREE.Mesh(explorerHatGeometry, suitMaterial);
         hat.position.y = 0.68;
         hat.castShadow = true;
-        group.add(hat);
+        explorer.add(hat);
         break;
       }
       case "crystal": {
@@ -2059,22 +2089,32 @@ export function createBoardScene(
         gem.position.y = 0.68;
         gem.scale.y = 1.5;
         gem.castShadow = true;
-        group.add(gem);
+        explorer.add(gem);
         break;
       }
     }
+    group.add(explorer);
 
-    const texture = numberTexture(String(spec.number), readCssColorString(spec.inkToken));
+    let badge: THREE.Mesh | null = null;
+    const texture = playerBadgeTexture(
+      String(spec.number), readCssColorString(spec.colorToken), readCssColorString(spec.inkToken)
+    );
     if (texture) {
       track(texture);
-      const decal = new THREE.Mesh(decalGeometry, track(new THREE.MeshBasicMaterial({
+      badge = new THREE.Mesh(badgeGeometry, track(new THREE.MeshBasicMaterial({
         map: texture, transparent: true, depthWrite: false, toneMapped: false,
       })));
-      // 大號碼牌：render 時複製鏡頭朝向（billboard），轉到背面也讀得到，與實體方塊頂面號碼對應。
-      decal.scale.setScalar(1.1);
-      decal.position.set(0, 0.19, 0.132);
-      group.add(decal);
-      pieceNumberDecals.push(decal);
+      // 頭頂號碼徽章：render 時複製鏡頭朝向（billboard），任何視角都讀得到玩家編號。
+      badge.position.set(0, EXPLORER_TOP_Y + BADGE_GAP, 0);
+      group.add(badge);
+      pieceBadges.push(badge);
+    }
+
+    const character = arCharacterFor(spec.index);
+    if (character) {
+      void loadCharacterInto(
+        characterHooks, character, arCharacterUrl(character), explorer, group, badge
+      );
     }
 
     group.visible = false;
@@ -2548,7 +2588,7 @@ export function createBoardScene(
     }
     lastFrameNow = now;
     for (const label of landmarkLabels) label.quaternion.copy(camera.quaternion);
-    for (const decal of pieceNumberDecals) decal.quaternion.copy(camera.quaternion);
+    for (const badge of pieceBadges) badge.quaternion.copy(camera.quaternion);
     applyEnvironmentMotion(now);
     if (diceAnim) {
       const elapsed = now - diceAnim.started;

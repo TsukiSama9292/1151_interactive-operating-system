@@ -36,7 +36,7 @@ pnpm run dev                 # http://localhost:3100
 pnpm run dev:restart         # 停止既有 dev server 後重新啟動
 pnpm run dev:stop            # 只停止 dev server
 pnpm run build && pnpm start # http://localhost:3100
-pnpm run test                # Vitest（366 項）
+pnpm run test                # Vitest（372 項）
 pnpm run e2e                 # Playwright（29 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
@@ -89,7 +89,7 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（366 項 Vitest）、`pnpm run e2e`（29 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（372 項 Vitest）、`pnpm run e2e`（29 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、撤回、小地圖檢視、2D 降級、
 假 CV 全流程與落點不一致手動覆蓋、相機 AR 開關與權限失敗指引、列印素材頁、
 暫停與入監、2 人與 4 人破產結算（含勝者與錯題四欄斷言）與離線操作；
@@ -107,6 +107,11 @@ E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、
 與列印素材頁，皆無橫向溢出（截圖組為升級前版本，升級後 AR 截圖步驟逾時尚未整批更新，見效能文件）。
 投影 2 公尺可讀性、50 cm 實際印製與摺紙、
 2 人／4 人真人實玩節奏尚未實測，屬待補手動驗收。
+
+玩家 1–4 的 3D 代表物可換成 Demo 名人公仔（`AR_quartet.zip`：黃仁勳、Elon Musk、Sam Altman、
+Dario Amodei）：把四支 GLB 放進 `public/assets/models/ar-characters/`（已列 `.gitignore`，
+授權未釐清故不進版控、也不列入 CC0 的 `assets.json`），場景會自動以公仔取代程序化探險員；
+缺檔時沿用程序化探險員，遊戲不受影響。
 
 ## 品質閘門（每個 clone 裝一次）
 
