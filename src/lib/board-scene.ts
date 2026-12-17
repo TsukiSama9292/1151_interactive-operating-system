@@ -38,12 +38,8 @@ import {
   terrainHeight, type IslandSurface, type TerrainGroup,
 } from "./island-terrain";
 import { generateDetailTexture, generateNormalTexture, type SurfaceTextureKind } from "./surface-textures";
+import { modelAnchorFor, themeForTile, type TileModelTheme } from "./tile-models";
 import type { GameContext, GameState, TileType } from "./types";
-
-// Canvas 標籤用純文字字形（避免 emoji 在不同平台字型渲染不一致）；DOM 介面（ui.ts）與 AR 疊合使用 emoji 圖示，兩處刻意分工。
-const TILE_ICON: Record<TileType, string> = {
-  start: "▶", quiz: "?", event: "⚡", chance: "✦", fate: "☁", jail: "⛓",
-};
 
 export function pieceOffsets(count: number): [number, number][] {
   if (count <= 1) return [[0, 0]];
@@ -315,7 +311,8 @@ function instanceScatter(root: THREE.Object3D, placements: readonly ScatterPlace
 function labelTexture(text: string, {
   ink = readCssColorString("--c-text"),
   background = readCssColorString("--c-surface"),
-} = {}) {
+  swatch,
+}: { ink?: string; background?: string; swatch?: string } = {}) {
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -330,6 +327,11 @@ function labelTexture(text: string, {
     ctx.textBaseline = "middle";
     const lines = text.split("\n").slice(0, 2);
     lines.forEach((line, i) => ctx.fillText(line.slice(0, 9), 128, 64 + (i - (lines.length - 1) / 2) * 46));
+    // 底部型別色條：與格磚名牌同款視覺（地標標籤也走這裡，工單 09）。
+    if (swatch) {
+      ctx.fillStyle = swatch;
+      ctx.fillRect(0, 116, 256, 12);
+    }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -552,7 +554,7 @@ function tileLabelAtlas(tiles: readonly TileSpace[]) {
       ctx.font = "700 38px 'Noto Sans TC', system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const label = `${TILE_ICON[tile.type] ?? "?"} ${tile.name}`;
+      const label = `${themeForTile(tile).icon} ${tile.name}`;
       ctx.fillText(label, cell.x + cell.width / 2, cell.y + cell.height / 2 + 2, cell.width - pad * 4);
     }
     const texture = new THREE.CanvasTexture(canvas);
@@ -1163,10 +1165,16 @@ export function createBoardScene(
     const labelGeometries = space.tiles.map((tile) => {
       const geometry = labelGeometryFor(tile.index);
       const top = tile.position[1] + TILE_HEIGHT / 2;
+      // 名牌退到格頂內側（與外側主題模型分開，工單 09）：沿 -outward 偏移並縮小。
+      const inward = 0.18;
       const matrix = new THREE.Matrix4().compose(
-        new THREE.Vector3(tile.position[0], top + 0.005, tile.position[2]),
+        new THREE.Vector3(
+          tile.position[0] - tile.outward[0] * inward,
+          top + 0.005,
+          tile.position[2] - tile.outward[1] * inward
+        ),
         flatQuat,
-        new THREE.Vector3(tile.size[0] * 0.94, tile.size[1] * 0.94, 1)
+        new THREE.Vector3(tile.size[0] * 0.68, tile.size[1] * 0.68, 1)
       );
       geometry.applyMatrix4(matrix);
       return geometry;
@@ -1177,6 +1185,147 @@ export function createBoardScene(
     );
     mergedLabels.renderOrder = 1;
     scene.add(mergedLabels);
+  }
+
+  // ---------- 格磚主題模型（工單 09）：13 款程序化微縮模型，集中在格位外側約六成 ----------
+  const tileMotionParts: { rotor?: THREE.Object3D; floater?: THREE.Object3D; baseY: number; phase: number }[] = [];
+  const tileThemeMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  function tileThemeMaterial(type: TileType) {
+    const cached = tileThemeMaterials.get(type);
+    if (cached) return cached;
+    const material = track(new THREE.MeshStandardMaterial({
+      color: readCssColor(tileColorToken(type)),
+      roughness: 0.45,
+      metalness: 0.08,
+    }));
+    material.envMapIntensity = envIntensity;
+    tileThemeMaterials.set(type, material);
+    return material;
+  }
+  const tileLightMaterial = track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-surface", 0xffffff), roughness: 0.5 }));
+
+  function buildTileModel(theme: TileModelTheme, type: TileType): THREE.Group {
+    const group = new THREE.Group();
+    const h = theme.height;
+    const accent = tileThemeMaterial(type);
+    const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+      const mesh = new THREE.Mesh(track(geometry), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      group.add(mesh);
+      return mesh;
+    };
+    const box = (w: number, hh: number, d: number, x: number, y: number, z: number, material: THREE.Material = accent) =>
+      add(new THREE.BoxGeometry(w, hh, d), material, x, y, z);
+    switch (theme.themeId) {
+      case "go-arch": {
+        box(0.09, h, 0.09, -0.22, h / 2, 0);
+        box(0.09, h, 0.09, 0.22, h / 2, 0);
+        box(0.62, 0.1, 0.12, 0, h - 0.05, 0, tileLightMaterial);
+        break;
+      }
+      case "quiz-1": case "quiz-2": case "quiz-3": {
+        // 三級題目碑：高低遞增，進階起加側翼碑、挑戰再加頂珠；頂點不超過標稱高度 h。
+        box(0.3, h * 0.78, 0.16, 0, h * 0.39, 0, tileLightMaterial);
+        const cap = add(new THREE.ConeGeometry(0.24, h * 0.24, 4), accent, 0, h * 0.88, 0);
+        cap.rotation.y = Math.PI / 4;
+        if (theme.themeId !== "quiz-1") {
+          box(0.09, h * 0.5, 0.12, -0.24, h * 0.25, 0);
+          box(0.09, h * 0.5, 0.12, 0.24, h * 0.25, 0);
+        }
+        if (theme.themeId === "quiz-3") add(new THREE.SphereGeometry(0.05, 12, 10), accent, 0, h - 0.04, 0);
+        break;
+      }
+      case "chance-device": {
+        box(0.3, 0.1, 0.22, 0, 0.05, 0);
+        const card = box(0.26, h * 0.62, 0.04, 0, h * 0.55, 0, tileLightMaterial);
+        card.rotation.x = -0.18;
+        tileMotionParts.push({ floater: card, baseY: h * 0.55, phase: 0.7 });
+        break;
+      }
+      case "fate-crystal": {
+        add(new THREE.CylinderGeometry(0.11, 0.13, 0.1, 10), tileLightMaterial, 0, 0.05, 0);
+        const crystal = add(new THREE.OctahedronGeometry(h * 0.3), accent, 0, h * 0.5, 0);
+        crystal.scale.y = 1.5;
+        tileMotionParts.push({ floater: crystal, baseY: h * 0.5, phase: 2.1 });
+        break;
+      }
+      case "jail-bars": {
+        for (let i = -1; i <= 1; i++) box(0.05, h * 0.85, 0.05, i * 0.16, h * 0.45, 0, tileLightMaterial);
+        box(0.5, 0.07, 0.08, 0, h * 0.88, 0);
+        box(0.5, 0.07, 0.08, 0, 0.1, 0);
+        break;
+      }
+      case "event-energy-tower": {
+        add(new THREE.CylinderGeometry(0.09, 0.13, h * 0.7, 12), accent, 0, h * 0.35, 0);
+        const orb = add(new THREE.SphereGeometry(h * 0.18, 14, 12),
+          track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 0.8, roughness: 0.3 })),
+          0, h * 0.8, 0);
+        tileMotionParts.push({ floater: orb, baseY: h * 0.8, phase: 1.3 });
+        break;
+      }
+      case "event-gate": {
+        box(0.08, h, 0.08, -0.2, h / 2, 0);
+        box(0.08, h, 0.08, 0.2, h / 2, 0);
+        box(0.56, 0.09, 0.1, 0, h - 0.06, 0);
+        break;
+      }
+      case "event-turbine": {
+        add(new THREE.CylinderGeometry(0.04, 0.05, h * 0.62, 10), tileLightMaterial, 0, h * 0.31, 0);
+        const rotor = new THREE.Group();
+        rotor.position.set(0, h * 0.6, 0.06);
+        const bladeLen = h * 0.38;
+        for (let i = 0; i < 3; i++) {
+          const blade = new THREE.Mesh(track(new THREE.BoxGeometry(bladeLen, 0.05, 0.02)), accent);
+          blade.position.x = bladeLen / 2;
+          const pivot = new THREE.Group();
+          pivot.rotation.z = (i * Math.PI * 2) / 3;
+          pivot.add(blade);
+          rotor.add(pivot);
+        }
+        rotor.traverse((n) => { if ((n as THREE.Mesh).isMesh) (n as THREE.Mesh).castShadow = true; });
+        group.add(rotor);
+        tileMotionParts.push({ rotor, baseY: 0, phase: 0 });
+        break;
+      }
+      case "event-lock": {
+        box(0.26, h * 0.55, 0.12, 0, h * 0.3, 0);
+        add(new THREE.TorusGeometry(0.11, 0.03, 8, 18, Math.PI), tileLightMaterial, 0, h * 0.58, 0);
+        break;
+      }
+      case "event-gavel": {
+        box(0.34, 0.07, 0.2, 0, 0.035, 0, tileLightMaterial);
+        const handle = add(new THREE.CylinderGeometry(0.03, 0.03, h * 0.7, 8), tileLightMaterial, 0.02, h * 0.3, 0);
+        handle.rotation.z = 0.5;
+        const head = box(0.24, 0.09, 0.09, -0.14, h * 0.58, 0);
+        head.rotation.z = 0.5;
+        break;
+      }
+      case "event-rocket": {
+        add(new THREE.CylinderGeometry(0.09, 0.11, h * 0.55, 12), tileLightMaterial, 0, h * 0.3, 0);
+        add(new THREE.ConeGeometry(0.11, h * 0.3, 12), accent, 0, h * 0.72, 0);
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3;
+          const fin = box(0.03, h * 0.22, 0.12, Math.cos(a) * 0.13, h * 0.12, Math.sin(a) * 0.13);
+          fin.rotation.y = -a;
+        }
+        break;
+      }
+      default: {
+        box(0.2, h * 0.8, 0.2, 0, h * 0.4, 0);
+        break;
+      }
+    }
+    return group;
+  }
+
+  for (const tile of space.tiles) {
+    const theme = themeForTile(tile);
+    const model = buildTileModel(theme, tile.type);
+    const [ax, ay, az] = modelAnchorFor(tile);
+    model.position.set(ax, ay + TILE_HEIGHT / 2, az);
+    model.rotation.y = tile.rotationY;
+    scene.add(model);
   }
 
   // 中央島地標：先用輕量幾何打底；GLTF 載入成功後整組替換，失敗則保留替代物。
@@ -1229,7 +1378,7 @@ export function createBoardScene(
       roof.rotation.y = Math.PI / 4;
       group.add(roof);
     }
-    const landmarkLabelTexture = labelTexture(landmark.label);
+    const landmarkLabelTexture = labelTexture(landmark.label, { swatch: readCssColorString("--c-accent") });
     if (landmarkLabelTexture) track(landmarkLabelTexture);
     const label = new THREE.Mesh(
       track(new THREE.PlaneGeometry(0.9, 0.23)),
@@ -2079,6 +2228,12 @@ export function createBoardScene(
     if (!reduced) {
       updateParticles(t);
       updateBirds(t);
+    }
+
+    // 格磚主題模型動態：風機旋轉、卡牌／水晶／能量塔浮動；減少動態時停在起始姿態。
+    for (const part of tileMotionParts) {
+      if (part.rotor) part.rotor.rotation.z = reduced ? 0 : (t * 0.0012) % (Math.PI * 2);
+      if (part.floater) part.floater.position.y = part.baseY + (reduced ? 0 : floatingBob(t, part.phase));
     }
 
     // 光暈脈動：落點保持全亮，其餘依亮起順序錯相位。
