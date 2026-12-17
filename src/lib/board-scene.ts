@@ -33,6 +33,10 @@ import {
   homeCamera, introKeyframes, introProgress, lerpCamera, sampleCameraTrack, tileColorToken,
   type BoardSpace, type CameraKeyframe, type CameraSpec, type TileSpace,
 } from "./board-space";
+import {
+  LOOKOUT_CENTER, POND_CENTER, foamBand, segmentsForQuality, surfaceKindAt, terrainHeight,
+  type IslandSurface,
+} from "./island-terrain";
 import type { GameContext, GameState, TileType } from "./types";
 
 // Canvas 標籤用純文字字形（避免 emoji 在不同平台字型渲染不一致）；DOM 介面（ui.ts）與 AR 疊合使用 emoji 圖示，兩處刻意分工。
@@ -104,10 +108,6 @@ export interface AssetLoadState {
 
 // 島嶼構圖的視覺常數；世界單位與棋盤格同尺度（1 格 = 1）。
 const ISLAND = Object.freeze({
-  sandRadius: 5.2,
-  sandTop: 0.05,
-  grassRadius: 3.58,
-  grassTop: 0.06,
   plazaRadius: 2.12,
   plazaTop: 0.075,
   landmarkY: 0.18,
@@ -295,7 +295,7 @@ function instanceScatter(root: THREE.Object3D, placements: readonly ScatterPlace
     const quaternion = new THREE.Quaternion();
     const scale = new THREE.Vector3();
     placements.forEach((placement, index) => {
-      position.set(placement.x, placement.y ?? 0, placement.z);
+      position.set(placement.x, placement.y ?? Math.max(terrainHeight(placement.x, placement.z), -0.05), placement.z);
       quaternion.setFromAxisAngle(UP, placement.rotationY);
       scale.setScalar(placement.scale);
       // 實例矩陣 × 模型內部節點矩陣＝保留模型各部件相對位置與正規化縮放。
@@ -861,26 +861,86 @@ export function createBoardScene(
   water.receiveShadow = true;
   scene.add(water);
 
-  const sandMaterial = track(new THREE.MeshStandardMaterial({
-    color: readCssColor("--c-sand", 0xe8d8b4),
-    roughness: 0.92,
+  // 有機地形（工單 07）：程序化高度場網格，頂點色依表面分類（沙／草／岩／路／池塘），
+  // 海岸不規則、沙丘與斷崖由 island-terrain 純函式定義；網格密度依品質級。
+  const SURFACE_COLORS: Record<IslandSurface, number> = {
+    plaza: readCssColor("--c-stone", 0xb6ae9e),
+    path: readCssColor("--c-stone", 0xb6ae9e),
+    grass: readCssColor("--c-grass", 0x79a85b),
+    sand: readCssColor("--c-sand", 0xe8d8b4),
+    rock: readCssColor("--c-stone", 0xb6ae9e),
+    pond: readCssColor("--c-sand", 0xe8d8b4),
+  };
+  const terrainSegments = segmentsForQuality(resolvedTier);
+  const terrainGeometry = track(new THREE.PlaneGeometry(13.5, 13.5, terrainSegments, terrainSegments));
+  terrainGeometry.rotateX(-Math.PI / 2);
+  {
+    const positions = terrainGeometry.getAttribute("position");
+    const colors = new Float32Array(positions.count * 3);
+    const color = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      positions.setY(i, terrainHeight(x, z));
+      // 岸線浪花帶轉近白，與水面接觸形成浪花線（工單 07）。
+      color.setHex(foamBand(x, z) ? 0xf4fbfa : SURFACE_COLORS[surfaceKindAt(x, z)]);
+      // 細微明暗變化避免大面積純色平面（確定性雜湊，不依賴亂數）。
+      const shade = 0.94 + 0.1 * hash01(Math.round(x * 10) + 512, Math.round(z * 10) + 512);
+      colors[i * 3] = color.r * shade;
+      colors[i * 3 + 1] = color.g * shade;
+      colors[i * 3 + 2] = color.b * shade;
+    }
+    terrainGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    terrainGeometry.computeVertexNormals();
+  }
+  const terrainNoise = surfaceNoiseTexture();
+  if (terrainNoise) track(terrainNoise);
+  const terrainMaterial = track(new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.9,
     metalness: 0,
+    ...(terrainNoise ? { bumpMap: terrainNoise, bumpScale: 0.015 } : {}),
   }));
-  const sand = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(ISLAND.sandRadius, ISLAND.sandRadius + 0.25, 0.7, 64)),
-    sandMaterial
-  );
-  sand.position.y = ISLAND.sandTop - 0.35;
-  sand.receiveShadow = true;
-  scene.add(sand);
+  const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
+  terrain.receiveShadow = true;
+  scene.add(terrain);
 
-  const grass = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(ISLAND.grassRadius, ISLAND.grassRadius + 0.04, 0.14, 56)),
-    track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-grass", 0x79a85b), roughness: 0.86 }))
+  // 小池塘水面：微下陷處的靜水面（材質與主水面同色系、較平滑）。
+  const pond = new THREE.Mesh(
+    track(new THREE.CircleGeometry(0.58, 28)),
+    track(new THREE.MeshStandardMaterial({
+      color: readCssColor("--c-ocean", 0xa9d6e2),
+      roughness: 0.18,
+      metalness: 0.05,
+    }))
   );
-  grass.position.y = ISLAND.grassTop - 0.07;
-  grass.receiveShadow = true;
-  scene.add(grass);
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.set(POND_CENTER[0], terrainHeight(POND_CENTER[0], POND_CENTER[1]) + 0.055, POND_CENTER[1]);
+  pond.receiveShadow = true;
+  scene.add(pond);
+
+  // 觀景平台：西北沙丘頂的木平台＋圍欄（程序化替代物常駐，不依賴外部模型）。
+  const lookout = new THREE.Group();
+  const lookoutY = terrainHeight(LOOKOUT_CENTER[0], LOOKOUT_CENTER[1]);
+  const deck = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.55, 0.6, 0.1, 20)),
+    track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-bark", 0x7a5a3a), roughness: 0.9 }))
+  );
+  deck.position.y = 0.16;
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  lookout.add(deck);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const post = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 6)),
+      track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-bark", 0x7a5a3a), roughness: 0.9 }))
+    );
+    post.position.set(Math.cos(a) * 0.52, 0.38, Math.sin(a) * 0.52);
+    lookout.add(post);
+  }
+  lookout.position.set(LOOKOUT_CENTER[0], lookoutY, LOOKOUT_CENTER[1]);
+  scene.add(lookout);
 
   const plaza = new THREE.Mesh(
     track(new THREE.CylinderGeometry(ISLAND.plazaRadius, ISLAND.plazaRadius, 0.05, 40)),
@@ -1231,7 +1291,7 @@ export function createBoardScene(
     const quaternion = new THREE.Quaternion();
     const scale = new THREE.Vector3();
     placements.forEach((placement, index) => {
-      position.set(placement.x, placement.y ?? 0, placement.z);
+      position.set(placement.x, placement.y ?? Math.max(terrainHeight(placement.x, placement.z), -0.05), placement.z);
       quaternion.setFromAxisAngle(UP, placement.rotationY);
       scale.setScalar(placement.scale);
       matrix.compose(position, quaternion, scale);
@@ -1464,15 +1524,15 @@ export function createBoardScene(
       texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       track(texture);
       if (slot === "map") {
-        sandMaterial.map = texture;
-        sandMaterial.color.set(0xffffff);
+        terrainMaterial.map = texture;
+        terrainMaterial.color.set(0xffffff);
       } else if (slot === "normalMap") {
-        sandMaterial.normalMap = texture;
-        sandMaterial.normalScale.set(0.6, 0.6);
+        terrainMaterial.normalMap = texture;
+        terrainMaterial.normalScale.set(0.6, 0.6);
       } else {
-        sandMaterial.roughnessMap = texture;
+        terrainMaterial.roughnessMap = texture;
       }
-      sandMaterial.needsUpdate = true;
+      terrainMaterial.needsUpdate = true;
     }).catch((error) => failAsset(id, error)).finally(settleAsset);
   }
 
