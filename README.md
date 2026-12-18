@@ -115,10 +115,9 @@ E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、
 投影 2 公尺可讀性、50 cm 實際印製與摺紙、
 2 人／4 人真人實玩節奏尚未實測，屬待補手動驗收。
 
-玩家 1–4 的 3D 代表物可換成 Demo 名人公仔（`AR_quartet.zip`：黃仁勳、Elon Musk、Sam Altman、
-Dario Amodei）：把四支 GLB 放進 `public/assets/models/ar-characters/`（已列 `.gitignore`，
-授權未釐清故不進版控、也不列入 CC0 的 `assets.json`），場景會自動以公仔取代程序化探險員；
-缺檔時沿用程序化探險員，遊戲不受影響。
+玩家 1–4 的 3D 代表物使用「範例人物」GLB（`AR_quartet.zip`：黃仁勳、Elon Musk、Sam Altman、
+Dario Amodei），四支模型隨 repo 存在於 `public/assets/models/ar-characters/`，場景會自動以範例人物取代程序化探險員，
+缺檔時沿用程序化探險員，遊戲不受影響（授權註記見 `docs/legal/asset-licenses.md`）。
 
 ## 品質閘門（每個 clone 裝一次）
 

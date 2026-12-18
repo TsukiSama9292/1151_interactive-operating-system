@@ -1,8 +1,7 @@
-// Demo 專用：玩家 1–4 的 AR 名人公仔規格（來自 AR_quartet.zip，模型授權未釐清）。
+// 玩家 1–4 的「範例人物」規格（來自使用者提供的 AR_quartet.zip，僅作造型範例，非授權或開源宣告）。
 // 路徑集中在 src/data/ar-characters.json，瀏覽器 URL 走 assets.ts 的 publicUrl；
-// GLB 放在 public/assets/models/ar-characters/ 並由 .gitignore 排除、不進版控，
-// 因此刻意不列入 assets.json（該 manifest 只收 CC0 且要求檔案隨 repo 存在）。
-// 缺檔或載入失敗時，board-scene 沿用程序化探險員，遊戲不受影響。
+// GLB 隨 repo 存在於 public/assets/models/ar-characters/，但刻意不列入 assets.json
+// （該 manifest 只收 CC0）。缺檔或載入失敗時，board-scene 沿用程序化探險員，遊戲不受影響。
 import specs from "../data/ar-characters.json";
 import { publicUrl } from "./assets";
 

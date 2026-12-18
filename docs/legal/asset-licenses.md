@@ -5,7 +5,7 @@ CC0 的 GLTF 模型、HDRI 與貼圖，全部放在 `public/assets/` 並進版�
 機器可讀的註冊表是 `src/data/assets.json`（id、kind、path、作者、授權、來源、
 下載日期、bytes、用途）；程式一律以 id 取素材，契約測試會檢查 manifest 與檔案一致。
 本表逐筆對應 manifest；新增或替換素材時兩邊必須同步。
-唯一例外是「Demo 限定角色公仔」（見文末）：授權未釐清、不進版控也不列入 manifest。
+例外是「範例人物」四支 GLB（見文末）：隨 repo 版控供課堂造型展示，但不是 CC0 素材、不列入 manifest。
 
 ## 3D 模型（Quaternius，CC0-1.0）
 
@@ -87,16 +87,23 @@ Draco 模型需要解碼器；檔案複製自 three.js 範例（Draco 專案，A
 並在本表與 `src/data/assets.json` 補上名稱、作者、授權、URL 與下載日期；不得只連到外部網站。
 每個使用的模型都要有來源、授權與日期。
 
-## Demo 限定角色公仔（不進版控、不散布）
+## 範例人物（玩家代表物造型，非開源素材）
 
-玩家 1–4 的 3D 代表物可換成 `AR_trio.zip`（黃仁勳、Elon Musk、Sam Altman）與
-`AR_quartet.zip`（再加入 Dario Amodei）提供的四支 GLB 模型，規格在
-`src/data/ar-characters.json`。這些模型的作者、授權與再散布許可**尚未查證**，因此：
+玩家 1–4 的 3D 代表物使用 `AR_quartet.zip` 提供的四支 GLB（黃仁勳、Elon Musk、
+Sam Altman、Dario Amodei 造型），規格在 `src/data/ar-characters.json`，檔案隨 repo
+存在於 `public/assets/models/ar-characters/`。這些模型只作為**造型範例**供課堂展示：
 
-- 只放在本機 `public/assets/models/ar-characters/`，該目錄已列 `.gitignore`，不進版控；
-- 刻意不列入 `src/data/assets.json`（該 manifest 只收可散布的 CC0 素材）；
-- 缺檔時沿用程序化探險員，不影響遊戲；公開 repo 或散布成品前不得補入這些檔案；
-- 若日後要正式收錄，必須先查證授權、補進 manifest 並更新本表。
+- 不宣稱 MIT、CC0 或任何開源授權，不得在文件中寫成開源素材；
+- 刻意不列入 `src/data/assets.json`（該 manifest 只收 CC0）；
+- 缺檔時沿用程序化探險員，不影響遊戲；
+- 若出現權利疑慮或需公開散布成品，應以自製模型替換並同步更新本表與規格資料。
+
+| 檔案 | 對應玩家 | 來源 | 授權註記 | bytes | 納入版控 |
+|---|---|---|---|---|---|
+| `jensen_huang.glb` | 玩家 1 | 使用者提供 `AR_quartet.zip` | 範例人物，非開源宣告 | 454456 | 2026-12-19 |
+| `elon_musk.glb` | 玩家 2 | 使用者提供 `AR_quartet.zip` | 範例人物，非開源宣告 | 383844 | 2026-12-19 |
+| `sam_altman.glb` | 玩家 3 | 使用者提供 `AR_quartet.zip` | 範例人物，非開源宣告 | 472220 | 2026-12-19 |
+| `dario_amodei.glb` | 玩家 4 | 使用者提供 `AR_quartet.zip` | 範例人物，非開源宣告 | 804572 | 2026-12-19 |
 
 ## 卡牌圖片（原創示意）
 

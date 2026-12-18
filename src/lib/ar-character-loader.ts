@@ -1,4 +1,4 @@
-// Demo 名人公仔的非同步載入流程（與 WebGL renderer 解耦，可單元測試）：
+// 範例人物的非同步載入流程（與 WebGL renderer 解耦，可單元測試）：
 // 成功才隱藏程序化探險員、把 GLB 貼上底座並調整頭頂徽章高度；
 // 場景已 dispose 時立刻釋放剛載入的模型；缺檔或壞檔時保留探險員。
 import type { Object3D } from "three";

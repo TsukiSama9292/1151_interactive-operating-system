@@ -1,4 +1,4 @@
-// Vitest：Demo 名人公仔載入流程 — 成功替換、缺檔降級、場景銷毀後釋放。
+// Vitest：範例人物載入流程 — 成功替換、缺檔降級、場景銷毀後釋放。
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { Object3D } from "three";

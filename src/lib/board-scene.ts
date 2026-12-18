@@ -363,7 +363,7 @@ function labelTexture(text: string, {
 }
 
 // 代表物頭頂編號徽章：玩家色圓底＋對比墨色數字，與 HUD 的 piece-dot 同一套配色。
-// 掛在頭頂 billboard 而非貼在模型胸前，換成 Demo 名人公仔後不會被身體遮住，
+// 掛在頭頂 billboard 而非貼在模型胸前，換成範例人物後不會被身體遮住，
 // 白墨（玩家 4）也有玩家色圓底，壓在淺色棋盤或白名牌上依然清楚。
 function playerBadgeTexture(text: string, background: string, ink: string) {
   try {
@@ -1973,8 +1973,8 @@ export function createBoardScene(
   }));
   const pieceBadges: THREE.Mesh[] = [];
 
-  // Demo 名人公仔（AR_quartet.zip）：每位玩家專屬 3D 角色，路徑取自 src/data/ar-characters.json；
-  // 模型不進版控、不在 assets manifest，缺檔或載入失敗時默默沿用程序化探險員。
+  // 範例人物（AR_quartet.zip）：每位玩家專屬 3D 角色，路徑取自 src/data/ar-characters.json；
+  // 模型隨 repo 存在但不在 CC0 assets manifest，缺檔或載入失敗時默默沿用程序化探險員。
   const characterHooks = {
     loadAsync: (url: string) => gltfLoader.loadAsync(url),
     isDisposed: () => disposed,
@@ -2008,7 +2008,7 @@ export function createBoardScene(
     // 迷你 AI 探險員（工單 10）：軀幹（玩家色釉面）＋頭＋面罩＋依號碼分頭飾；
     // 底座保留玩家色與大號碼；AR 標記仍走 ar-scene，不在此渲染機器人。
     // 共用幾何與中性材質在迴圈外建立（explorerShared*），玩家迴圈只建玩家色材質。
-    // 放入 Demo 名人公仔後此組隱藏，作為缺檔時的程序化替代物。
+    // 放入範例人物後此組隱藏，作為缺檔時的程序化替代物。
     const explorer = new THREE.Group();
     const suitMaterial = track(new THREE.MeshPhysicalMaterial({
       color,

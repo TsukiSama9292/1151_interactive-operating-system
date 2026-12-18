@@ -144,14 +144,14 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
 | `src/data/fixture.json` | 合成測試夾具描述（測試用，不進遊戲邏輯） |
 | `src/data/assets.json` | 3D 素材 manifest：id、kind、path、作者、授權、來源、bytes、用途（經 `src/lib/assets.ts` 依 id 讀取，契約測試核對檔案與授權清單） |
-| `src/data/ar-characters.json` | Demo 限定玩家 1–4 名人公仔：playerIndex、name、path、fit（路徑在 `public/assets/models/ar-characters/`，授權未釐清、列 `.gitignore` 不進版控，刻意不列入 `assets.json`；經 `src/lib/ar-characters.ts` 查詢、URL 走 `publicUrl`，缺檔沿用程序化探險員） |
+| `src/data/ar-characters.json` | 玩家 1–4「範例人物」GLB：playerIndex、name、path、fit（路徑在 `public/assets/models/ar-characters/`，GLB 隨 repo 版控但只作造型範例、不宣稱開源授權，刻意不列入 CC0 `assets.json`；經 `src/lib/ar-characters.ts` 查詢、URL 走 `publicUrl`，缺檔沿用程序化探險員） |
 
 規則：
 
 - **程式碼不得硬編遊戲數值**；一律從上表 JSON 讀取（遊戲資料經 `src/lib/data.ts`、二值素材 manifest 經 `src/lib/assets.ts` 依 id 取用，不硬編路徑）。
 - 每筆資料要有穩定的 `id`（字串），程式以 id 引用，不用陣列索引。
-- 唯一不進版控的素材例外是 Demo 限定角色公仔（`ar-characters.json` ＋ `.gitignore`）：
-  不得補進 `assets.json` 或版控，缺檔時遊戲仍必須完整可玩。
+- 範例人物 GLB 隨 repo 版控但不是 CC0 素材：不得補進 `assets.json` 或宣稱為 MIT／開源授權，
+  文件只稱「範例人物」；缺檔時遊戲仍必須完整可玩。
 - 答案判定集中在 `src/lib/ui.ts` 的 `isCorrectAnswer`：全部題目皆為四選一選擇題，
   以 `correctOptionId` 比對選項 id（去除首尾空白、忽略大小寫），不接受填空答案；
   核心與 UI 共用同一個函式。
