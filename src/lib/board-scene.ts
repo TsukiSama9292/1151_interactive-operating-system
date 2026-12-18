@@ -23,8 +23,8 @@ import {
 } from "./board-quality";
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
-import { atlasCell, atlasLayout } from "./tile-atlas";
 import { DICE_FACE_VALUES, diceFaceEuler } from "./board-animation";
+import { tileArtFor } from "./tile-art";
 import {
   LAND_SQUASH_MS, birdOrbit, birdWingPose, diceThrowPose, floatingBob, glowPulseOpacity, hash01, hopPose,
   isStepHop, particleDrift, steamPuffPose, vegetationSway, waterScroll,
@@ -42,6 +42,26 @@ import {
 import { generateDetailTexture, generateNormalTexture, type SurfaceTextureKind } from "./surface-textures";
 import { modelAnchorFor, themeForTile, type TileModelTheme } from "./tile-models";
 import type { GameContext, GameState, TileType } from "./types";
+
+/** 格頂插畫 decal 佔格頂比例：接近全幅但避開倒角圓弧邊，透明圓角讓磚面色在四角透出。 */
+export const TILE_DECAL_SCALE = 0.97;
+/** decal 高出格頂的偏移（避免與磚頂面 z-fighting）。 */
+export const TILE_DECAL_Y_OFFSET = 0.006;
+
+/**
+ * 單格 decal 放置規格（純函式，供場景建圖與測試共用）：
+ * 尺寸依格面比例縮放、朝向沿用格位 rotationY（圖上方向朝棋盤中心，外側閱讀正立）、
+ * 中心對齊格中心、高度由建圖端加磚高與 TILE_DECAL_Y_OFFSET。
+ */
+export function tileDecalPlacement(tile: TileSpace) {
+  return {
+    tileIndex: tile.index,
+    width: tile.size[0] * TILE_DECAL_SCALE,
+    height: tile.size[1] * TILE_DECAL_SCALE,
+    rotationY: tile.rotationY,
+    center: [tile.position[0], tile.position[2]] as [number, number],
+  };
+}
 
 export function pieceOffsets(count: number): [number, number][] {
   if (count <= 1) return [[0, 0]];
@@ -529,47 +549,6 @@ function pipNormalTexture(value: number) {
     ctx.putImageData(image, 0, 0);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.NoColorSpace;
-    return texture;
-  } catch {
-    return null;
-  }
-}
-
-// 20 格文字合併成一張 canvas atlas：一個 material、一張貼圖，避免每格一張材質。
-function tileLabelAtlas(tiles: readonly TileSpace[]) {
-  try {
-    const layout = atlasLayout(tiles.length);
-    const canvas = document.createElement("canvas");
-    canvas.width = layout.width;
-    canvas.height = layout.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    const surface = readCssColorString("--c-surface");
-    const ink = readCssColorString("--c-text");
-    for (const tile of tiles) {
-      const cell = atlasCell(tile.index, layout);
-      const pad = 10;
-      // 圓角白底：型別色再深也能維持 WCAG AA 的文字對比。
-      ctx.save();
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = surface;
-      ctx.beginPath();
-      if (typeof ctx.roundRect === "function") {
-        ctx.roundRect(cell.x + pad, cell.y + pad, cell.width - pad * 2, cell.height - pad * 2, 18);
-      } else {
-        ctx.rect(cell.x + pad, cell.y + pad, cell.width - pad * 2, cell.height - pad * 2);
-      }
-      ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = ink;
-      ctx.font = "700 38px 'Noto Sans TC', system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const label = `${themeForTile(tile).icon} ${tile.name}`;
-      ctx.fillText(label, cell.x + cell.width / 2, cell.y + cell.height / 2 + 2, cell.width - pad * 4);
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   } catch {
     return null;
@@ -1085,33 +1064,6 @@ export function createBoardScene(
     return material;
   }
 
-  // 20 格標籤合併成一張 atlas；每格只換 UV，material 與貼圖共用。
-  const tileLabelMap = tileLabelAtlas(space.tiles);
-  if (tileLabelMap) {
-    tileLabelMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    track(tileLabelMap);
-  }
-  const tileLabelMaterial = tileLabelMap
-    ? track(new THREE.MeshBasicMaterial({ map: tileLabelMap, transparent: true, depthWrite: false, toneMapped: false }))
-    : null;
-  const labelLayout = atlasLayout(space.tiles.length);
-  const baseLabelGeometry = track(new THREE.PlaneGeometry(1, 0.5));
-
-  function labelGeometryFor(index: number) {
-    const cell = atlasCell(index, labelLayout);
-    const geometry = track(baseLabelGeometry.clone());
-    const uv = geometry.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(
-        i,
-        cell.u0 + uv.getX(i) * (cell.u1 - cell.u0),
-        cell.v0 + uv.getY(i) * (cell.v1 - cell.v0)
-      );
-    }
-    uv.needsUpdate = true;
-    return geometry;
-  }
-
   // 棋盤磚依型別合併：同型別格位共用一顆 mesh（省 14 calls；pickTile 以 faceIndex 反推格位）。
   interface TileRange {
     tileIndex: number;
@@ -1141,7 +1093,7 @@ export function createBoardScene(
     group.geometries.push(geometry);
 
     const top = tile.position[1] + TILE_HEIGHT / 2;
-    // 格位標籤在建磚迴圈外一次合併（見下方 merged labels），此處不逐格建 mesh。
+    // 格頂插畫在建磚迴圈外一次建立（見下方 tile decals），此處不逐格建 mesh。
 
     const ring = new THREE.Mesh(
       track(new THREE.TorusGeometry(tile.size[0] * 0.4, 0.055, 8, 32)),
@@ -1172,32 +1124,60 @@ export function createBoardScene(
     tileMeshes.push(mesh);
   }
 
-  // 20 格標籤合併為單一 mesh（共用 atlas 材質；省 19 次 draw call）：逐格幾何套用世界矩陣後合併。
-  if (tileLabelMaterial) {
-    const flatQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-    const labelGeometries = space.tiles.map((tile) => {
-      const geometry = labelGeometryFor(tile.index);
-      const top = tile.position[1] + TILE_HEIGHT / 2;
-      // 名牌退到格頂內側（與外側主題模型分開，工單 09）：沿 -outward 偏移並縮小。
-      const inward = 0.18;
-      const matrix = new THREE.Matrix4().compose(
-        new THREE.Vector3(
-          tile.position[0] - tile.outward[0] * inward,
-          top + 0.005,
-          tile.position[2] - tile.outward[1] * inward
-        ),
-        flatQuat,
-        new THREE.Vector3(tile.size[0] * 0.68, tile.size[1] * 0.68, 1)
-      );
-      geometry.applyMatrix4(matrix);
-      return geometry;
-    });
-    const mergedLabels = new THREE.Mesh(
-      track(mergeGeometries(labelGeometries) ?? labelGeometries[0]),
-      tileLabelMaterial
+  // 格頂插畫 decal：每格貼登記插畫（透明圓角），朝向依格位外側校正（圖上方向朝棋盤中心，
+  // 從棋盤外側閱讀時文字正立）。載入失敗只隱藏該張，磚面色與主題模型照常，不白屏。
+  const tileArtLoader = new THREE.TextureLoader();
+  for (const tile of space.tiles) {
+    const art = tileArtFor(tile.index);
+    if (!art) continue;
+    const placement = tileDecalPlacement(tile);
+    const geometry = track(new THREE.PlaneGeometry(placement.width, placement.height));
+    geometry.rotateX(-Math.PI / 2);
+    geometry.rotateY(placement.rotationY);
+    const top = tile.position[1] + TILE_HEIGHT / 2;
+    geometry.translate(placement.center[0], top + TILE_DECAL_Y_OFFSET, placement.center[1]);
+    const material = track(new THREE.MeshStandardMaterial({
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.62,
+      metalness: 0.04,
+    }));
+    material.envMapIntensity = envIntensity;
+    const decal = new THREE.Mesh(geometry, material);
+    decal.renderOrder = 1;
+    decal.receiveShadow = true;
+    decal.visible = false; // 貼圖就緒前不顯示，避免白面閃爍。
+    scene.add(decal);
+    tileArtLoader.load(
+      art.path,
+      (texture) => {
+        if (disposed) {
+          texture.dispose();
+          return;
+        }
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        track(texture);
+        material.map = texture;
+        material.needsUpdate = true;
+        decal.visible = true;
+      },
+      undefined,
+      () => {
+        console.warn(`格位插畫載入失敗，改用文字替代格面：格 ${tile.index}（${art.path}）`);
+        const fallback = labelTexture(`${themeForTile(tile).icon} ${tile.name}`, {
+          swatch: readCssColorString(tileColorToken(tile.type)),
+        });
+        if (fallback) {
+          track(fallback);
+          material.map = fallback;
+          material.transparent = false;
+          material.depthWrite = true;
+          material.needsUpdate = true;
+        }
+        decal.visible = true;
+      },
     );
-    mergedLabels.renderOrder = 1;
-    scene.add(mergedLabels);
   }
 
   // ---------- 格磚主題模型（工單 09）：13 款程序化微縮模型，集中在格位外側約六成 ----------

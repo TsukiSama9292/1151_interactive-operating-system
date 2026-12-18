@@ -101,7 +101,8 @@ def load_sources(zip_path: Path, wanted: set[str]) -> dict[str, Image.Image]:
             base = Path(decoded).name
             if base in wanted:
                 with zf.open(name) as fh:
-                    sources[base] = Image.open(io.BytesIO(fh.read())).convert("RGB")
+                    # 保留 alpha：插畫圓角外的透明區要在 WebP 中保留（3D decal 與 2D 才不會出現黑角）。
+                    sources[base] = Image.open(io.BytesIO(fh.read())).convert("RGBA")
     return sources
 
 
@@ -179,8 +180,10 @@ def main() -> int:
             print(f"單張超預算：tile-{index:02d} {len(webp_data)} bytes", file=sys.stderr)
             return 1
         (RUNTIME_DIR / f"tile-{index:02d}.webp").write_bytes(webp_data)
-        # 列印版保留原圖解析度（2048），高於 runtime 上限。
-        jpg_data = encode(original, "JPEG", JPEG_QUALITY)
+        # 列印版保留原圖解析度（2048），高於 runtime 上限；JPEG 無 alpha，透明區以白底合成。
+        print_img = Image.new("RGB", original.size, (255, 255, 255))
+        print_img.paste(original, mask=original.split()[3])
+        jpg_data = encode(print_img, "JPEG", JPEG_QUALITY)
         (PRINT_DIR / f"tile-{index:02d}.jpg").write_bytes(jpg_data)
         total += len(webp_data)
         print(f"tile-{index:02d}.webp {len(webp_data)} bytes  print {len(jpg_data)} bytes")

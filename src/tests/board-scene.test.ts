@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Vitest：3D 主場景（工單 05）— 無 WebGL 時安全降級，純資料部分可獨立驗證。
 import { expect, test } from "vitest";
-import { createBoardScene, islandLandmarks, pieceOffsets, SCENE_MODEL_IDS } from "../lib/board-scene";
+import { createBoardScene, islandLandmarks, pieceOffsets, tileDecalPlacement, TILE_DECAL_SCALE, SCENE_MODEL_IDS } from "../lib/board-scene";
+import { createBoardSpace } from "../lib/board-space";
 import { ASSETS, getAsset } from "../lib/assets";
 import { board } from "../lib/data";
 
@@ -56,6 +57,23 @@ test("地標部件以 manifest id 引用模型，縮放與位移都是有限數�
       expect(partIds.has(part.assetId), `部件重複引用 ${part.assetId}`).toBe(false);
       partIds.add(part.assetId);
     }
+  }
+});
+
+test("格頂插畫 decal 放置：20 格皆有、尺寸依格面比例、朝向沿格位外側、中心對齊格中心", () => {
+  const space = createBoardSpace(board);
+  expect(space.tiles).toHaveLength(20);
+  for (const tile of space.tiles) {
+    const placement = tileDecalPlacement(tile);
+    expect(placement.tileIndex).toBe(tile.index);
+    expect(placement.width).toBeCloseTo(tile.size[0] * TILE_DECAL_SCALE);
+    expect(placement.height).toBeCloseTo(tile.size[1] * TILE_DECAL_SCALE);
+    expect(placement.width).toBeLessThanOrEqual(tile.size[0]);
+    expect(placement.height).toBeLessThanOrEqual(tile.size[1]);
+    // 朝向與格位磚身一致（外側閱讀正立），中心不偏移。
+    expect(placement.rotationY).toBe(tile.rotationY);
+    expect(placement.rotationY).toBeCloseTo(Math.atan2(tile.outward[0], tile.outward[1]));
+    expect(placement.center).toEqual([tile.position[0], tile.position[2]]);
   }
 });
 
