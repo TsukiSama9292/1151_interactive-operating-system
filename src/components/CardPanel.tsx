@@ -122,7 +122,6 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
                 onClick={() => setSelectedId(option.id)}
               >
                 <span className="card-option-label">{option.id}．{option.label}</span>
-                <span className="card-option-effect">{effectChips(option)}</span>
               </button>
             ))}
           </div>

@@ -444,11 +444,14 @@ test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", as
   const art = dialog.querySelector(".card-art img");
   expect(art?.getAttribute("src")).toMatch(/^\/assets\/cards\/card-/);
   expect(within(dialog).getByText(/^圖：本專案原創示意圖/)).toBeTruthy();
-  // 抉擇前不暴雷：事實與來源在選完後才揭示。
+  // 抉擇前不暴雷：結果、效果、事實與來源都在選完後才揭示，選項只顯示做法文字。
+  expect(within(dialog).queryByText(/GPU \+/)).toBeNull();
+  expect(within(dialog).queryByText(/風險 [+−]/)).toBeNull();
   expect(within(dialog).queryByText(/事實怎麼說/)).toBeNull();
 
   fireEvent.click(options[0]);
   expect(dialog.querySelector(".card-choice-made")?.textContent).toContain("你選了 A．");
+  expect(dialog.querySelector(".card-reveal .effect-chip")).toBeTruthy();
   expect(within(dialog).getByText(/事實怎麼說/)).toBeTruthy();
   expect(within(dialog).getByRole("list", { name: "資料來源" })).toBeTruthy();
   expect(within(dialog).getByText(/討論：/)).toBeTruthy();
