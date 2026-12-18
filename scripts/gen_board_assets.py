@@ -6,8 +6,10 @@
 - 四角 ArUco 0-3 置於外框外側（中心 (60,60)/(930,60)/(930,930)/(60,930)），不被格位裁切。
 - 代表物展開圖：中央頂面 ArUco 10-13（約 4.5cm）+ 四側面（玩家編號置中+玩家色），摺線以虛線標示。
 輸出：src/assets/board-layout.svg、piece-10..13.svg、fixture-board.png/.gray、
-src/data/fixture.json、fixture-detection.json。不依賴外部套件（PIL 僅畫夾具灰階圖）。
+src/data/fixture.json、fixture-detection.json。PIL 僅畫夾具灰階圖與縮放列印插畫嵌入圖。
 """
+import base64
+import io
 import json
 from pathlib import Path
 
@@ -166,6 +168,55 @@ def theme_motif(theme_id: str, cx: float, cy: float, color: str) -> str:
     return f'<g data-theme-motif="{theme_id}">{body}</g>'
 
 
+def _text_width(text: str, size: int) -> float:
+    """量測文字寬度（SVG 使用者單位）：在本機搜尋 Noto Sans CJK TC 字型量測，失敗時以全角估算。"""
+    try:
+        from PIL import ImageFont
+
+        font_path = None
+        for base in [Path("/usr/share/fonts"), Path.home() / ".fonts"]:
+            hits = sorted(base.glob("**/NotoSansCJK-Regular.ttc")) if base.exists() else []
+            if hits:
+                font_path = hits[0]
+                break
+        if font_path is None:
+            raise FileNotFoundError("找不到 NotoSansCJK-Regular.ttc")
+        font = ImageFont.truetype(str(font_path), size, index=3)
+        return float(font.getlength(text))
+    except Exception:
+        return sum(size * (1.0 if ord(ch) > 255 else 0.55) for ch in text)
+
+
+# 列印插畫路徑真實來源：src/data/tile-art.json 的 printPath（單一登記，勿在此硬編檔名規則）。
+_tile_art_registry = {}
+_registry_path = ROOT / "src/data" / "tile-art.json"
+if _registry_path.exists():
+    for _entry in json.loads(_registry_path.read_text(encoding="utf-8")).get("tiles", []):
+        _tile_art_registry[int(_entry["tileIndex"])] = _entry.get("printPath", "")
+
+
+def tile_art_data_uri(idx: int):
+    """列印插畫 data URI：依登記表讀列印 JPEG，縮到 768px（約 300dpi@65mm 格寬）再 base64。
+    缺圖回 None，呼叫端退回向量 motif＋標籤。"""
+    rel = _tile_art_registry.get(idx)
+    if not rel:
+        # 登記表缺漏時退回既有命名規則（public/assets/tiles/print/tile-NN.jpg）。
+        rel = f"/assets/tiles/print/tile-{idx:02d}.jpg"
+    src = ROOT / "public" / rel.lstrip("/")
+    if not src.exists():
+        return None
+    try:
+        from PIL import Image
+
+        img = Image.open(src).convert("RGB")
+        img.thumbnail((768, 768), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return None
+
+
 def sub_label(tile) -> str:
     if tile["type"] == "quiz":
         level = tile.get("level", 1)
@@ -195,6 +246,7 @@ def build_board_svg() -> str:
     parts.append("<title>大富翁 AI 通識教育 — 可列印棋盤（20 格，ArUco DICT_4X4_50；50x50cm）</title>")
     parts.append("<style>")
     parts.append(".tile rect { stroke-width: 3; }")
+    parts.append(".tile .tile-frame { fill: none; }")
     parts.append(".tile text { fill: #24313a; font-family: sans-serif; font-weight: 600; }")
     for typ, (fill, stroke) in TYPE_FILL.items():
         parts.append(f".tile-{typ} rect {{ fill: {fill}; stroke: {stroke}; }}")
@@ -214,6 +266,19 @@ def build_board_svg() -> str:
         f"</g>"
     )
     # 格位（依 index 順序輸出，data-tile-index 穩定可查）
+    art_uris = {idx: tile_art_data_uri(idx) for idx in range(20)}
+    # 圓角裁切定義（逐格磚面 rect）：插畫以 data URI 嵌入，缺圖退回 motif＋標籤。
+    clip_defs: list[str] = []
+    for idx in range(20):
+        if art_uris[idx]:
+            _row, _col = ring_cell(idx)
+            _x = ORIGIN + _col * CELL + 3
+            _y = ORIGIN + _row * CELL + 3
+            clip_defs.append(
+                f'<clipPath id="tileclip-{idx}"><rect x="{_x}" y="{_y}" width="{CELL - 6}" height="{CELL - 6}" rx="10"/></clipPath>'
+            )
+    if clip_defs:
+        parts.append("<defs>" + "".join(clip_defs) + "</defs>")
     for idx in range(20):
         tile = tiles[idx]
         row, col = ring_cell(idx)
@@ -225,15 +290,35 @@ def build_board_svg() -> str:
         theme_id = theme_for_tile(tile)
         stroke_color = TYPE_FILL[tile["type"]][1]
         parts.append(f'<g data-tile-index="{idx}" data-theme="{theme_id}" class="tile tile-{tile["type"]}">')
+        parts.append(f"<title>{tile['name']}{f'，{sub}' if sub else ''}（格位 {idx}）</title>")
         parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{w}" rx="10"/>')
-        parts.append(theme_motif(theme_id, x + w / 2, y + 34, stroke_color))
-        parts.append(
-            f'<text x="{x + w/2:.0f}" y="{y + w/2 + 14:.0f}" text-anchor="middle" font-size="30">{label}</text>'
-        )
-        if sub:
+        if art_uris[idx]:
             parts.append(
-                f'<text x="{x + w/2:.0f}" y="{y + w/2 + 46:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
+                f'<image x="{x}" y="{y}" width="{w}" height="{w}" href="{art_uris[idx]}" '
+                f'preserveAspectRatio="xMidYMid slice" clip-path="url(#tileclip-{idx})"/>'
             )
+            parts.append(f'<rect class="tile-frame" x="{x}" y="{y}" width="{w}" height="{w}" rx="10" stroke="{stroke_color}"/>')
+            if sub:
+                # 副標以實心白 chip 承載（LibreOffice 匯出 PDF 不支援 paint-order 光暈，須避免）。
+                font_size = 26
+                while font_size > 14 and _text_width(sub, font_size) > w - 24:
+                    font_size -= 2
+                chip_w = min(w - 8, _text_width(sub, font_size) + 28)
+                chip_x = x + w / 2 - chip_w / 2
+                chip_y = y + w - 48
+                parts.append(f'<rect x="{chip_x:.0f}" y="{chip_y:.0f}" width="{chip_w:.0f}" height="38" rx="10" fill="#ffffff" fill-opacity="0.92"/>')
+                parts.append(
+                    f'<text x="{x + w/2:.0f}" y="{chip_y + 28:.0f}" text-anchor="middle" font-size="{font_size}">{sub}</text>'
+                )
+        else:
+            parts.append(theme_motif(theme_id, x + w / 2, y + 34, stroke_color))
+            parts.append(
+                f'<text x="{x + w/2:.0f}" y="{y + w/2 + 14:.0f}" text-anchor="middle" font-size="30">{label}</text>'
+            )
+            if sub:
+                parts.append(
+                    f'<text x="{x + w/2:.0f}" y="{y + w/2 + 46:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
+                )
         parts.append("</g>")
     # 四角 ArUco（外框外側，中心 (60,60)/(930,60)/(930,930)/(60,930)）
     for mid, (x, y) in zip([0, 1, 2, 3], corner_xy):
