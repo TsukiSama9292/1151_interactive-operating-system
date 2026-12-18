@@ -345,8 +345,14 @@ export function resolveCard(state: any, { config }: any) {
   }
   const payout = gpu !== 0 ? applyGpuDelta(next, p, gpu) : null;
   const gpuText = payout ? payout.text : "±0 GPU";
-  next.banner = `${p.name} 抽到「${card.title}」：${gpuText}。${card.explanation ?? ""}`;
-  next.log.push(`${p.name} 抽到「${card.title}」套用固定效果（${gpuText}）`);
+  const truncatedNote = payout?.truncated ? `（銀行 GPU 已發完，實得 ${payout.actual}/${gpu}）` : "";
+  next.banner = `${p.name} 抽到「${card.title}」：${gpuText}${truncatedNote}。${card.explanation ?? ""}`;
+  next.log.push(`${p.name} 抽到「${card.title}」套用固定效果（${gpuText}${truncatedNote}）`);
+  // 破產時橫幅不被 settle 的固定訊息覆寫：保留效果資訊再宣告破產（aria-live 可讀全貌）。
+  if (p.gpu <= 0) {
+    p.gpu = 0;
+    return endGame(next, `${next.banner} ${p.name} 破產，遊戲結束`);
+  }
   return settle(next, config);
 }
 

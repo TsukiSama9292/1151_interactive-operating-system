@@ -899,6 +899,40 @@ test("迷因卡加碼連續流程並推進到破產結算", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+test("命運卡負效果扣至破產：套用後立即結束並結算勝負", async ({ page }) => {
+  const errors = watchErrors(page);
+  // 植入：p1 在命運格前一張、只剩 2 GPU，指定命運卡 card-meme-12（固定 −2 GPU）。
+  await seedState(page, (state) => {
+    const blank = { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } };
+    state.players = [
+      { id: "p1", name: "玩家 1", gpu: 2, position: 14, skipTurns: 0, stats: structuredClone(blank) },
+      { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: structuredClone(blank) },
+    ];
+    state.turnIndex = 0;
+    state.rngSeed = 42;
+    state.rngIndex = 14;
+    state.deckState = { chance: [], fate: ["card-meme-12"] };
+  });
+
+  await page.getByRole("button", { name: "擲骰" }).click();
+  await pickTile(page, 15);
+  const cardDialog = page.getByRole("dialog");
+  await expect(cardDialog).toBeVisible({ timeout: 30000 });
+  await expect(cardDialog.locator(".card-deck")).toContainText("命運卡");
+  await cardDialog.getByRole("button", { name: "套用效果" }).click();
+
+  // 破產立即結束：遊戲結束面板出現且玩家 2 勝出，橫幅保留效果與破產資訊。
+  await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible({ timeout: 30000 });
+  const over = page.getByRole("dialog");
+  await expect(over).toContainText("玩家 2");
+  const banner = page.locator(".banner");
+  await expect(banner).toContainText(/破產/);
+  const after = await readSave(page);
+  expect(after.phase).toBe("GAME_OVER");
+  expect(after.players[0].gpu).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test("離線操作：套件已本機安裝，斷網仍能完成一回合", async ({ page, context }) => {
   const errors = watchErrors(page);
   await freshGame(page);

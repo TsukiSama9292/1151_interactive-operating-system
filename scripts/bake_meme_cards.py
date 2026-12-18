@@ -14,6 +14,7 @@ public/assets/cards/card-meme-NN.webp（長邊 <=1200px、單張 <=300KB）
 
 import io
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -54,17 +55,23 @@ def fit_font(draw: ImageDraw.ImageDraw, text: str, path: str, start: int, max_wi
 
 
 def wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
+    # 英文字詞整詞不斷行；CJK 與標點逐字斷行；空白在行首略過、行尾不保留。
+    tokens = re.findall(r"[A-Za-z0-9]+|[^A-Za-z0-9\s]|\s+", text)
     lines: list[str] = []
     current = ""
-    for ch in text:
-        trial = current + ch
-        if current and draw.textlength(trial, font=f) > max_width:
-            lines.append(current)
-            current = ch
+    for token in tokens:
+        if token.isspace():
+            if current and not current.endswith(" "):
+                current += " "
+            continue
+        trial = current + token
+        if current.strip() and draw.textlength(trial, font=f) > max_width:
+            lines.append(current.rstrip())
+            current = token
         else:
             current = trial
-    if current:
-        lines.append(current)
+    if current.strip():
+        lines.append(current.rstrip())
     return lines
 
 

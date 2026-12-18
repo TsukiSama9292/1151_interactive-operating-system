@@ -400,6 +400,8 @@ test("扣至歸零立即結束，且不寫入已退場的選項／風險統計�
   const done = resolveCard(s, { config });
   assert.equal(done.phase, PHASE.OVER);
   assert.equal(done.players[0].gpu, 0);
+  assert.match(done.banner ?? "", /−1 GPU/);
+  assert.match(done.banner ?? "", /破產，遊戲結束/);
   assert.equal(done.sharedRisk, undefined);
   assert.equal(done.players[0].stats.choices, undefined);
   assert.equal(done.players[0].stats.crises, undefined);
@@ -623,6 +625,7 @@ test("卡牌正向截斷與負向繳回都走銀行", () => {
   assert.equal(trunc.bank, 0);
   assert.ok(trunc.log.some((line: string) => line.includes("銀行 GPU 已發完")));
   assert.match(trunc.banner ?? "", /\+1 GPU/);
+  assert.match(trunc.banner ?? "", /銀行 GPU 已發完/);
 });
 
 test("總量不變式：連續操作後玩家總和＋銀行恆為 30、玩家不為負", () => {

@@ -528,6 +528,20 @@ test("命運卡面板：卡圖、命徽章、固定效果與 credit 都看得到
   expect(onApply).toHaveBeenCalledTimes(1);
 });
 
+test("卡牌面板：開啟時焦點在套用效果，aria-live 朗讀標題、效果與解釋，圖片尺寸為直式卡面", () => {
+  const card = cards.cards.find((c) => c.deck === "chance") as Card;
+  render(<CardPanel card={card} deck="chance" onApply={() => {}} />);
+  const dialog = screen.getByRole("dialog");
+  expect(document.activeElement?.textContent).toBe("套用效果");
+  const live = within(dialog).getByRole("status");
+  expect(live.textContent).toContain(card.title);
+  expect(live.textContent).toContain("固定效果");
+  expect(live.textContent).toContain(card.explanation.slice(0, 20));
+  const img = dialog.querySelector(".card-art img");
+  expect(img?.getAttribute("width")).toBe("928");
+  expect(img?.getAttribute("height")).toBe("1200");
+});
+
 test("完整流程：踩到命運格抽卡，套用效果後結算換手", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));

@@ -23,8 +23,10 @@ function fixedEffectText(gpu: number): string {
   return "固定效果：0 GPU";
 }
 
-// 迷因效果卡：卡圖（文字已烘焙）＋真實文字並陳，唯一操作是「套用效果」。
-// 卡圖載入失敗時只隱藏圖片，文字與按鈕仍完整可用（工單 21 再精品化呈現）。
+// 迷因效果卡：卡圖（文字已烘焙，直式 928×1200）＋真實文字並陳，唯一操作是「套用效果」。
+// 卡圖載入失敗時只隱藏圖片，文字與按鈕仍完整可用。
+const CARD_ART_WIDTH = 928;
+const CARD_ART_HEIGHT = 1200;
 export default function CardPanel({ card, deck, onApply }: CardPanelProps) {
   const dialog = useDialogFocus();
   const [artFailed, setArtFailed] = useState(false);
@@ -59,9 +61,9 @@ export default function CardPanel({ card, deck, onApply }: CardPanelProps) {
             <img
               src={art.path}
               alt={art.alt}
-              width="640"
-              height="826"
-              loading="lazy"
+              width={CARD_ART_WIDTH}
+              height={CARD_ART_HEIGHT}
+              loading="eager"
               onError={() => setArtFailed(true)}
             />
             <p className="card-credit">圖：{art.credit}（課堂使用）</p>
