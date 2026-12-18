@@ -168,9 +168,33 @@ test("CARD 階段的待選卡進 v3 存檔，重載後仍能繼續選擇", () =>
   const loaded = load(config, board.tiles.length);
   assert.equal(loaded.phase, "CARD");
   assert.equal(loaded.pending.card.id, (cards as any).cards[0].id);
-  assert.deepEqual(loaded.pending.card.options.map((o: any) => o.id), ["A", "B"]);
+  assert.deepEqual(loaded.pending.card.options.map((o: any) => o.id), ["A", "B", "C"]);
+  assert.equal(loaded.pending.card.options[0].outcomes.length, 3);
   assert.deepEqual(loaded.deckState.chance, ["card-23-02"]);
   assert.equal(loaded.players[0].gpu, s.players[0].gpu);
+});
+
+test("CARD 存檔的舊兩選項或非法隨機結果 schema 一律丟棄", () => {
+  const base = () => {
+    const s = structuredClone(state());
+    s.phase = "CARD";
+    s.pending = { kind: "card", card: structuredClone((cards as any).cards[0]), deck: "chance" };
+    return s;
+  };
+  const cases = [
+    (s: any) => { s.pending.card.options = s.pending.card.options.slice(0, 2); },
+    (s: any) => { delete s.pending.card.options[0].outcomes; },
+    (s: any) => { s.pending.card.options[0].outcomes[0].weight = 0; },
+    (s: any) => { s.pending.card.options[0].outcomes[0].effect = { gpu: 99 }; },
+    (s: any) => { s.pending.card.options[0].outcomes[0].effect = { move: 1 }; },
+    (s: any) => { s.pending.card.options[0].outcomes[0].outcome = " "; },
+  ];
+  for (const mutate of cases) {
+    const s = base();
+    mutate(s);
+    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(s));
+    assert.equal(load(config, board.tiles.length), null);
+  }
 });
 
 test("v2 撤回快照在主存檔缺失或損壞時一併清除", () => {

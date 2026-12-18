@@ -325,18 +325,64 @@ export function resolveQuiz(state: any, { given, config, revealed, wager = false
   return settle(next, config);
 }
 
-// 抉擇卡：玩家必須明確選 A／B；效果只有 GPU 與共享風險，移動／暫停留給事件格。
-// 揭示內容由 UI 顯示，核心只負責結算與記錄，確保存檔與重新整理後結果一致。
+// 抉擇卡：玩家必須明確選 A／B／C；每個選項有自己的結果機率表，
+// 選定後才用遊戲種子（rngSeed／rngIndex）抽出這次的結果與 GPU／共享風險效果。
+// 隨機結果只含 GPU 與共享風險，移動／暫停留給事件格。
+function findCardOption(card: any, optionId: string) {
+  const option = card?.options?.find((o: any) => o.id === optionId);
+  if (!option) throw new Error(`card option not found: ${optionId}`);
+  return option;
+}
+
+// 依權重抽出一個結果；只推進傳入 rng 物件的 rngIndex（呼叫端決定是否寫回狀態）。
+function pickCardOutcome(rng: any, option: any) {
+  const outcomes = Array.isArray(option?.outcomes) ? option.outcomes : [];
+  if (outcomes.length === 0) throw new Error(`card option ${option.id} has no outcomes`);
+  let total = 0;
+  for (const outcome of outcomes) {
+    if (!outcome || !Number.isInteger(outcome.weight) || outcome.weight <= 0) {
+      throw new Error(`invalid card outcome weight for option ${option.id}`);
+    }
+    total += outcome.weight;
+  }
+  let roll = nextRandom(rng) * total;
+  for (let i = 0; i < outcomes.length; i++) {
+    roll -= outcomes[i].weight;
+    if (roll < 0) return { outcomeIndex: i, outcome: outcomes[i] };
+  }
+  const last = outcomes.length - 1;
+  return { outcomeIndex: last, outcome: outcomes[last] };
+}
+
+// 提供 UI 在送出前預覽「這次會抽到什麼結果」：以複本推進 rngIndex，不改動遊戲狀態。
+// resolveCard 對同一份狀態會抽出相同結果，因此揭示內容與實際結算一致。
+export function rollCardOutcome(state: any, optionId: string): {
+  optionId: string; label: string; outcomeIndex: number; effect: any; outcome: string;
+} {
+  if (state.phase !== PHASE.CARD) throw new Error(`illegal transition: cannot roll card in ${state.phase}`);
+  const option = findCardOption(state.pending?.card, optionId);
+  const rngCursor = { rngSeed: state.rngSeed, rngIndex: state.rngIndex };
+  const picked = pickCardOutcome(rngCursor, option);
+  return {
+    optionId: option.id,
+    label: option.label,
+    outcomeIndex: picked.outcomeIndex,
+    effect: { ...(picked.outcome.effect ?? {}) },
+    outcome: picked.outcome.outcome,
+  };
+}
+
 export function resolveCard(state: any, ctx: any) {
   const { config, optionId, crises } = ctx;
   if (state.phase !== PHASE.CARD) throw new Error(`illegal transition: cannot resolve card in ${state.phase}`);
   const next = clone(state);
   const p = current(next);
   const { card } = next.pending;
-  const option = card.options?.find((o: any) => o.id === optionId);
-  if (!option) throw new Error(`card option not found: ${optionId}`);
+  const option = findCardOption(card, optionId);
+  const picked = pickCardOutcome(next, option);
+  const rolled = picked.outcome;
 
-  const effect = option.effect ?? {};
+  const effect = rolled.effect ?? {};
   const gpu = typeof effect.gpu === "number" ? effect.gpu : 0;
   const risk = typeof effect.risk === "number" ? effect.risk : 0;
 
@@ -357,8 +403,8 @@ export function resolveCard(state: any, ctx: any) {
   p.stats.choices.push({ cardId: card.id, optionId: option.id, gpu: actualGpu, risk: actualRisk });
 
   const summary = [gpuText, riskText].filter(Boolean).join("・");
-  next.banner = `${p.name} 選擇「${option.label}」${summary ? `：${summary}` : ""}`;
-  next.log.push(`${p.name} 抽到「${card.title}」並選擇「${option.label}」${summary ? `（${summary}）` : ""}：${option.outcome}`);
+  next.banner = `${p.name} 選擇「${option.label}」${summary ? `：${summary}` : ""}。${rolled.outcome}`;
+  next.log.push(`${p.name} 抽到「${card.title}」並選擇「${option.label}」${summary ? `（${summary}）` : ""}：${rolled.outcome}`);
 
   // 風險滿點：先套用卡片 GPU、破產優先，再進入合作危機（危機不跳過當前玩家）。
   if (next.sharedRisk >= maxRisk) {

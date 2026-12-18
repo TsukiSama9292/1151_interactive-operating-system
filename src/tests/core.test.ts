@@ -34,6 +34,17 @@ function wrongAnswerOf(state: any) {
 }
 
 
+function withSingleOutcome(cardObj: any, optionId: string, effect: Record<string, unknown>) {
+  return {
+    ...cardObj,
+    options: cardObj.options.map((option: any) =>
+      option.id === optionId
+        ? { ...option, outcomes: [{ weight: 100, effect, outcome: "測試結果。" }] }
+        : option
+    ),
+  };
+}
+
 test("建局：小額 GPU、人數邊界、無舊欄位", () => {
   const s = newGame(["甲", "乙", "丙"]);
   assert.equal(s.phase, PHASE.WAIT_ROLL);
@@ -242,7 +253,7 @@ test("監獄：違規訓練移到 10 號格並暫停；平常停留無事", () =
   assert.equal(visited.turnIndex, 1);
 });
 
-test("命運/機會角落抽卡：兩個選項、選擇後套用效果並換手", () => {
+test("命運/機會角落抽卡：三個選項、選擇後隨機結算並換手", () => {
   // 直接改寫 pending 卡的選項效果，確保測試不依賴正式卡池內容。
   const resolveWith = (tileIndex: number, effect: Record<string, unknown>, optionId = "A") => {
     let s = newGame();
@@ -252,11 +263,7 @@ test("命運/機會角落抽卡：兩個選項、選擇後套用效果並換手"
     const via = structuredClone(s);
     via.pending = {
       ...via.pending,
-      card: {
-        ...via.pending.card,
-        options: via.pending.card.options.map((o: any) =>
-          o.id === optionId ? { ...o, effect } : o),
-      },
+      card: withSingleOutcome(via.pending.card, optionId, effect),
     };
     return resolveCard(via, { config, optionId });
   };
@@ -285,11 +292,7 @@ test("卡牌 -3 致歸零立即結束", () => {
   s = triggerTile(s, { board, questions, cards, config });
   s.pending = {
     ...s.pending,
-    card: {
-      ...s.pending.card,
-      options: s.pending.card.options.map((o: any) =>
-        o.id === "A" ? { ...o, effect: { gpu: -3 } } : o),
-    },
+    card: withSingleOutcome(s.pending.card, "A", { gpu: -3 }),
   };
   const done = resolveCard(s, { config, optionId: "A" });
   assert.equal(done.phase, PHASE.OVER);
@@ -339,7 +342,9 @@ test("牌堆抽完才洗回（兩副獨立）", () => {
     const t = rollTo(structuredClone(s), 5);
     s = triggerTile(t, { board, questions, cards, config });
     assert.equal(s.phase, PHASE.CARD);
-    s = resolveCard(s, { config, optionId: "B" });
+    // 此測試只驗牌堆洗回；固定零效果避免隨機結果在中途觸發危機或破產。
+    s.pending.card = withSingleOutcome(structuredClone(s.pending.card), "A", {});
+    s = resolveCard(s, { config, optionId: "A" });
     if (s.phase === PHASE.OVER) break;
     s.turnIndex = 0; // 測試重置回合方便連抽
   }
@@ -372,11 +377,7 @@ test("GPU overshoot 夾零：GPU 1 遇卡牌 -3 仍歸零結束", () => {
   assert.equal(s.phase, PHASE.CARD);
   s.pending = {
     ...s.pending,
-    card: {
-      ...s.pending.card,
-      options: s.pending.card.options.map((o: any) =>
-        o.id === "A" ? { ...o, effect: { gpu: -3 } } : o),
-    },
+    card: withSingleOutcome(s.pending.card, "A", { gpu: -3 }),
   };
   const done = resolveCard(s, { config, optionId: "A" });
   assert.equal(done.phase, PHASE.OVER);
@@ -391,11 +392,7 @@ test("扣至歸零時即使同時加風險，破產仍優先結束並記錄抉�
   s = triggerTile(s, { board, questions, cards, config });
   s.pending = {
     ...s.pending,
-    card: {
-      ...s.pending.card,
-      options: s.pending.card.options.map((o: any) =>
-        o.id === "A" ? { ...o, effect: { gpu: -1, risk: 2 } } : o),
-    },
+    card: withSingleOutcome(s.pending.card, "A", { gpu: -1, risk: 2 }),
   };
   const done = resolveCard(s, { config, optionId: "A" });
   assert.equal(done.phase, PHASE.OVER);
@@ -585,11 +582,7 @@ test("卡牌正向截斷與負向繳回都走銀行", () => {
     s = structuredClone(s);
     s.pending = {
       ...s.pending,
-      card: {
-        ...s.pending.card,
-        options: s.pending.card.options.map((o: any) =>
-          o.id === "A" ? { ...o, effect } : o),
-      },
+      card: withSingleOutcome(s.pending.card, "A", effect),
     };
     mutate?.(s);
     return resolveCard(s, { config, optionId: "A" });

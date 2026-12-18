@@ -33,9 +33,23 @@ export interface CardEffect {
   risk?: number;
 }
 
+export interface CardOutcome {
+  /** 相對權重（正整數，同一選項的權重和為 100）。 */
+  weight: number;
+  effect: CardEffect;
+  outcome: string;
+}
+
 export interface CardOption {
-  id: "A" | "B";
+  id: "A" | "B" | "C";
   label: string;
+  outcomes: CardOutcome[];
+}
+
+export interface CardRoll {
+  optionId: string;
+  label: string;
+  outcomeIndex: number;
   effect: CardEffect;
   outcome: string;
 }

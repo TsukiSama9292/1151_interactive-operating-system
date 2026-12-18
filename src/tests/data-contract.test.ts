@@ -123,7 +123,7 @@ test("questions 100 題全為選擇題，level/topic 矩陣、來源與基本完
   }
 });
 
-test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可查", () => {
+test("cards 為抉擇卡：三選項、每個選項各有隨機結果表、來源可查", () => {
   // 工單 03 完成完整 44 卡：20 機會 active、20 命運 active、4 備用。
   const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
   expect(cs).toHaveLength(44);
@@ -151,22 +151,37 @@ test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可
       expect(levels.has(level), `${c.id} 未知事實標籤 ${level}`).toBe(true);
     }
 
-    const options = c.options as Record<string, unknown>[];
-    expect(options, `${c.id} 必須剛好兩個選項`).toHaveLength(2);
-    expect(options.map((o) => o.id)).toEqual(["A", "B"]);
+    const options = c.options as {
+      id: string; label: string; outcomes: { weight: number; effect: Record<string, number>; outcome: string }[];
+      effect?: unknown; outcome?: unknown;
+    }[];
+    expect(options, `${c.id} 必須剛好三個選項`).toHaveLength(3);
+    expect(options.map((o) => o.id)).toEqual(["A", "B", "C"]);
     for (const o of options) {
       expect(String(o.label).trim().length, `${c.id}${o.id} label`).toBeGreaterThan(0);
-      expect(String(o.outcome).trim().length, `${c.id}${o.id} outcome`).toBeGreaterThan(0);
-      const effect = o.effect as Record<string, number>;
-      for (const [k, v] of Object.entries(effect)) {
-        expect(["gpu", "risk"], `${c.id}${o.id} 不允許效果鍵 ${k}`).toContain(k);
-        expect(Number.isInteger(v), `${c.id}${o.id} ${k} 必須是整數`).toBe(true);
+      // 抉擇前只顯示做法文字；效果與結果收在 outcomes，不能偷渡在選項層。
+      expect(o.effect, `${c.id}${o.id} 不得有選項層 effect`).toBeUndefined();
+      expect(o.outcome, `${c.id}${o.id} 不得有選項層 outcome`).toBeUndefined();
+      expect(o.label, `${c.id}${o.id} 選項文字不得直接打出效果數值`).not.toMatch(/GPU|風險\s*[+＋−-]\d/);
+      expect(Array.isArray(o.outcomes), `${c.id}${o.id} outcomes`).toBe(true);
+      expect(o.outcomes.length, `${c.id}${o.id} 至少三種隨機結果`).toBe(3);
+      const weightSum = o.outcomes.reduce((sum, outcome) => sum + outcome.weight, 0);
+      expect(weightSum, `${c.id}${o.id} 機率權重和`).toBe(100);
+      for (const [index, outcome] of o.outcomes.entries()) {
+        expect(Number.isInteger(outcome.weight) && outcome.weight > 0, `${c.id}${o.id}[${index}] weight`).toBe(true);
+        expect(String(outcome.outcome).trim().length, `${c.id}${o.id}[${index}] outcome`).toBeGreaterThan(0);
+        const effect = outcome.effect as Record<string, number>;
+        for (const [k, v] of Object.entries(effect)) {
+          expect(["gpu", "risk"], `${c.id}${o.id}[${index}] 不允許效果鍵 ${k}`).toContain(k);
+          expect(Number.isInteger(v), `${c.id}${o.id}[${index}] ${k} 必須是整數`).toBe(true);
+        }
+        expect(effect.gpu ?? 0, `${c.id}${o.id}[${index}] GPU 下限`).toBeGreaterThanOrEqual(config.cardGpuMin);
+        expect(effect.gpu ?? 0, `${c.id}${o.id}[${index}] GPU 上限`).toBeLessThanOrEqual(config.cardGpuMax);
+        expect(effect.risk ?? 0, `${c.id}${o.id}[${index}] 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
+        expect(effect.risk ?? 0, `${c.id}${o.id}[${index}] 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
       }
-      expect(effect.gpu ?? 0, `${c.id}${o.id} GPU 下限`).toBeGreaterThanOrEqual(config.cardGpuMin);
-      expect(effect.gpu ?? 0, `${c.id}${o.id} GPU 上限`).toBeLessThanOrEqual(config.cardGpuMax);
-      expect(effect.risk ?? 0, `${c.id}${o.id} 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
-      expect(effect.risk ?? 0, `${c.id}${o.id} 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
     }
+    expect(new Set(options.map((o) => o.label)).size, `${c.id} 三個選項文字不得重複`).toBe(3);
 
     const reveal = c.reveal as Record<string, unknown>;
     for (const field of ["facts", "context", "lesson", "discussion"]) {
@@ -182,7 +197,7 @@ test("cards 為抉擇卡：兩選項、效果只允許 GPU 與風險、來源可
   }
 });
 
-test("完整 44 卡契約：機會／命運／備用都有卡圖、兩選項與效果值域", () => {
+test("完整 44 卡契約：機會／命運／備用都有卡圖、三選項與隨機結果值域", () => {
   const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
   const assets = (cardAssetsJson as unknown as { assets: Record<string, unknown>[] }).assets;
   const chance = cs.filter((c) => c.deck === "chance");
@@ -208,55 +223,52 @@ test("完整 44 卡契約：機會／命運／備用都有卡圖、兩選項與�
     );
     expect(sourceUrls.has(String(asset?.sourceUrl)), `${c.id} 卡圖來源不在卡片來源清單`).toBe(true);
 
-    const options = c.options as { id: string; effect: { gpu?: number; risk?: number } }[];
-    expect(options, `${c.id} 必須剛好兩個選項`).toHaveLength(2);
+    const options = c.options as {
+      id: string;
+      outcomes: { weight: number; effect: { gpu?: number; risk?: number }; outcome: string }[];
+    }[];
+    expect(options, `${c.id} 必須剛好三個選項`).toHaveLength(3);
+    expect(options.map((o) => o.id)).toEqual(["A", "B", "C"]);
     for (const o of options) {
-      const gpu = o.effect.gpu ?? 0;
-      const risk = o.effect.risk ?? 0;
-      expect(gpu, `${c.id}${o.id} GPU 下限`).toBeGreaterThanOrEqual(config.cardGpuMin);
-      expect(gpu, `${c.id}${o.id} GPU 上限`).toBeLessThanOrEqual(config.cardGpuMax);
-      expect(risk, `${c.id}${o.id} 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
-      expect(risk, `${c.id}${o.id} 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
+      expect(o.outcomes, `${c.id}${o.id} 隨機結果表`).toHaveLength(3);
+      for (const outcome of o.outcomes) {
+        const gpu = outcome.effect.gpu ?? 0;
+        const risk = outcome.effect.risk ?? 0;
+        expect(gpu, `${c.id}${o.id} GPU 下限`).toBeGreaterThanOrEqual(config.cardGpuMin);
+        expect(gpu, `${c.id}${o.id} GPU 上限`).toBeLessThanOrEqual(config.cardGpuMax);
+        expect(risk, `${c.id}${o.id} 風險下限`).toBeGreaterThanOrEqual(config.cardRiskMin);
+        expect(risk, `${c.id}${o.id} 風險上限`).toBeLessThanOrEqual(config.cardRiskMax);
+      }
     }
   }
 });
 
-test("命運與備用卡效果逐張符合 spec 表", () => {
-  const cs = (cards as unknown as { cards: Record<string, unknown>[] }).cards;
-  const expected: Record<string, [number, number, number, number]> = {
-    "card-23-02": [2, 1, 0, -1],
-    "card-23-03": [2, 1, 0, 0],
-    "card-23-05": [2, 2, -1, 0],
-    "card-23-07": [1, 1, -1, 0],
-    "card-23-11": [1, 1, -1, 0],
-    "card-24-01": [2, 2, 0, -1],
-    "card-24-04": [1, 1, -1, 0],
-    "card-24-05": [2, 2, -1, 0],
-    "card-24-08": [2, 1, -1, 0],
-    "card-24-10": [2, 1, -1, 0],
-    "card-24-11": [1, 1, 0, -1],
-    "card-25-04": [1, 1, 0, -1],
-    "card-25-06": [2, 1, 0, -1],
-    "card-25-08": [1, 1, 0, -1],
-    "card-25-09": [2, 1, -1, 0],
-    "card-26-02": [2, 2, 0, -1],
-    "card-26-03": [2, 1, 0, -1],
-    "card-26-08": [1, 2, -1, 0],
-    "card-26-09": [2, 1, 0, -1],
-    "card-ever-01": [1, 1, 0, -1],
-    "card-23-08": [1, 1, -1, 0],
-    "card-25-02": [1, 1, -1, 0],
-    "card-26-05": [1, 1, -1, 0],
-    "card-26-07": [1, 1, 0, 0],
-  };
-  expect(Object.keys(expected), "效果表必須覆蓋 24 張命運與備用卡").toHaveLength(24);
-  for (const [id, [ag, ar, bg, br]] of Object.entries(expected)) {
-    const card = cs.find((c) => c.id === id);
-    expect(card, `${id} 不在卡池`).toBeTruthy();
-    const options = card?.options as { id: string; effect: { gpu?: number; risk?: number } }[];
-    expect(options, `${id} 選項`).toHaveLength(2);
-    expect(options[0].effect, `${id} A 效果`).toEqual({ gpu: ag, risk: ar });
-    expect(options[1].effect, `${id} B 效果`).toEqual({ gpu: bg, risk: br });
+test("每張卡三選項的期望值接近且都有好壞波動（沒有明顯較好的選項）", () => {
+  const cs = (cards as unknown as {
+    cards: { id: string; options: { id: string; outcomes: { weight: number; effect: { gpu?: number; risk?: number } }[] }[] }[];
+  }).cards;
+  for (const c of cs) {
+    const stats = c.options.map((o) => {
+      const gpu = o.outcomes.map((x) => x.effect.gpu ?? 0);
+      const risk = o.outcomes.map((x) => x.effect.risk ?? 0);
+      return {
+        id: o.id,
+        expGpu: o.outcomes.reduce((sum, x) => sum + (x.weight * (x.effect.gpu ?? 0)), 0) / 100,
+        expRisk: o.outcomes.reduce((sum, x) => sum + (x.weight * (x.effect.risk ?? 0)), 0) / 100,
+        gpuSpread: Math.max(...gpu) - Math.min(...gpu),
+        riskSpread: Math.max(...risk) - Math.min(...risk),
+      };
+    });
+    const expGpus = stats.map((x) => x.expGpu);
+    const expRisks = stats.map((x) => x.expRisk);
+    expect(Math.max(...expGpus) - Math.min(...expGpus), `${c.id} 選項期望 GPU 差距`).toBeLessThanOrEqual(0.2);
+    expect(Math.max(...expRisks) - Math.min(...expRisks), `${c.id} 選項期望風險差距`).toBeLessThanOrEqual(0.15);
+    for (const stat of stats) {
+      // 每個選項都有機會拿到高 GPU 也可能落空，且風險可能上升或下降，不能一眼看出最佳解。
+      expect(stat.gpuSpread, `${c.id}${stat.id} GPU 隨機幅度`).toBeGreaterThanOrEqual(2);
+      expect(stat.riskSpread, `${c.id}${stat.id} 風險隨機幅度`).toBeGreaterThanOrEqual(1);
+      expect(stat.expGpu, `${c.id}${stat.id} 期望 GPU`).toBeGreaterThan(0);
+    }
   }
 });
 

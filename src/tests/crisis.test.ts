@@ -40,8 +40,9 @@ function card(id: string, gpuA = 2, riskA = 1) {
     imageId: null,
     factLevels: ["verified"],
     options: [
-      { id: "A", label: "衝", effect: { gpu: gpuA, risk: riskA }, outcome: "衝的結果。" },
-      { id: "B", label: "穩", effect: { gpu: 0, risk: -1 }, outcome: "穩的結果。" },
+      { id: "A", label: "衝", outcomes: [{ weight: 100, effect: { gpu: gpuA, risk: riskA }, outcome: "衝的結果。" }] },
+      { id: "B", label: "穩", outcomes: [{ weight: 100, effect: { gpu: 0, risk: -1 }, outcome: "穩的結果。" }] },
+      { id: "C", label: "中", outcomes: [{ weight: 100, effect: { gpu: 1, risk: 0 }, outcome: "中的結果。" }] },
     ],
     reveal,
   };

@@ -150,7 +150,29 @@ function isValid(d: any, config?: any, boardSize?: number) {
       if (q.options.filter((option: any) => option && option.id === q.correctOptionId).length !== 1) return false;
     }
     if (d.pending.kind === "card") {
-      if (!d.pending.card || !Array.isArray(d.pending.card.options) || d.pending.card.options.length !== 2) return false;
+      const card = d.pending.card;
+      if (!card || !Array.isArray(card.options) || card.options.length !== 3) return false;
+      if (card.options.map((o: any) => o?.id).join(",") !== "A,B,C") return false;
+      for (const option of card.options) {
+        if (!option || typeof option.label !== "string" || option.label.trim().length === 0) return false;
+        if (!Array.isArray(option.outcomes) || option.outcomes.length === 0) return false;
+        for (const outcome of option.outcomes) {
+          if (!outcome || typeof outcome.outcome !== "string" || outcome.outcome.trim().length === 0) return false;
+          if (!Number.isInteger(outcome.weight) || outcome.weight <= 0) return false;
+          const effect = outcome.effect;
+          if (!effect || typeof effect !== "object" || Array.isArray(effect)) return false;
+          for (const [key, value] of Object.entries(effect)) {
+            if (!["gpu", "risk"].includes(key)) return false;
+            if (!Number.isInteger(value)) return false;
+            if (key === "gpu" && typeof config?.cardGpuMin === "number" && typeof config?.cardGpuMax === "number") {
+              if ((value as number) < config.cardGpuMin || (value as number) > config.cardGpuMax) return false;
+            }
+            if (key === "risk" && typeof config?.cardRiskMin === "number" && typeof config?.cardRiskMax === "number") {
+              if ((value as number) < config.cardRiskMin || (value as number) > config.cardRiskMax) return false;
+            }
+          }
+        }
+      }
     }
     if (d.pending.kind === "crisis") {
       const crisis = d.pending.crisis;

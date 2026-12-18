@@ -12,7 +12,7 @@ import { PHASE, attachBoard, createGame } from "../lib/core";
 import { correctAnswerText } from "../lib/ui";
 import * as storage from "../lib/storage";
 import { snapshotOf } from "../lib/undo";
-import type { Card, Crisis, GameState, Player, Question } from "../lib/types";
+import type { Card, CardRoll, Crisis, GameState, Player, Question } from "../lib/types";
 
 // 開新局種子 = Date.now()：固定回傳可被 3 整除的時間，讓預設 3 人局起始玩家為玩家 1（與既有流程測試一致）。
 let mockNow = 1700000000000;
@@ -433,13 +433,19 @@ test("重新掛載後從 localStorage 續玩", async () => {
   expect(await screen.findByText(/答對 1・答錯 0/)).toBeTruthy();
 });
 
-test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", async () => {
+function stubRoll(card: Card, optionId: string): CardRoll {
+  const option = card.options.find((o) => o.id === optionId) ?? card.options[0];
+  const outcome = option.outcomes[0];
+  return { optionId: option.id, label: option.label, outcomeIndex: 0, effect: outcome.effect, outcome: outcome.outcome };
+}
+
+test("卡牌面板：三個選項、選完揭示事實與出處後可繼續", async () => {
   render(<Game />);
   fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
   fireEvent.click(screen.getByRole("button", { name: /移動到機會，格位 5/ }));
   const dialog = await screen.findByRole("dialog");
-  const options = within(dialog).getAllByRole("button", { name: /^[AB]．/ });
-  expect(options).toHaveLength(2);
+  const options = within(dialog).getAllByRole("button", { name: /^[ABC]．/ });
+  expect(options).toHaveLength(3);
   // 機會卡已有卡圖與 credit；卡圖載入失敗時才退回原創替代圖。
   const art = dialog.querySelector(".card-art img");
   expect(art?.getAttribute("src")).toMatch(/^\/assets\/cards\/card-/);
@@ -461,7 +467,7 @@ test("卡牌面板：兩個選項、選完揭示事實與出處後可繼續", as
 
 test("命運卡面板：卡圖、事實層級與 credit 都看得到", () => {
   const card = cards.cards.find((c) => c.deck === "fate" && c.status === "active" && c.imageId) as Card;
-  render(<CardPanel card={card} deck="fate" onChoose={() => {}} />);
+  render(<CardPanel card={card} deck="fate" rollOutcome={(id) => stubRoll(card, id)} onChoose={() => {}} />);
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).getByText("命運卡")).toBeTruthy();
   const img = dialog.querySelector(".card-art img");
@@ -492,7 +498,7 @@ test("完整流程：踩到命運格抽卡，顯示卡圖、事實徽章與 cred
 
 test("卡牌面板：卡圖載入失敗時退回替代圖並保留 credit", () => {
   const card = cards.cards.find((c) => c.imageId) as Card;
-  render(<CardPanel card={card} deck="chance" onChoose={() => {}} />);
+  render(<CardPanel card={card} deck="chance" rollOutcome={(id) => stubRoll(card, id)} onChoose={() => {}} />);
   const dialog = screen.getByRole("dialog");
   const img = dialog.querySelector(".card-art img");
   expect(img).toBeTruthy();

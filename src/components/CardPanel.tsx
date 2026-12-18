@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Card, CardOption } from "../lib/types";
+import type { Card, CardEffect, CardRoll } from "../lib/types";
 import { cardArt } from "../lib/card-assets";
 import { useDialogFocus } from "./useDialogFocus";
 
 interface CardPanelProps {
   card: Card;
   deck: string;
+  /** 依目前遊戲種子預覽所選選項這次會抽到的隨機結果（不推進狀態）。 */
+  rollOutcome: (optionId: string) => CardRoll;
   onChoose: (optionId: string) => void;
 }
 
@@ -27,8 +29,8 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 /** 效果晶片：只顯示非零項（GPU 金色、風險紅色；負風險為降低風險用綠色），零效果顯示中性標籤。 */
-function effectChips(option: CardOption) {
-  const e = option.effect ?? {};
+function effectChips(effect: CardEffect) {
+  const e = effect ?? {};
   const chips = [];
   if (e.gpu) {
     chips.push(
@@ -47,13 +49,12 @@ function effectChips(option: CardOption) {
   return chips.length ? chips : [<span key="none" className="effect-chip none">無直接效果</span>];
 }
 
-// 情境抉擇卡：先看情境與兩個選項，選完才揭示結果、事實、出處與討論提示。
-export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
+// 情境抉擇卡：先看情境與三個選項，選完才隨機抽出結果並揭示事實、出處與討論提示。
+export default function CardPanel({ card, deck, rollOutcome, onChoose }: CardPanelProps) {
   const dialog = useDialogFocus();
   const revealRef = useRef<HTMLDivElement>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<CardRoll | null>(null);
   const [artFailed, setArtFailed] = useState(false);
-  const selected = card.options.find((option) => option.id === selectedId) ?? null;
   const art = cardArt(card);
   const showArt = art !== null && !artFailed;
 
@@ -73,7 +74,7 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
       >
         <p className="sr-only" role="status" aria-live="polite">
           {selected
-            ? `你選了 ${selected.id}．${selected.label}：${selected.outcome}。重點：${card.reveal.lesson}`
+            ? `你選了 ${selected.optionId}．${selected.label}：${selected.outcome}。重點：${card.reveal.lesson}`
             : ""}
         </p>
 
@@ -113,21 +114,24 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
         </p>
 
         {!selected ? (
-          <div className="card-options" role="group" aria-label="選擇一個做法">
-            {card.options.map((option) => (
-              <button
-                key={option.id}
-                className="card-option"
-                type="button"
-                onClick={() => setSelectedId(option.id)}
-              >
-                <span className="card-option-label">{option.id}．{option.label}</span>
-              </button>
-            ))}
-          </div>
+          <>
+            <p className="card-hint">選一個做法；結果會在選擇後隨機揭曉。</p>
+            <div className="card-options" role="group" aria-label="選擇一個做法">
+              {card.options.map((option) => (
+                <button
+                  key={option.id}
+                  className="card-option"
+                  type="button"
+                  onClick={() => setSelected(rollOutcome(option.id))}
+                >
+                  <span className="card-option-label">{option.id}．{option.label}</span>
+                </button>
+              ))}
+            </div>
+          </>
         ) : (
           <div className="card-reveal" ref={revealRef} tabIndex={-1}>
-            <p className="card-choice-made">你選了 {selected.id}．{selected.label} <span className="card-option-effect">{effectChips(selected)}</span></p>
+            <p className="card-choice-made">你選了 {selected.optionId}．{selected.label} <span className="card-option-effect">{effectChips(selected.effect)}</span></p>
             <p className="card-outcome">{selected.outcome}</p>
             <div className="card-knowledge">
               <h3>事實怎麼說</h3>
@@ -145,7 +149,7 @@ export default function CardPanel({ card, deck, onChoose }: CardPanelProps) {
               </ul>
             </div>
             <div className="modal-actions">
-              <button className="btn primary" type="button" onClick={() => onChoose(selected.id)}>繼續</button>
+              <button className="btn primary" type="button" onClick={() => onChoose(selected.optionId)}>繼續</button>
             </div>
           </div>
         )}

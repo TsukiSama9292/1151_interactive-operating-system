@@ -912,7 +912,7 @@ a.btn {
 .card-knowledge h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 700; }
 .card-knowledge p { margin: 0; line-height: 1.55; }
 
-/* 抉擇卡：卡面圖、事實標籤、兩個選項與揭示；顏色只標卡種，其餘靠文字與圖示。 */
+/* 抉擇卡：卡面圖、事實標籤、三個選項與揭示；顏色只標卡種，其餘靠文字與圖示。 */
 .card-choice { width: min(640px, 100%); }
 .card-art {
   position: relative;

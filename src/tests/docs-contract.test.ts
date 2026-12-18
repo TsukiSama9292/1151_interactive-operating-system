@@ -52,11 +52,11 @@ test("本機 dev／start 固定 3100，且 lock 防護與文件一致", () => {
   expect(read("README.md")).toContain("pnpm start");
 });
 
-test("文件標示目前的 374 項測試，且無過期數字與舊限制", () => {
+test("文件標示目前的 379 項測試，且無過期數字與舊限制", () => {
   for (const path of ["README.md", "docs/development/plan.md"]) {
     const text = read(path);
-    expect(text, `${path} 缺少目前的 374 項`).toContain("374 項");
-    expect(text, `${path} 仍有過期數字`).not.toContain("369 項");
+    expect(text, `${path} 缺少目前的 379 項`).toContain("379 項");
+    expect(text, `${path} 仍有過期數字`).not.toContain("374 項");
     expect(text, `${path} 缺少目前的 29 情境`).toContain("29 情境");
     expect(text, `${path} 仍有過期情境數`).not.toContain("28 情境");
     expect(text, `${path} 仍有「真實多標記辨識尚未驗證」的舊說法`).not.toMatch(

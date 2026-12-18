@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  PHASE, createGame, canRoll, passSkippedTurn, rollDice, resolveQuiz, resolveCard, resolveCrisis,
+  PHASE, createGame, canRoll, passSkippedTurn, rollDice, resolveQuiz, resolveCard, resolveCrisis, rollCardOutcome,
   quizReward, expectedTile, attachBoard,
 } from "../lib/core";
 import { applyDetectedMove, isDiceMatch, isMoveForCurrentPlayer } from "../lib/flow";
@@ -1014,7 +1014,12 @@ export default function Game() {
         />
       )}
       {pending?.kind === "card" && (
-        <CardPanel card={pending.card} deck={pending.deck} onChoose={chooseCard} />
+        <CardPanel
+          card={pending.card}
+          deck={pending.deck}
+          rollOutcome={(optionId) => rollCardOutcome(state, optionId)}
+          onChoose={chooseCard}
+        />
       )}
       {pending?.kind === "crisis" && (
         <CrisisPanel crisis={pending.crisis} onResolve={settleCrisis} />

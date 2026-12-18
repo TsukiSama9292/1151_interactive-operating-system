@@ -135,7 +135,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | 檔案 | 內容 |
 |---|---|
 | `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、explanation、sdg |
-| `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B 兩選項，含 GPU 與風險效果）、reveal（事實／脈絡／素養／討論／來源） |
+| `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B／C 三選項，每個選項含 label 與 outcomes 加權隨機結果表：weight、effect（GPU／風險）、outcome）、reveal（事實／脈絡／素養／討論／來源） |
 | `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
 | `src/data/crises.json` | 6 個合作危機：id、title、scenario、relatedCardIds、imageId、lesson、options（A／B／C 三選項，其中一個 `correct: true`） |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
