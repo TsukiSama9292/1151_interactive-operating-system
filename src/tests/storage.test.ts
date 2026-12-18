@@ -4,7 +4,7 @@ import { beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
 import { save, load, clear, saveUndo, loadUndo } from "../lib/storage";
 import { createGame, attachBoard } from "../lib/core";
-import { config, board, cards, crises } from "../lib/data";
+import { config, board, cards, crises, questions } from "../lib/data";
 import { snapshotOf } from "../lib/undo";
 
 const state = () =>
@@ -228,6 +228,59 @@ test("crises.success 不得大於 total；待處理卡 kind 必須合法", () =>
   };
   localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(oldFill));
   assert.equal(load(config, board.tiles.length), null);
+});
+
+test("QUIZ 階段的待答題、提示與 hintUsed 進 v3 存檔，重載後維持折半", () => {
+  const question = structuredClone((questions as any).questions[0]);
+  const s = structuredClone(state());
+  s.phase = "QUIZ";
+  s.pending = { kind: "quiz", question, tileIndex: 1, hintUsed: true };
+  save(s);
+
+  const loaded = load(config, board.tiles.length);
+  assert.ok(loaded);
+  assert.equal(loaded.phase, "QUIZ");
+  assert.equal(loaded.pending.kind, "quiz");
+  assert.equal(loaded.pending.question.id, question.id);
+  assert.equal(loaded.pending.question.hint, question.hint);
+  assert.equal(loaded.pending.question.videoId, question.videoId);
+  assert.equal(loaded.pending.hintUsed, true);
+
+  // 舊版進行中的選擇題存檔沒有 hintUsed，仍可續玩（提示未使用）。
+  const withoutHint = structuredClone(s);
+  delete withoutHint.pending.hintUsed;
+  localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(withoutHint));
+  const legacy = load(config, board.tiles.length);
+  assert.ok(legacy);
+  assert.equal(legacy.pending.hintUsed, undefined);
+});
+
+test("QUIZ 存檔缺提示／影片 id 或 hintUsed 型別錯誤時丟棄", () => {
+  const make = () => {
+    const s = structuredClone(state());
+    s.phase = "QUIZ";
+    s.pending = {
+      kind: "quiz",
+      question: structuredClone((questions as any).questions[0]),
+      hintUsed: true,
+    };
+    return s;
+  };
+  const cases = [
+    (s: any) => { delete s.pending.question.hint; },
+    (s: any) => { s.pending.question.hint = "   "; },
+    (s: any) => { delete s.pending.question.videoId; },
+    (s: any) => { s.pending.question.videoId = ""; },
+    (s: any) => { s.pending.question.options = s.pending.question.options.slice(0, 3); },
+    (s: any) => { s.pending.hintUsed = "yes"; },
+    (s: any) => { s.pending.hintUsed = 1; },
+  ];
+  for (const mutate of cases) {
+    const s = make();
+    mutate(s);
+    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(s));
+    assert.equal(load(config, board.tiles.length), null);
+  }
 });
 
 test("CRISIS 階段與待處理危機進 v3 存檔，重載後回到同一個危機", () => {

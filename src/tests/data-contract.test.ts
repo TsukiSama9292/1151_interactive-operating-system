@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { arucoMarkers, board, cards, config, crises, questions, vision } from "../lib/data";
+import { arucoMarkers, board, cards, config, crises, questions, videos, vision } from "../lib/data";
 import cardAssetsJson from "../data/card-assets.json";
 
 test("board 為 6x6 外圈 20 格，index 順序與 spec 第 2 節一致", () => {
@@ -70,19 +70,22 @@ test("questions 100 題全為選擇題，level/topic 矩陣、來源與基本完
   expect(new Set(qs.map((q) => q.text)).size).toBe(100);
   expect(qs.every((q) => q.kind === "choice"), "全部題目應為 choice").toBe(true);
   expect(qs.filter((q) => q.kind !== "choice"), "不應再保留填空題").toHaveLength(0);
-  expect(qs.filter((q) => q.level === 1), "level 1 總題數").toHaveLength(37);
-  expect(qs.filter((q) => q.level === 2), "level 2 總題數").toHaveLength(43);
-  expect(qs.filter((q) => q.level === 3), "level 3 總題數").toHaveLength(20);
+  expect(qs.filter((q) => q.level === 1), "level 1 總題數").toHaveLength(36);
+  expect(qs.filter((q) => q.level === 2), "level 2 總題數").toHaveLength(40);
+  expect(qs.filter((q) => q.level === 3), "level 3 總題數").toHaveLength(24);
 
-  // 六主題 × 三難度矩陣（基礎／進階／挑戰）。
+  // 六主題 × 三難度矩陣（基礎／進階／挑戰）——依 100.json 題目內容分類。
   const matrix: Record<string, [number, number, number]> = {
     "ai-basics": [9, 7, 3],
-    genai: [6, 9, 2],
-    privacy: [6, 7, 3],
-    copyright: [5, 7, 4],
-    bias: [5, 7, 4],
-    sustainability: [6, 6, 4],
+    genai: [5, 7, 4],
+    privacy: [6, 6, 4],
+    copyright: [5, 7, 5],
+    bias: [5, 6, 4],
+    sustainability: [6, 7, 4],
   };
+  const videoIds = new Set(
+    (videos as unknown as { videos: { id: string }[] }).videos.map((video) => video.id),
+  );
   for (const [topic, [l1, l2, l3]] of Object.entries(matrix)) {
     const count = (level: number) =>
       qs.filter((q) => q.topic === topic && q.level === level).length;
@@ -96,6 +99,8 @@ test("questions 100 題全為選擇題，level/topic 矩陣、來源與基本完
     expect(q.level, `${q.id} level`).toBeGreaterThanOrEqual(1);
     expect(q.level, `${q.id} level`).toBeLessThanOrEqual(3);
     expect(String(q.explanation).trim().length, `${q.id} explanation 非空`).toBeGreaterThan(0);
+    expect(String(q.hint).trim().length, `${q.id} hint 非空`).toBeGreaterThan(0);
+    expect(videoIds.has(String(q.videoId)), `${q.id} videoId ${q.videoId} 未登記在 videos.json`).toBe(true);
     expect(String(q.text).trim().length, `${q.id} text 非空`).toBeGreaterThan(0);
     expect(String(q.text), `${q.id} 不應再保留填空底線`).not.toContain("____");
     expect(String(q.sdg ?? "").trim().length, `${q.id} sdg 非空`).toBeGreaterThan(0);
@@ -120,6 +125,39 @@ test("questions 100 題全為選擇題，level/topic 矩陣、來源與基本完
   // 正解位置平均分布在 A／B／C／D，避免玩家學到「永遠選某一個位置」。
   for (const [id, expected] of Object.entries({ A: 25, B: 25, C: 25, D: 25 })) {
     expect(qs.filter((q) => q.correctOptionId === id).length, `正解 ${id} 題數`).toBe(expected);
+  }
+});
+
+test("videos 13 支教學影片：穩定 id、YouTube 嵌入片段與主題完整", () => {
+  const list = (videos as unknown as { videos: Record<string, unknown>[] }).videos;
+  expect(list).toHaveLength(13);
+  expect(new Set(list.map((v) => v.id)).size).toBe(13);
+  const validTopics = new Set(["ai-basics", "genai", "privacy", "copyright", "bias", "sustainability"]);
+  for (const v of list) {
+    expect(validTopics.has(String(v.topic)), `${v.id} topic`).toBe(true);
+    expect(String(v.title ?? "").trim().length, `${v.id} title`).toBeGreaterThan(0);
+    expect(String(v.description ?? "").trim().length, `${v.id} description`).toBeGreaterThan(0);
+    expect(String(v.youtubeId ?? ""), `${v.id} youtubeId`).toMatch(/^[A-Za-z0-9_-]{11}$/);
+    expect(Number.isInteger(v.startSeconds), `${v.id} startSeconds`).toBe(true);
+    expect(Number.isInteger(v.endSeconds), `${v.id} endSeconds`).toBe(true);
+    expect(v.startSeconds as number, `${v.id} 起訖秒數`).toBeGreaterThanOrEqual(0);
+    expect(v.endSeconds as number, `${v.id} 起訖秒數`).toBeGreaterThan(v.startSeconds as number);
+    expect(String(v.timeRange ?? "").trim().length, `${v.id} timeRange`).toBeGreaterThan(0);
+    expect(String(v.url ?? ""), `${v.id} url`).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=/);
+    expect(String(v.url), `${v.id} url 對應 youtubeId`).toContain(String(v.youtubeId));
+  }
+  // 題目若直接引用 YouTube，影片對應必須與來源一致；未引用者也要有主題對應影片。
+  const qs = (questions as unknown as {
+    questions: { id: string; videoId: string; source?: { url?: string } }[];
+  }).questions;
+  const byId = new Map(list.map((v) => [String(v.id), v]));
+  for (const q of qs) {
+    const video = byId.get(q.videoId);
+    expect(video, `${q.id} videoId`).toBeTruthy();
+    const cited = String(q.source?.url ?? "");
+    if (cited.includes("youtube.com/watch")) {
+      expect(cited, `${q.id} 的影片來源應與 videoId 對應`).toContain(String(video?.youtubeId));
+    }
   }
 });
 

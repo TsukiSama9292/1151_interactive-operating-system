@@ -20,8 +20,10 @@ const choice: Question = {
     { id: "D", label: "關閉網路後再同意" },
   ],
   correctOptionId: "B",
+  hint: "只要求完成任務所必需的資料。",
   explanation: "權限應與功能相符。",
   sdg: "10",
+  videoId: "v05",
 };
 
 function renderPanel(question: Question = choice, onAnswer = vi.fn()) {

@@ -20,8 +20,10 @@ const choice: Question = {
     { id: "C", label: "分享給朋友，大家一起用" },
   ],
   correctOptionId: "B",
+  hint: "想一想：修圖真正需要用到哪些資料？",
   explanation: "修圖不需要通訊錄；權限應與功能相符，過度索取就是風險訊號。",
   sdg: "10",
+  videoId: "v05",
 };
 
 function renderPanel(onAnswer = vi.fn()) {

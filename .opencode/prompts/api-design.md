@@ -7,7 +7,8 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、explanation、sdg |
+| `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、hint、explanation、sdg、videoId、source（資料來源與網址） |
+| `src/data/videos.json` | 教學影片 13 支：id（v01–v13）、topic、title、description、youtubeId、startSeconds、endSeconds、timeRange、url（經 `src/lib/videos.ts` 查詢、`videoEmbedUrl` 組出 YouTube 嵌入網址） |
 | `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B／C 三選項，每個選項含 label 與 outcomes 加權隨機結果表：weight、effect（GPU／風險）、outcome）、reveal（事實／脈絡／素養／討論／來源） |
 | `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
 | `src/data/crises.json` | 6 個合作危機：id、title、scenario、relatedCardIds、imageId、lesson、options（A／B／C 三選項，其中一個 `correct: true`） |
@@ -27,7 +28,8 @@
 - 答案判定集中在 `src/lib/ui.ts` 的 `isCorrectAnswer`：全部題目皆為四選一選擇題，
   以 `correctOptionId` 比對選項 id（去除首尾空白、忽略大小寫），不接受填空答案；
   核心與 UI 共用同一個函式。
-- 題目必須帶 `level` 與 `topic`，缺一不可。
+- 題目必須帶 `level`、`topic`、`hint` 與 `videoId`，缺一不可；`videoId` 必須在 `videos.json` 存在。
+- 影片起訖秒數一律取自 `videos.json` 的 `startSeconds`／`endSeconds`，不在元件硬編 YouTube id 或時間。
 - 新增題目／卡片時同步檢查 `docs/gameplay/` 規則文件。
 
 ## localStorage 玩家狀態
@@ -39,6 +41,8 @@
 - 主存檔結構：`{ players[], bank, sharedRisk, turnIndex, turnSeq, phase, deckState, rngSeed, pending, savedAt }`；
   `deckState` 含 `chance`／`fate`／`crisis` 三副牌，`pending` 可為 `quiz`／`card`／`crisis`。
 - `pending.kind === "crisis"` 時，`sharedRisk` 必為上限、危機含三個選項；重新整理回到同一個危機。
+- `pending.kind === "quiz"` 可帶 `hintUsed: true`（選填布林）：開啟影片提示即寫入並立刻存檔，
+  答對獎勵折半四捨五入；重新整理不得重置為未使用，也不推入撤回快照。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
   主存檔被丟棄時一併清除撤回快照，避免還原到另一場舊局。

@@ -604,6 +604,16 @@ export default function Game() {
     advance(resolveQuiz(state, { given, config, revealed, wager }));
   }
 
+  // 開啟影片提示即折半獎勵：寫入 pending.hintUsed 並立刻存檔，重新整理不能重置；
+  // 不推入撤回快照，避免先看提示再撤回取得完整獎勵。
+  function markQuizHint() {
+    const currentState = stateRef.current;
+    if (!currentState || currentState.phase !== PHASE.QUIZ) return;
+    const pending = currentState.pending;
+    if (!pending || pending.kind !== "quiz" || pending.hintUsed) return;
+    advance({ ...currentState, pending: { ...pending, hintUsed: true } }, { snapshot: false });
+  }
+
   function chooseCard(optionId: string) {
     if (!state || state.phase !== PHASE.CARD) return;
     triggerEffect("card");
@@ -1011,6 +1021,7 @@ export default function Game() {
           wrongPenalty={config.wrongPenalty}
           wagerMultiplier={config.wagerMultiplier}
           onAnswer={answerQuiz}
+          onHintUsed={markQuizHint}
         />
       )}
       {pending?.kind === "card" && (

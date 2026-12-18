@@ -262,11 +262,26 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
 
 // ---------- 事件結算 ----------
 
+// 觀看影片提示後的獎勵折半規則：四捨五入；UI 與核心共用同一個函式。
+export function hintedReward(amount: number) {
+  return Math.round(amount / 2);
+}
+
 // 答對獎勵的唯一計算入口（UI 顯示與結算共用，不重複公式）；缺 reward 欄位視為資料錯誤。
-export function quizReward(question: any, config: any) {
-  const reward = config.questionReward[String(question.level)];
-  if (typeof reward !== "number") throw new Error(`missing questionReward for level ${question.level}`);
-  return reward;
+// 已看影片提示時，先套用加碼倍率再折半（四捨五入），與規則文件一致。
+export function quizReward(
+  question: any,
+  config: any,
+  { hinted = false, wager = false }: { hinted?: boolean; wager?: boolean } = {},
+) {
+  const base = config.questionReward[String(question.level)];
+  if (typeof base !== "number") throw new Error(`missing questionReward for level ${question.level}`);
+  const multiplier = wager ? config.wagerMultiplier : 1;
+  if (wager && (!Number.isInteger(multiplier) || multiplier < 2)) {
+    throw new Error(`invalid wagerMultiplier: ${config.wagerMultiplier}`);
+  }
+  const full = wager ? base * multiplier : base;
+  return hinted ? hintedReward(full) : full;
 }
 
 export function resolveQuiz(state: any, { given, config, revealed, wager = false }: any) {
@@ -293,16 +308,20 @@ export function resolveQuiz(state: any, { given, config, revealed, wager = false
 
   const judged = isCorrectAnswer(q, given);
 
+  // 影片提示狀態寫在 pending（存檔可驗證），不信任 UI 傳入的旗標。
+  const hinted = next.pending?.hintUsed === true;
+
   if (judged) {
-    const reward = quizReward(q, config) * multiplier;
+    const reward = quizReward(q, config, { hinted, wager });
     const payout = applyGpuDelta(next, p, reward);
     p.stats.correct += 1;
     p.stats.topics[q.topic] = (p.stats.topics[q.topic] ?? 0) + 1;
     const label = wager ? "加碼答對" : "答對";
+    const hintNote = hinted ? "（影片提示獎勵減半）" : "";
     next.banner = payout.truncated
-      ? `✅ ${p.name} ${label} +${payout.actual} GPU（銀行 GPU 已發完）`
-      : `✅ ${p.name} ${label} +${payout.actual} GPU`;
-    next.log.push(`${p.name} ${label}「${q.text.slice(0, 16)}…」＋${payout.actual} GPU`);
+      ? `✅ ${p.name} ${label} +${payout.actual} GPU${hintNote}（銀行 GPU 已發完）`
+      : `✅ ${p.name} ${label} +${payout.actual} GPU${hintNote}`;
+    next.log.push(`${p.name} ${label}「${q.text.slice(0, 16)}…」＋${payout.actual} GPU${hintNote}`);
   } else {
     const paid = applyGpuDelta(next, p, -config.wrongPenalty * multiplier);
     p.stats.wrong += 1;

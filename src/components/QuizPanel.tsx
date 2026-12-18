@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { QuizAnswer, QuizPending } from "../lib/types";
+import { hintedReward } from "../lib/core";
+import type { Question, QuizAnswer, QuizPending, Video } from "../lib/types";
 import {
   correctAnswerText, isCorrectAnswer, levelLabel, optionLabel, topicLabel,
 } from "../lib/ui";
+import { findVideo, videoEmbedUrl } from "../lib/videos";
 import { useDialogFocus } from "./useDialogFocus";
 
 interface QuizPanelProps {
@@ -13,10 +15,41 @@ interface QuizPanelProps {
   wrongPenalty: number;
   wagerMultiplier: number;
   onAnswer: (answer: QuizAnswer) => void;
+  /** 第一次開啟提示時通知上層寫入 pending.hintUsed（存檔後重新整理仍折半）。 */
+  onHintUsed?: () => void;
+}
+
+// 教學影片提示：文字提示＋YouTube 嵌入播放器（片段起訖秒數來自 videos.json）。
+function QuestionHintPanel({ question, video }: { question: Question; video?: Video }) {
+  if (!question.hint && !video) return null;
+  return (
+    <section className="quiz-video" id="quiz-video-panel" aria-label="教學影片提示">
+      {question.hint && (
+        <p className="quiz-hint"><strong>提示：</strong>{question.hint}</p>
+      )}
+      {video && (
+        <>
+          <div className="quiz-video-frame">
+            <iframe
+              src={videoEmbedUrl(video)}
+              title={`教學影片：${video.title}`}
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+          <p className="quiz-video-meta">
+            <a href={video.url} target="_blank" rel="noreferrer">{video.title}</a>
+            （{video.timeRange}）
+          </p>
+        </>
+      )}
+    </section>
+  );
 }
 
 export default function QuizPanel({
-  pending, reward, wrongPenalty, wagerMultiplier, onAnswer,
+  pending, reward, wrongPenalty, wagerMultiplier, onAnswer, onHintUsed,
 }: QuizPanelProps) {
   const { question } = pending;
   const firstOption = useRef<HTMLButtonElement>(null);
@@ -25,7 +58,11 @@ export default function QuizPanel({
   const [result, setResult] = useState<QuizAnswer | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [wager, setWager] = useState(false);
+  const [hintUsed, setHintUsed] = useState(pending.hintUsed === true);
+  const [videoOpen, setVideoOpen] = useState(false);
   const [error, setError] = useState("");
+  const video = findVideo(question.videoId);
+  const canHint = Boolean(question.hint || video);
 
   // 選擇題聚焦第一個選項，鍵盤使用者可直接用 Tab／Enter 作答。
   useEffect(() => {
@@ -62,15 +99,29 @@ export default function QuizPanel({
     onAnswer(result);
   }
 
+  // 開啟影片提示即標記已使用（不因收起或重新整理而恢復原獎勵）。
+  function toggleHint() {
+    if (!hintUsed) {
+      setHintUsed(true);
+      onHintUsed?.();
+    }
+    setVideoOpen((open) => !open);
+  }
+
   // 尚未送出時跟著目前選擇；送出後跟著實際結算的策略（直接看答案一律不加碼）。
   const activeWager = result ? result.wager : wager;
-  const doubleReward = reward * wagerMultiplier;
+  const fullSteadyReward = reward;
+  const fullDoubleReward = reward * wagerMultiplier;
+  const steadyRewardShown = hintUsed ? hintedReward(fullSteadyReward) : fullSteadyReward;
+  const doubleRewardShown = hintUsed ? hintedReward(fullDoubleReward) : fullDoubleReward;
+  const fullActiveReward = activeWager ? fullDoubleReward : fullSteadyReward;
+  const activeReward = hintUsed ? hintedReward(fullActiveReward) : fullActiveReward;
   const doublePenalty = wrongPenalty * wagerMultiplier;
-  const activeReward = activeWager ? doubleReward : reward;
   const activePenalty = activeWager ? doublePenalty : wrongPenalty;
   const strategyNote = activeWager
     ? `目前是算力加碼：答對 +${activeReward} GPU，答錯 −${activePenalty} GPU。`
     : `目前是穩健作答：答對 +${activeReward} GPU，答錯 −${activePenalty} GPU。`;
+  const hintNote = hintUsed ? "已使用影片提示，答對獎勵減半（四捨五入）。" : "";
   const headline = result
     ? result.correct
       ? `✅ ${result.wager ? "加碼答對" : "答對了"} +${activeReward} GPU`
@@ -96,7 +147,27 @@ export default function QuizPanel({
 
         {!result ? (
           <>
-            {/* 作答策略：預設穩健；加碼的獎勵與罰則都加倍，選項以文字明示不靠顏色。 */}
+            {canHint && (
+              <div className="quiz-hint-controls">
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={toggleHint}
+                  aria-expanded={videoOpen}
+                  aria-controls="quiz-video-panel"
+                >
+                  {hintUsed ? (videoOpen ? "收起影片提示" : "再看影片提示") : "看影片提示"}
+                </button>
+                <span className={`quiz-hint-note${hintUsed ? " used" : ""}`}>
+                  {hintUsed
+                    ? `已使用影片提示：答對獎勵減半（穩健 +${steadyRewardShown} GPU／加碼 +${doubleRewardShown} GPU，四捨五入）`
+                    : "看完仍可作答；答對獎勵減半（四捨五入）。"}
+                </span>
+              </div>
+            )}
+            {videoOpen && <QuestionHintPanel question={question} video={video} />}
+
+            {/* 作答策略：預設穩健；加碼的獎勵與罰則加倍，選項以文字明示不靠顏色。 */}
             <fieldset className="quiz-strategy">
               <legend>作答策略</legend>
               <label className={`quiz-strategy-option${wager ? "" : " selected"}`}>
@@ -108,7 +179,7 @@ export default function QuizPanel({
                   onChange={() => setWager(false)}
                 />
                 <span className="quiz-strategy-name">穩健作答</span>
-                <span className="quiz-strategy-effect">答對 +{reward} GPU・答錯 −{wrongPenalty} GPU</span>
+                <span className="quiz-strategy-effect">答對 +{steadyRewardShown} GPU・答錯 −{wrongPenalty} GPU</span>
               </label>
               <label className={`quiz-strategy-option${wager ? " selected" : ""}`}>
                 <input
@@ -120,7 +191,7 @@ export default function QuizPanel({
                 />
                 <span className="quiz-strategy-name">算力加碼</span>
                 <span className="quiz-strategy-effect">
-                  獎勵與罰則加倍：答對 +{doubleReward} GPU・答錯 −{doublePenalty} GPU
+                  {hintUsed ? "答對" : "獎勵與罰則加倍：答對"} +{doubleRewardShown} GPU・答錯 −{doublePenalty} GPU
                 </span>
               </label>
             </fieldset>
@@ -144,7 +215,7 @@ export default function QuizPanel({
             <p className={`quiz-feedback ${error ? "wrong" : "neutral"}`} id="quiz-feedback" role="status" aria-live="polite">
               {error || `${selected
                 ? `已選 ${selected.id}．${selected.label}。按「送出答案」確認。`
-                : "請選一個最合適的答案，送出後再公布結果。"}${strategyNote}`}
+                : "請選一個最合適的答案，送出後再公布結果。"}${strategyNote}${hintNote}`}
             </p>
             <div className="modal-actions">
               <button className="btn primary" type="button" onClick={submitAnswer}>送出答案</button>
@@ -176,6 +247,11 @@ export default function QuizPanel({
               {result.revealed && (
                 <p className="quiz-note">這一題由大家一起判定，不列入答對或答錯。</p>
               )}
+              {result.correct && hintUsed && (
+                <p className="quiz-note">
+                  已使用影片提示：獎勵減半後為 +{activeReward} GPU（四捨五入）。
+                </p>
+              )}
               {result.wager && !result.revealed && (
                 <p className="quiz-note">
                   {result.correct
@@ -184,6 +260,23 @@ export default function QuizPanel({
                 </p>
               )}
             </div>
+            {!result.correct && !result.revealed && canHint && (
+              <div className="quiz-hint-controls quiz-review-controls">
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => setVideoOpen((open) => !open)}
+                  aria-expanded={videoOpen}
+                  aria-controls="quiz-video-panel"
+                >
+                  {videoOpen ? "收起複習影片" : "看影片複習"}
+                </button>
+                <span className="quiz-hint-note">
+                  可選擇要不要播放影片複習，不影響已結算的分數。
+                </span>
+              </div>
+            )}
+            {videoOpen && <QuestionHintPanel question={question} video={video} />}
             <div className="modal-actions">
               <button ref={continueRef} className="btn primary" type="button" onClick={continueTurn}>
                 繼續

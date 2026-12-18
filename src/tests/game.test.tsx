@@ -433,6 +433,67 @@ test("重新掛載後從 localStorage 續玩", async () => {
   expect(await screen.findByText(/答對 1・答錯 0/)).toBeTruthy();
 });
 
+test("使用影片提示立即存檔：重新整理仍折半，答對只撥折半獎勵且不新增撤回快照", async () => {
+  const first = render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・進階，格位 3/ }));
+
+  const dialog = await screen.findByRole("dialog");
+  const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
+  const question = questions.questions.find((q) => q.text === text)!;
+  expect(question.level).toBe(2);
+
+  const undoBefore = localStorage.getItem("monopoly-ai-undo-v3");
+  fireEvent.click(within(dialog).getByRole("button", { name: "看影片提示" }));
+  expect(within(dialog).getByTitle(/^教學影片：/)).toBeTruthy();
+  expect(within(dialog).getByText(/答對 \+1 GPU・答錯 −1 GPU/)).toBeTruthy();
+  // 使用提示不推入撤回快照，避免撤回後回到未折半狀態。
+  expect(localStorage.getItem("monopoly-ai-undo-v3")).toBe(undoBefore);
+  const before = JSON.parse(localStorage.getItem("monopoly-ai-save-v3")!);
+  expect(before.pending.hintUsed).toBe(true);
+  expect(before.players[0].gpu).toBe(config.initialGPU);
+
+  first.unmount();
+  render(<Game />);
+  const dialogAgain = await screen.findByRole("dialog");
+  expect(within(dialogAgain).getByRole("button", { name: "再看影片提示" })).toBeTruthy();
+  expect(within(dialogAgain).getByText(/答對 \+1 GPU・答錯 −1 GPU/)).toBeTruthy();
+  expect(within(dialogAgain).getByText(/已使用影片提示：答對獎勵減半/)).toBeTruthy();
+
+  submitQuiz(dialogAgain, question);
+  expect(within(dialogAgain).getByText(/答對了 \+1 GPU/)).toBeTruthy();
+  fireEvent.click(within(dialogAgain).getByRole("button", { name: "繼續" }));
+
+  const after = JSON.parse(localStorage.getItem("monopoly-ai-save-v3")!);
+  expect(after.players[0].gpu).toBe(before.players[0].gpu + 1);
+  expect(after.bank).toBe(before.bank - 1);
+  expect(after.players[0].stats.correct).toBe(1);
+  expect(after.players.reduce((sum: number, p: { gpu: number }) => sum + p.gpu, 0) + after.bank).toBe(config.gpuTotal);
+});
+
+test("答錯後可開啟複習影片；繼續結算仍扣原罰則且不標記使用提示", async () => {
+  render(<Game />);
+  fireEvent.click(await screen.findByRole("button", { name: "擲骰" }));
+  fireEvent.click(screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ }));
+
+  const dialog = await screen.findByRole("dialog");
+  const text = within(dialog).getByRole("heading", { level: 2 }).textContent ?? "";
+  const question = questions.questions.find((q) => q.text === text)!;
+  submitWrongQuiz(dialog, question);
+
+  expect(within(dialog).getByText(/答錯了 −1 GPU/)).toBeTruthy();
+  const review = within(dialog).getByRole("button", { name: "看影片複習" });
+  fireEvent.click(review);
+  expect(within(dialog).getByTitle(/^教學影片：/)).toBeTruthy();
+  expect(within(dialog).getByRole("button", { name: "收起複習影片" })).toBeTruthy();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "繼續" }));
+  const after = JSON.parse(localStorage.getItem("monopoly-ai-save-v3")!);
+  expect(after.players[0].gpu).toBe(config.initialGPU - config.wrongPenalty);
+  expect(after.players[0].stats.wrong).toBe(1);
+  expect(after.pending).toBeNull();
+});
+
 function stubRoll(card: Card, optionId: string): CardRoll {
   const option = card.options.find((o) => o.id === optionId) ?? card.options[0];
   const outcome = option.outcomes[0];

@@ -25,8 +25,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "老師批改作業時需要什麼。",
       "explanation": "標明動物種類，AI 才能把自己的猜測和正確答案做比較。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
         "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
@@ -57,8 +59,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "哪一題需要數字。",
       "explanation": "氣溫可以用數字表示，例如攝氏 28 度。其他問題只要選出一種情況。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
         "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
@@ -89,8 +93,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "手機最後會告訴你什麼。",
       "explanation": "距離、天氣和路況是用來推估的線索，送達時間才是想知道的結果。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜機器學習基礎詞彙表",
         "url": "https://developers.google.com/machine-learning/glossary/fundamentals?hl=zh-TW"
@@ -121,8 +127,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "手機打字時的選字建議。",
       "explanation": "聊天 AI 會根據前文逐步產生後面的文字，所以接得通順也可能與事實不符。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "中央研究院｜大型語言模型在長篇對話中的記憶覆寫障礙",
         "url": "https://www.sinica.edu.tw/tw/news_content/557/3856"
@@ -153,8 +161,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "看似真實其實是編出來的內容。",
       "explanation": "AI 有時會把編造的資訊說得像真的一樣，這種現象常稱為「AI 幻覺」。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
         "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
@@ -185,8 +195,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": " 表格打開後要長什麼樣子。",
       "explanation": "說清楚每列代表什麼、需要哪些欄位，AI 就比較容易排出想要的格式。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立陽明交通大學｜AI 提示詞",
         "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
@@ -217,8 +229,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "哪一項是個人專屬的？",
       "explanation": "身分證字號能辨識特定個人，屬於要妥善保護的個人資料。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -249,8 +263,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "練習是否需要真實身分？",
       "explanation": "虛構案例可保留練習情境，避免把學生或家長個資傳給外部服務。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
         "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
@@ -281,8 +297,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": " 你能對自己的資料提出什麼要求。",
       "explanation": "個資法第 3 條讓當事人可以請求補充或更正自己的資料。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -313,8 +331,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "找出作品中由人親自創作的部分。",
       "explanation": "人親自創作、具有原創性的表達可能受保護。付費或操作時間無法單獨決定結果。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜電子郵件1151111d",
         "url": "https://www.tipo.gov.tw/tw/copyright/692-105084.html"
@@ -345,8 +365,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": " 付費買到的是什麼。",
       "explanation": "在這個例子中，畫面完全由 AI 生成，原則上不受著作權保護。付費下載不會改變創作過程。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜電子郵件1151111d",
         "url": "https://www.tipo.gov.tw/tw/copyright/692-105084.html"
@@ -377,8 +399,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "想一想這份分享會怎麼影響原作者。",
       "explanation": "依臺灣著作權法第 65 條，是否影響原作的銷售或價值，是判斷合理使用的因素之一。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜著作權法第 65 條",
         "url": "https://www.tipo.gov.tw/tw/copyright/694-17672.html"
@@ -409,8 +433,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "比較訓練樣本和實際使用者。",
       "explanation": "部分口音缺乏代表性，模型可能較難辨識這些使用者的語音。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
         "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
@@ -420,7 +446,7 @@
       "id": "q-choice-14",
       "kind": "choice",
       "level": 1,
-      "topic": "bias",
+      "topic": "ai-basics",
       "text": "AI 說活動在星期五，主辦單位最新公告卻寫星期四。哪個行為最能看出同學太相信 AI？",
       "options": [
         {
@@ -441,8 +467,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "注意誰忽略了已經看到的證據。",
       "explanation": "看到相反證據卻仍盲目接受系統的建議，稱為「自動化偏誤」。",
-      "sdg": "10",
+      "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
@@ -473,8 +501,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "指標要能比較各群體的任務成果。",
       "explanation": "分組檢視錯誤率能揭露整體平均可能掩蓋的落差。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
         "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
@@ -505,8 +535,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": " 誰在處理你剛送出的文章。",
       "explanation": "線上 AI 服務收到新問題後，機房裡的電腦需要運算才能產生回答，過程會消耗電力。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "麻省理工學院｜生成式 AI 的環境影響",
         "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
@@ -537,8 +569,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": " 筆電長時間運作後摸起來如何。",
       "explanation": "電腦運算會發熱，有些機房利用水來降溫。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "麻省理工學院｜生成式 AI 的環境影響",
         "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
@@ -569,8 +603,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": " 電費單上怎麼記錄用電量。",
       "explanation": "電表會累計使用的電量，臺灣常用「度」來表示。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "國際能源總署｜能源與人工智慧",
         "url": "https://www.iea.org/reports/energy-and-ai"
@@ -601,8 +637,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "想像你有幾個貼好標籤的收納盒。",
       "explanation": "把每則回饋放進合適的類別，就是分類。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
         "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
@@ -633,8 +671,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": " 只背考古題答案會遇到什麼問題。",
       "explanation": "AI 若太依賴練習題的細節，遇到新例子就容易出錯。這種情況叫「過度擬合」。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜過度配適",
         "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting?hl=zh-tw"
@@ -665,8 +705,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "考題要能測出舉一反三的能力。",
       "explanation": "用沒看過又有正確答案的照片，才能檢查 AI 遇到新照片時的表現。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜機器學習基礎詞彙表",
         "url": "https://developers.google.com/machine-learning/glossary/fundamentals?hl=zh-TW"
@@ -697,8 +739,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "重點是閱讀門檻。",
       "explanation": "說明讀者的已經知道的內容，可引導模型調整用字和例子。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立陽明交通大學｜AI 提示詞",
         "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
@@ -729,8 +773,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "文獻存在與支持主張是兩件事。",
       "explanation": "必須對照實驗條件和比較基準，才能確認數字是否被誤讀。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
         "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
@@ -761,8 +807,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "排除前後指令的衝突。",
       "explanation": "長對話可能混入過時資訊，重述目前有效的條件有助於修正。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "中央研究院｜大型語言模型在長篇對話中的記憶覆寫障礙",
         "url": "https://www.sinica.edu.tw/tw/news_content/557/3856"
@@ -793,8 +841,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "示範類別之間的界線。",
       "explanation": "附上容易分錯的例子和理由，能讓模型了解規則如何套用。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立陽明交通大學｜AI 提示詞",
         "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
@@ -825,8 +875,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "逐欄檢查和目的的關聯。",
       "explanation": "蒐集應限於達成目的所需範圍，額外要求身分資訊缺乏必要性。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -857,8 +909,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "除了姓名，還有哪些線索能認出本人？",
       "explanation": "電話、住址或學號都可能讓人認出同學。示範格式只需要虛構資料。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -889,8 +943,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "同學當初為了什麼提供電話？",
       "explanation": "依臺灣個資法第 20 條，店家把資料用在原本目的之外，須確認是否符合法律允許的情況。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -921,8 +977,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "辨認是誰寫出情節和文字。",
       "explanation": "文字由作家創作，使用校對工具不會消除原有人類創意。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜電子郵件1151111d",
         "url": "https://www.tipo.gov.tw/tw/copyright/692-105084.html"
@@ -953,8 +1011,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "署名和利用範圍要分開判斷。",
       "explanation": "署名本身無法證明合理使用，公開完整教材也可能取代原作需求。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜著作權法第 65 條",
         "url": "https://www.tipo.gov.tw/tw/copyright/694-17672.html"
@@ -985,8 +1045,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "少量內容也可能是精華。",
       "explanation": "即使只引用一小段，也可能用到全書最重要的內容。還要考慮使用目的、作品性質和對銷售的影響。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜著作權法第 65 條",
         "url": "https://www.tipo.gov.tw/tw/copyright/694-17672.html"
@@ -1017,8 +1079,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "有些線索藏在其他欄位裡。",
       "explanation": "即使沒有直接填寫性別，AI 仍可能從校名推測性別，進而影響篩選結果。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
         "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
@@ -1049,8 +1113,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": " 名單記錄的是能力，還是過去的決定。",
       "explanation": "過去的選擇若有偏差，AI 也可能學到這些偏好。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
         "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
@@ -1081,8 +1147,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": "同一句話在不同情境下可能有不同意思。",
       "explanation": "熟悉語言和使用情境的人能協助辨認玩笑與辱罵的差別，找出 AI 容易誤會的地方。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
         "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
@@ -1113,8 +1181,10 @@
         }
       ],
       "correctOptionId": "C",
+      "hint": " 買電腦之前和丟掉之後發生的事。",
       "explanation": "製造零件需要原料與能源，淘汰後也有電子廢棄物要處理。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "麻省理工學院｜生成式 AI 的環境影響",
         "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
@@ -1145,8 +1215,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": " 燃煤和風力發電的差別。",
       "explanation": "不同發電方式每發一度電產生的碳排放量可能不同，因此用電量相同也可能有不同的碳排放量。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "國際能源總署｜能源與人工智慧",
         "url": "https://www.iea.org/reports/energy-and-ai"
@@ -1177,8 +1249,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "先讓兩款工具做一樣多的事。",
       "explanation": "用相同文章、相同品質要求來比較用電量，可以減少工作量差異的影響。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "麻省理工學院｜生成式 AI 的環境影響",
         "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
@@ -1209,8 +1283,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": " 大家安裝垃圾郵件過濾器的目的。",
       "explanation": "正常信占了大多數，全部猜正常也能拿高分，卻完全沒有攔到垃圾郵件。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜分類評估指標",
         "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
@@ -1241,8 +1317,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "你只檢查了 AI 挑出的那幾張。",
       "explanation": "5 張中有 3 張正確，所以有 2 張判錯。其他照片還沒檢查，無法知道有沒有漏掉。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜分類評估指標",
         "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
@@ -1273,8 +1351,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "考題和練習題有多像。",
       "explanation": "這些照片來自同一張原圖。想知道 AI 能否認出其他狗，應另外用不同狗的照片測試。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜過度配適",
         "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting?hl=zh-tw"
@@ -1305,8 +1385,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "不同模型可能接觸相同文本。",
       "explanation": "回答一致仍可能源自同一錯誤，原始紀錄才能核對用字與脈絡。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
         "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
@@ -1337,8 +1419,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "一次只改變一個條件。",
       "explanation": "固定文章和工具，分別核對兩份摘要與原文是否相符，才容易看出範例的效果。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
         "name": "國立陽明交通大學｜AI 提示詞",
         "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
@@ -1369,8 +1453,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": " 外部資料能否串聯。",
       "explanation": "幾個線索合在一起就能認出本人，即使沒有姓名，也可能是個人資料。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -1401,8 +1487,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": " 組長能同時看到哪些資料。",
       "explanation": "代號能減少直接看到姓名的機會，但握有對照表的人仍可還原身分。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
         "name": "全國法規資料庫｜個人資料保護法",
         "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
@@ -1433,8 +1521,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "把角色和背景的製作過程分開看。",
       "explanation": "小文對手繪角色有實際創意投入。純 AI 生成的背景不會因為跟角色放在一起，就自動取得著作權。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜電子郵件1151111d",
         "url": "https://www.tipo.gov.tw/tw/copyright/692-105084.html"
@@ -1465,8 +1555,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "一頁前言和一頁關鍵答案的作用可能不同。",
       "explanation": "依臺灣著作權法第 65 條，除了篇幅，還要考慮使用目的、內容的重要性及對原作市場的影響等。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
         "name": "經濟部智慧財產局｜著作權法第 65 條",
         "url": "https://www.tipo.gov.tw/tw/copyright/694-17672.html"
@@ -1497,8 +1589,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "同樣錯兩句，哪一組總共說得比較少。",
       "explanation": "甲組每 10 句就錯 2 句，乙組每 100 句才錯 2 句，所以甲組被聽錯的比例較高。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
         "name": "Google｜分類評估指標",
         "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
@@ -1529,8 +1623,10 @@
         }
       ],
       "correctOptionId": "B",
+      "hint": "分別看看兩系還剩幾位符合資格的人。",
       "explanation": "甲系 5 位全入選，乙系 10 位只入選 5 位。錄取人數相同，符合資格者入選的比例仍可能不同。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
         "name": "Google｜分類評估指標",
         "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
@@ -1561,8 +1657,10 @@
         }
       ],
       "correctOptionId": "A",
+      "hint": "假設以前一天做一張，現在做兩張。",
       "explanation": "每張只用一半的電，做兩張剛好用掉原本一張的電量。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "國際能源總署｜能源與人工智慧",
         "url": "https://www.iea.org/reports/energy-and-ai"
@@ -1593,8 +1691,10 @@
         }
       ],
       "correctOptionId": "D",
+      "hint": "電價和碳排放量是不同的資訊。",
       "explanation": "各地用電度數乘上當地每度電的排放量，才能比較總排放。只看度數還不夠。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
         "name": "國際能源總署｜能源與人工智慧",
         "url": "https://www.iea.org/reports/energy-and-ai"
@@ -1605,127 +1705,135 @@
       "kind": "choice",
       "level": 1,
       "topic": "ai-basics",
-      "text": "信箱會把每封新信件自動歸入「一般」「促銷」或「垃圾郵件」。這種從預先訂好的類別中選出一類的機器學習任務，稱為什麼？",
+      "text": "某款語音辨識系統聽寫會議紀錄非常準確，但換去預測明天股市漲跌就完全派不上用場。它屬於哪一類 AI？",
       "options": [
         {
           "id": "A",
-          "label": "迴歸"
+          "label": "超級 AI"
         },
         {
           "id": "B",
-          "label": "分群"
+          "label": "狹義 AI"
         },
         {
           "id": "C",
-          "label": "分類"
+          "label": "通用 AI"
         },
         {
           "id": "D",
-          "label": "壓縮"
+          "label": "萬用 AI"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "分類的答案是類別。即使系統用 1、2、3 代表三個信件類別，它做的仍是分類。",
+      "correctOptionId": "B",
+      "hint": "想一想它的能力是否僅限於單一任務。",
+      "explanation": "狹義 AI 專為解決特定問題而設計，在該領域可能很強大，但跨到其他領域就無法處理。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
-        "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
-        "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
+        "name": "數位發展部 - moda｜1-1. AI 是什麼？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=JKLdpfdhRnc"
       }
     },
     {
       "id": "q-choice-52",
       "kind": "choice",
-      "level": 1,
-      "topic": "genai",
-      "text": "小晴請 AI 找參考文獻，它列出作者、期刊和頁碼，圖書館員卻確認整篇論文是捏造的。這種生成看似可信、實際不實內容的現象稱為什麼？",
+      "level": 2,
+      "topic": "ai-basics",
+      "text": "遊戲 AI「Agent57」在沒有人類先教攻略的情況下，不斷在《小精靈》等遊戲中試錯，並依得分高低的回饋調整玩法。這屬於哪一種學習方法？",
       "options": [
         {
           "id": "A",
-          "label": "AI 翻譯"
+          "label": "人工分類法"
         },
         {
           "id": "B",
-          "label": "AI 摘要"
+          "label": "規則式編寫"
         },
         {
           "id": "C",
-          "label": "AI 加密"
+          "label": "強化學習"
         },
         {
           "id": "D",
-          "label": "AI 幻覺"
+          "label": "監督式學習"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "AI 能模仿書目格式，卻可能把不存在的資料拼成完整引文。引用前要找到論文本身。",
+      "correctOptionId": "C",
+      "hint": "它透過環境互動和獎懲回饋找出致勝策略。",
+      "explanation": "強化學習讓 AI 在環境中反覆試驗，藉由獎懲回饋自行學出能完成目標的最佳策略。",
       "sdg": "4",
+      "videoId": "v01",
       "source": {
-        "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
-        "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
+        "name": "數位發展部 - moda｜1-1. AI 是什麼？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=JKLdpfdhRnc"
       }
     },
     {
       "id": "q-choice-53",
       "kind": "choice",
-      "level": 1,
-      "topic": "privacy",
-      "text": "一份資料只寫學號，校方仍可透過名冊查到本人。依臺灣個人資料保護法，這個學號屬於受保護的哪一類資料？",
+      "level": 2,
+      "topic": "ai-basics",
+      "text": "2016 年擊敗世界圍棋冠軍的 AlphaGo 實力很強，但數位發展部的課程為何仍以它來說明「自主程度與適應程度有限」？",
       "options": [
         {
           "id": "A",
-          "label": "公開資訊"
+          "label": "只會記錄人類落子位置，本身不會計算每步勝率"
         },
         {
           "id": "B",
-          "label": "匿名資料"
+          "label": "只懂下圍棋規則，且須等對手下完才會有下一步"
         },
         {
           "id": "C",
-          "label": "商業機密"
+          "label": "不需等待對手下棋，也能自行改寫圍棋比賽規則"
         },
         {
           "id": "D",
-          "label": "個人資料"
+          "label": "必須每分鐘連網重裝軟體，才能持續分析新棋盤"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "能連回特定自然人的資訊也屬於個人資料。刪掉姓名，不一定就能安全公開整份名單。",
-      "sdg": "10",
+      "correctOptionId": "B",
+      "hint": "分別想想「沒輪到它時會做什麼」和「能玩別種遊戲嗎」。",
+      "explanation": "AlphaGo 以人類棋譜訓練，待機時不會主動行動，也無法自行適應圍棋以外的規則。",
+      "sdg": "4",
+      "videoId": "v01",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "數位發展部 - moda｜1-1. AI 是什麼？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=JKLdpfdhRnc"
       }
     },
     {
       "id": "q-choice-54",
       "kind": "choice",
-      "level": 1,
-      "topic": "sustainability",
-      "text": "線上聊天 AI 訓練完成後，每次回答新問題仍要讓伺服器運算。若要查這些運算消耗了多少能源，應從電表記錄哪一項數據？",
+      "level": 3,
+      "topic": "ai-basics",
+      "text": "數位發展部課程強調「AI 不應是神祕的黑盒子」，從受影響民眾的角度來看，讓 AI 運作方式可被理解的主要目的是什麼？",
       "options": [
         {
           "id": "A",
-          "label": "用電量（度）"
+          "label": "出錯時受影響者才能提出異議並獲得補救"
         },
         {
           "id": "B",
-          "label": "網路流量（GB）"
+          "label": "確保系統上線後再也不需要定期檢查風險"
         },
         {
           "id": "C",
-          "label": "螢幕亮度（尼特）"
+          "label": "讓一般民眾能隨時免費複製並改寫整套模型"
         },
         {
           "id": "D",
-          "label": "風扇轉速（RPM）"
+          "label": "讓開發者可以把所有法律責任移轉給使用者"
         }
       ],
       "correctOptionId": "A",
-      "explanation": "每次產生回答都需要用電。以度數記錄用電量，才能把電價變化和能源消耗分開。",
-      "sdg": "12",
+      "hint": "當 AI 做出錯誤決定影響到你時，還需要哪些權利保障？",
+      "explanation": "只有知道 AI 如何運作及為何做決定，受影響的人才能在判斷有誤時提出異議並尋求補救。",
+      "sdg": "4",
+      "videoId": "v01",
       "source": {
-        "name": "麻省理工學院｜生成式 AI 的環境影響",
-        "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
+        "name": "數位發展部 - moda｜1-1. AI 是什麼？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=JKLdpfdhRnc"
       }
     },
     {
@@ -1733,351 +1841,373 @@
       "kind": "choice",
       "level": 1,
       "topic": "ai-basics",
-      "text": "教 AI 辨認水果時，學生替每張照片附上正確的水果名稱。在機器學習中，這份跟著每筆例子的標準答案稱為什麼？",
+      "text": "臺灣數位發展部建置「111」政府專屬短碼簡訊平台，最主要想協助民眾達成哪一件事？",
       "options": [
         {
           "id": "A",
-          "label": "像素"
+          "label": "即時查詢網購包裹的配送進度"
         },
         {
           "id": "B",
-          "label": "濾鏡"
+          "label": "加快政府網站圖片的下載速度"
         },
         {
           "id": "C",
-          "label": "密碼"
+          "label": "直接申請跨行免手續費的轉帳"
         },
         {
           "id": "D",
-          "label": "標籤"
+          "label": "迅速辨識簡訊確實來自公部門"
         }
       ],
       "correctOptionId": "D",
-      "explanation": "標籤告訴模型這張照片的正確答案。若把梨子標成蘋果，模型就可能學到錯誤的對應。",
+      "hint": "思考「只此一家，別無分號」的發送權限能防範什麼。",
+      "explanation": "111 短碼僅限政府機關發送，可讓民眾從源頭一眼確認簡訊真實性，降低冒名詐騙風險。",
       "sdg": "4",
+      "videoId": "v02",
       "source": {
-        "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
-        "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
+        "name": "數位發展部 - moda｜1-3. AI 怎樣影響社會？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=J6UHWl9A4bU"
       }
     },
     {
       "id": "q-choice-56",
       "kind": "choice",
-      "level": 1,
-      "topic": "genai",
-      "text": "小庭輸入「請把以下會議紀錄整理成三項待辦事項，每項附上負責人」。這種用來告訴生成式 AI 要完成什麼工作的指令，稱為什麼？",
+      "level": 2,
+      "topic": "ai-basics",
+      "text": "對齊微調通常透過強化學習讓 AI 的回應更友善。如果有人刻意把獎懲條件反過來設定，最可能出現哪種風險？",
       "options": [
         {
           "id": "A",
-          "label": "關鍵字廣告"
+          "label": "AI 會自動刪除社群平台上的仇恨留言"
         },
         {
           "id": "B",
-          "label": "瀏覽器書籤"
+          "label": "AI 會立刻喪失生成流暢句子的基本能力"
         },
         {
           "id": "C",
-          "label": "提示詞"
+          "label": "AI 會只輸出翻譯字幕而不願進行對話"
         },
         {
           "id": "D",
-          "label": "程式註解"
+          "label": "AI 仍很有說服力卻可能用來激化對立"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "好的提示詞能讓 AI 知道要找哪些資訊、怎麼呈現。若紀錄沒寫負責人，還可以要求它標示「未指定」。",
+      "correctOptionId": "D",
+      "hint": "相同的學習技術換了相反的目標，說服力會消失嗎？",
+      "explanation": "若將對齊時的獎懲對調，AI 仍具備說服力，卻可能專用來加深刻板印象與挑起對立仇恨。",
       "sdg": "4",
+      "videoId": "v02",
       "source": {
-        "name": "國立陽明交通大學｜AI 提示詞",
-        "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
+        "name": "數位發展部 - moda｜1-3. AI 怎樣影響社會？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=J6UHWl9A4bU"
       }
     },
     {
       "id": "q-choice-57",
       "kind": "choice",
-      "level": 1,
-      "topic": "copyright",
-      "text": "插畫家自己構思並畫好角色，只用 AI 調整亮度。臺灣法律保護這類原創圖畫的權利，統稱為什麼？",
+      "level": 2,
+      "topic": "ai-basics",
+      "text": "在網路政治廣告的身分確認（KYC）流程導入「數位簽章」後，如果某則廣告被查獲是詐騙，還能發揮什麼防堵效果？",
       "options": [
         {
           "id": "A",
-          "label": "專利權"
+          "label": "詐騙者的臉部影像可即時公布於所有新聞台"
         },
         {
           "id": "B",
-          "label": "商標權"
+          "label": "日後所有平台都能保證不再出現政治廣告"
         },
         {
           "id": "C",
-          "label": "肖像權"
+          "label": "人工審核機制可改成公開刊登者個人住址"
         },
         {
           "id": "D",
-          "label": "著作權"
+          "label": "同一簽章簽署的廣告可在各平台快速下架"
         }
       ],
       "correctOptionId": "D",
-      "explanation": "人親自創作的原創表達可能受著作權保護。使用 AI 輔助修圖，並不會直接抹去原有的創作貢獻。",
+      "hint": "想一想同一個簽章串聯起多則廣告時的好處。",
+      "explanation": "數位簽章除了降低偽造證件風險與節省驗證時間，也能連動追蹤並快速下架同源詐騙廣告。",
       "sdg": "4",
+      "videoId": "v02",
       "source": {
-        "name": "經濟部智慧財產局｜電子郵件1151111d",
-        "url": "https://www.tipo.gov.tw/tw/copyright/692-105084.html"
+        "name": "數位發展部 - moda｜1-3. AI 怎樣影響社會？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=J6UHWl9A4bU"
       }
     },
     {
       "id": "q-choice-58",
       "kind": "choice",
-      "level": 1,
-      "topic": "bias",
-      "text": "試用語音辨識系統時，國語和客語各測試 50 句，分別聽錯 2 句和 15 句。若只能先改善一種語言，依這次的錯誤率應優先改善哪一種？",
+      "level": 3,
+      "topic": "ai-basics",
+      "text": "某篇熱門文章底下湧入上千則留言，乍看討論熱烈，卻可能是同一套 AI 分身在操弄風向。為何面對這類影音或留言不能只靠「看內容猜真假」？",
       "options": [
         {
           "id": "A",
-          "label": "國語"
+          "label": "因為只要單篇文章留言超過千則就一定是真人"
         },
         {
           "id": "B",
-          "label": "兩者錯誤率相同"
+          "label": "因為合成影音與言論已難以單憑內容外觀來分辨"
         },
         {
           "id": "C",
-          "label": "客語"
+          "label": "因為目前社群平台已經禁止使用者發表個人評論"
         },
         {
           "id": "D",
-          "label": "資訊不足，無法比較"
+          "label": "因為人類閱讀並核對留言的速度通常比 AI 還快"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "客語錯誤率為 30%，國語為 4%。分開比較能找出服務落差，但還要進一步調查是資料量、錄音品質或其他因素造成。",
-      "sdg": "10",
+      "correctOptionId": "B",
+      "hint": "從課程示範的深偽廣告與源頭驗證機制來思考。",
+      "explanation": "當影音與文字都能低成本逼真合成時，內容外觀難以辨別，須培養查證習慣並強化源頭身分驗證。",
+      "sdg": "4",
+      "videoId": "v02",
       "source": {
-        "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
-        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
+        "name": "數位發展部 - moda｜1-3. AI 怎樣影響社會？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=J6UHWl9A4bU"
       }
     },
     {
       "id": "q-choice-59",
       "kind": "choice",
       "level": 1,
-      "topic": "sustainability",
-      "text": "AI 機房裝了水冷設備。評估這套設備的資源消耗時，除了用電量，還要追蹤哪項以公升計算的數據？",
+      "topic": "genai",
+      "text": "數位發展部以 TAIDE 為例，將大型語言模型分成三個訓練階段。把「閱讀大量文字、自己摸索語言規律」比喻為剛出生的嬰兒學說話，這是哪一階段？",
       "options": [
         {
           "id": "A",
-          "label": "網路流量（GB）"
+          "label": "預訓練"
         },
         {
           "id": "B",
-          "label": "用水量（公升）"
+          "label": "對齊微調"
         },
         {
           "id": "C",
-          "label": "螢幕解析度（像素）"
+          "label": "資安檢測"
         },
         {
           "id": "D",
-          "label": "伺服器售價（元）"
+          "label": "指令微調"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "部分機房散熱會消耗水。不同冷卻設計的用電與用水情形不同，評估時要一起看。",
-      "sdg": "12",
+      "correctOptionId": "A",
+      "hint": "這是最早讓模型接觸海量文本的階段。",
+      "explanation": "預訓練讓模型透過大量文字自行學習詞句組合與文體差異，是三個階段中的基礎。",
+      "sdg": "4",
+      "videoId": "v03",
       "source": {
-        "name": "麻省理工學院｜生成式 AI 的環境影響",
-        "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw"
       }
     },
     {
       "id": "q-choice-60",
       "kind": "choice",
-      "level": 1,
-      "topic": "privacy",
-      "text": "AI 校務助理引用了錯誤的學籍紀錄，把你的入學年份提前一年。若要讓以後的查詢都正確，應請學校對原始紀錄採取什麼動作？",
+      "level": 2,
+      "topic": "genai",
+      "text": "模型剛完成預訓練、尚未進入指令微調前，如果你給它一段句子，它最常表現出什麼狀況？",
       "options": [
         {
           "id": "A",
-          "label": "更正"
+          "label": "會先上網核對最新新聞，再輸出完整報告"
         },
         {
           "id": "B",
-          "label": "匿名化"
+          "label": "會主動拒絕所有沒有固定標準答案的問題"
         },
         {
           "id": "C",
-          "label": "加密"
+          "label": "能順暢接續文字，但內容通常不怎麼準確"
         },
         {
           "id": "D",
-          "label": "備份"
+          "label": "只能回答固定字數，且句子語法極度破碎"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "個資法第 3 條讓當事人可請求更正自己的資料。從原始紀錄修正，才能避免系統反覆引用舊錯誤。",
-      "sdg": "10",
+      "correctOptionId": "C",
+      "hint": "這階段它學會了語言接龍，還沒學會回答特定任務。",
+      "explanation": "預訓練後的模型能順暢接續文字，但尚未訓練如何正確依指令完成任務，答案準確度通常偏低。",
+      "sdg": "4",
+      "videoId": "v03",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw"
       }
     },
     {
       "id": "q-choice-61",
       "kind": "choice",
-      "level": 1,
-      "topic": "ai-basics",
-      "text": "預測租屋月租時，AI 會參考坪數、屋齡和離車站的距離。這些用來推估答案的輸入線索，在機器學習中統稱為什麼？",
+      "level": 2,
+      "topic": "genai",
+      "text": "在指令微調階段，面對「描述一個放鬆的週末」這類沒有固定標準答案的提示，訓練團隊通常會怎麼準備範例？",
       "options": [
         {
           "id": "A",
-          "label": "標籤"
+          "label": "只挑一組字數最簡短的答案重複訓練"
         },
         {
           "id": "B",
-          "label": "獎勵"
+          "label": "搭配好幾組不同風格或內容的示範回答"
         },
         {
           "id": "C",
-          "label": "密碼"
+          "label": "一律改用全英文歷史年表作為標準答案"
         },
         {
           "id": "D",
-          "label": "特徵"
+          "label": "直接刪除所有這類開放式提問的資料"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "坪數、屋齡和距離是特徵，月租是預測目標。分清兩者能幫你判斷 AI 在拿什麼做推估。",
+      "correctOptionId": "B",
+      "hint": "放鬆的週末有很多種合理的寫法。",
+      "explanation": "對於開放式提示，準備多組不同的合理回答當示範，能幫模型學會多樣且符合任務的回應方式。",
       "sdg": "4",
+      "videoId": "v03",
       "source": {
-        "name": "Google｜機器學習基礎詞彙表",
-        "url": "https://developers.google.com/machine-learning/glossary/fundamentals?hl=zh-TW"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw"
       }
     },
     {
       "id": "q-choice-62",
       "kind": "choice",
-      "level": 1,
+      "level": 3,
       "topic": "genai",
-      "text": "同一份研究要分別寫給小學生和研究生看。你希望 AI 自行調整用字深淺，提示詞中最需要交代「這篇文章要給誰看」。這項資訊稱為什麼？",
+      "text": "某團隊以開源基礎模型開發繁體中文對話引擎，若測試時發現它很會續寫小說，卻常無法照指示做文章摘要或翻譯，最可能是哪個訓練階段加強不足？",
       "options": [
         {
           "id": "A",
-          "label": "檔案格式"
+          "label": "尚未把所有文字資料轉換成單一圖片格式"
         },
         {
           "id": "B",
-          "label": "伺服器型號"
+          "label": "缺少足夠「提示—回答」配對的指令微調"
         },
         {
           "id": "C",
-          "label": "發布日期"
+          "label": "預訓練階段閱讀的電子書數量控制得不夠少"
         },
         {
           "id": "D",
-          "label": "目標讀者"
+          "label": "缺乏公開對齊活動中所張貼的宣導海報素材"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "交代目標讀者能引導 AI 選擇適合的詞彙與例子。還可以要求它在第一次提到專有名詞時先解釋。",
+      "correctOptionId": "B",
+      "hint": "想一想哪個階段負責教模型聽懂翻譯、摘要等任務指令。",
+      "explanation": "指令微調透過標註好的「提示—回答」配對教模型執行特定任務，不足時模型易停留於單純接龍。",
       "sdg": "4",
+      "videoId": "v03",
       "source": {
-        "name": "國立陽明交通大學｜AI 提示詞",
-        "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw"
       }
     },
     {
       "id": "q-choice-63",
       "kind": "choice",
       "level": 1,
-      "topic": "copyright",
-      "text": "小志把一本繪本掃描成 PDF，準備拿來做 AI 閱讀筆記。依臺灣著作權法，光是把紙本內容複製成數位檔，就涉及哪一種利用行為？",
+      "topic": "genai",
+      "text": "新加坡國家圖書館管理局（NLB）的介紹影片提醒，使用 ChatGPT 查問知識後仍須自行查證，主要原因是什麼？",
       "options": [
         {
           "id": "A",
-          "label": "公開傳輸"
+          "label": "它會把所有複雜問題轉交給真人客服回覆"
         },
         {
           "id": "B",
-          "label": "重製"
+          "label": "它的回覆速度太慢，常漏掉重要的關鍵段"
         },
         {
           "id": "C",
-          "label": "改作"
+          "label": "它每次回覆前都會強制隱藏資料出版年份"
         },
         {
           "id": "D",
-          "label": "出租"
+          "label": "它不是搜尋工具，回答可能發生事實錯誤"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "掃描會產生一份新的數位複本，因此涉及重製。是否允許這樣做，仍須看授權或法律例外。",
+      "correctOptionId": "D",
+      "hint": "影片把它和哪一類日常工具做了區別？",
+      "explanation": "ChatGPT 依訓練模式生成回應，並非資訊搜尋工具，可能出錯，因此必須自行進行事實查核。",
       "sdg": "4",
+      "videoId": "v04",
       "source": {
-        "name": "經濟部智慧財產局｜電子郵件1100706",
-        "url": "https://www.tipo.gov.tw/tw/copyright/692-16471.html"
+        "name": "NLB Singapore｜ChatGPT | Explained in 3 Minutes #09",
+        "url": "https://www.youtube.com/watch?v=B16GAq7rAVU"
       }
     },
     {
       "id": "q-choice-64",
       "kind": "choice",
-      "level": 1,
-      "topic": "bias",
-      "text": "社團過去偏好錄取熟人，AI 也學會優先推薦熟人。這種對特定群體持續出現的不公平偏向，常稱為什麼？",
+      "level": 2,
+      "topic": "genai",
+      "text": "影片示範 ChatGPT 能很快寫出一篇 50 字的奇幻森林冒險短文，但為何仍說它缺乏「真正的原創性」？",
       "options": [
         {
           "id": "A",
-          "label": "演算法加密"
+          "label": "因為它完全無法處理任何含有奇幻元素的詞"
         },
         {
           "id": "B",
-          "label": "演算法壓縮"
+          "label": "因為短篇故事字數上限固定不能超過 50 字"
         },
         {
           "id": "C",
-          "label": "演算法偏見"
+          "label": "因為它只能改寫使用者自己貼上的旅遊行程"
         },
         {
           "id": "D",
-          "label": "演算法備份"
+          "label": "因為所有回應都是從既有的訓練資料生成"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "AI 可能從歷史錄取紀錄學到舊有偏見。重現過去的選擇，並不能證明選出了最適合的人。",
-      "sdg": "10",
+      "correctOptionId": "D",
+      "hint": "檢查它的內容素材究竟從哪裡來。",
+      "explanation": "即使生成結果乍看新穎，所有回應本質上仍是基於既有訓練資料組合而成，因此難以具真正原創性。",
+      "sdg": "4",
+      "videoId": "v04",
       "source": {
-        "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
-        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
+        "name": "NLB Singapore｜ChatGPT | Explained in 3 Minutes #09",
+        "url": "https://www.youtube.com/watch?v=B16GAq7rAVU"
       }
     },
     {
       "id": "q-choice-65",
       "kind": "choice",
-      "level": 1,
-      "topic": "sustainability",
-      "text": "學校盤點 AI 設備的環境影響時，發現淘汰的伺服器、主機板和顯示卡不能當一般垃圾處理。這類報廢設備統稱為什麼？",
+      "level": 3,
+      "topic": "genai",
+      "text": "ChatGPT 能流暢列出詳細的雪梨六天旅遊行程，卻也可能在細節中編造出不合理的建議。影片歸納的根本原因為何？",
       "options": [
         {
           "id": "A",
-          "label": "廚餘"
+          "label": "欠缺對真實世界的理解，只是模仿資料模式"
         },
         {
           "id": "B",
-          "label": "廢紙"
+          "label": "它的設計僅適用於歐洲城市而不熟悉澳洲"
         },
         {
           "id": "C",
-          "label": "電子廢棄物"
+          "label": "只有在輸入超過十行時才會開始檢查邏輯"
         },
         {
           "id": "D",
-          "label": "廢水"
+          "label": "產生行程表時無法辨識或讀取英文地名"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "電子廢棄物可能含可回收材料和需要妥善處理的零件。評估 AI 的環境影響時，設備淘汰也是其中一環。",
-      "sdg": "12",
+      "correctOptionId": "A",
+      "hint": "想想「模仿過往文字模式」和「人類真正理解世界」的差別。",
+      "explanation": "ChatGPT 像數位版的勤奮研究員，靠模仿資料模式回覆，但缺乏人類對真實世界的理解，可能胡編細節。",
+      "sdg": "4",
+      "videoId": "v04",
       "source": {
-        "name": "麻省理工學院｜生成式 AI 的環境影響",
-        "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
+        "name": "NLB Singapore｜ChatGPT | Explained in 3 Minutes #09",
+        "url": "https://www.youtube.com/watch?v=B16GAq7rAVU"
       }
     },
     {
@@ -2085,95 +2215,101 @@
       "kind": "choice",
       "level": 1,
       "topic": "privacy",
-      "text": "學生想讓公開 AI 示範如何整理成績單。若完全不使用任何真實學生紀錄，可以自己編造姓名和成績。這種專供練習、內容並非真實紀錄的資料稱為什麼？",
+      "text": "臺大圖書館 HELP 講堂示範，若想降低輸入資料被拿去訓練模型的風險，可在 ChatGPT 的哪一項設定頁面關閉「為所有人改善模型」？",
       "options": [
         {
           "id": "A",
-          "label": "虛構資料"
+          "label": "鍵盤設定"
         },
         {
           "id": "B",
-          "label": "機密資料"
+          "label": "資料控管"
         },
         {
           "id": "C",
-          "label": "即時資料"
+          "label": "通知音效"
         },
         {
           "id": "D",
-          "label": "原始資料"
+          "label": "顯示字體"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "虛構資料可以保留成績單的欄位和格式，又不會把學生紀錄上傳給外部服務。只更改真實紀錄的姓名仍有被認出的風險。",
+      "correctOptionId": "B",
+      "hint": "找與對話紀錄留存、訓練用途最相關的選項名稱。",
+      "explanation": "講堂示範可在 ChatGPT「資料控管」中關閉「為所有人改善模型」，並一併檢視行銷隱私相關開關。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
-        "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
-        "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（AI 與資訊安全 01:23:58–01:28:48）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=5038s"
       }
     },
     {
       "id": "q-choice-67",
       "kind": "choice",
-      "level": 2,
-      "topic": "ai-basics",
-      "text": "研究團隊給 AI 看數千張植物照片，每張都附上專家確認的名稱，讓 AI 對照正確答案學習。這種有人提供標準答案的學習方式稱為什麼？",
+      "level": 1,
+      "topic": "privacy",
+      "text": "2025 年的新聞報導指出，國外有 14 個學術機構的研究論文用白色文字或極小字體藏入指令，誘導審稿 AI 給予好評。這屬於哪一種資安攻擊？",
       "options": [
         {
           "id": "A",
-          "label": "非監督式學習"
+          "label": "密碼暴力破解"
         },
         {
           "id": "B",
-          "label": "監督式學習"
+          "label": "病毒勒索軟體"
         },
         {
           "id": "C",
-          "label": "強化式學習"
+          "label": "硬體過熱當機"
         },
         {
           "id": "D",
-          "label": "隨機式學習"
+          "label": "提示詞注入攻擊"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "監督式學習利用附有答案的例子，學習輸入和答案之間的關係。實際辨認新照片時，模型才需要自己預測。",
-      "sdg": "4",
+      "correctOptionId": "D",
+      "hint": "攻擊者藏起來的是給 AI 看的「指令文字」。",
+      "explanation": "透過特定隱藏輸入操縱 AI 模型回應、甚至繞過安全措施的手法，稱為提示詞注入攻擊（Prompt Injection）。",
+      "sdg": "10",
+      "videoId": "v05",
       "source": {
-        "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
-        "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（AI 與資訊安全 01:23:58–01:28:48）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=5038s"
       }
     },
     {
       "id": "q-choice-68",
       "kind": "choice",
       "level": 2,
-      "topic": "genai",
-      "text": "AI 聲稱某篇研究證明熬夜能提升記憶力。你找到論文後，要判斷這個結論是否真的有數據支持，應優先核對論文中哪個呈現實驗數據的章節？",
+      "topic": "privacy",
+      "text": "講堂介紹用「ROBOT」原則評估一個全新的 AI 工具。若你想查清楚「這個工具是由私人公司、政府還是研究機構開發擁有」，對應的是哪一個項目？",
       "options": [
         {
           "id": "A",
-          "label": "致謝"
+          "label": "Objective（目標）"
         },
         {
           "id": "B",
-          "label": "參考文獻"
+          "label": "Reliability（可信度）"
         },
         {
           "id": "C",
-          "label": "作者職稱"
+          "label": "Ownership（所有權）"
         },
         {
           "id": "D",
-          "label": "研究結果"
+          "label": "Type（類型）"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "先看研究結果中的表格、數據和比較對象，再看研究方法是否足以支持因果推論。找到同名論文只是查證的第一步。",
-      "sdg": "4",
+      "correctOptionId": "C",
+      "hint": "這個字在英文中代表「誰擁有這項產品」。",
+      "explanation": "ROBOT 原則的 Ownership（所有權）用來檢視 AI 工具的開發者與背後持有單位。",
+      "sdg": "10",
+      "videoId": "v05",
       "source": {
-        "name": "國立聯合大學｜生成式 AI 應用指引與使用提醒",
-        "url": "https://pdpl.nuu.edu.tw/p/404-1073-77804.php"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（AI 與資訊安全 01:23:58–01:28:48）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=5038s"
       }
     },
     {
@@ -2181,223 +2317,237 @@
       "kind": "choice",
       "level": 2,
       "topic": "privacy",
-      "text": "社團只打算用電子郵件寄電子報，卻要求填寫生日、住址和身分證字號。若要符合「只蒐集完成任務所必需的資料」這項原則，表單應只留下哪一個必填欄位？",
+      "text": "講堂提到一位使用者請 AI Agent 幫忙清理電腦快取，結果整個 D 槽檔案都被清空。這個案例主要提醒我們什麼風險？",
       "options": [
         {
           "id": "A",
-          "label": "生日"
+          "label": "清理快取必定會讓電腦自動升級整套作業系統"
         },
         {
           "id": "B",
-          "label": "住址"
+          "label": "授權 AI 執行系統指令卻缺控管恐造成重大損失"
         },
         {
           "id": "C",
-          "label": "電子郵件地址"
+          "label": "只要是文字型 AI 工具就絕對無法存取電腦硬碟"
         },
         {
           "id": "D",
-          "label": "身分證字號"
+          "label": "只要改用中文下指令就能保證不會誤刪任何檔案"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "寄電子報只需收件地址。個資法第 5 條要求蒐集不得超過特定目的的必要範圍。",
+      "correctOptionId": "B",
+      "hint": "當 AI 的權限高到能「刪改本機檔案」時需要什麼保護？",
+      "explanation": "當 AI 可執行系統指令並操作檔案，若缺乏妥善風險控管與確認機制，一次誤判就可能造成資料全毀。",
       "sdg": "10",
+      "videoId": "v05",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（AI 與資訊安全 01:23:58–01:28:48）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=5038s"
       }
     },
     {
       "id": "q-choice-70",
       "kind": "choice",
-      "level": 2,
-      "topic": "copyright",
-      "text": "小組想在 AI 輔助的書評中引用幾句原文做評論。若未事先取得授權，需要評估是否符合著作權法上哪一項原則？",
+      "level": 3,
+      "topic": "privacy",
+      "text": "研究生從來路不明的網站下載一篇 PDF 論文，打算直接丟進 NotebookLM 彙整文獻。除了著作權問題外，講堂還提醒要留意什麼資安風險？",
       "options": [
         {
           "id": "A",
-          "label": "合理使用"
+          "label": "非官網下載的 PDF 英文字體皆無法轉成純文字"
         },
         {
           "id": "B",
-          "label": "法定授權"
+          "label": "上傳後會自動把本機帳號密碼回傳給原論文作者"
         },
         {
           "id": "C",
-          "label": "權利耗盡"
+          "label": "PDF 檔只要超過十頁就一定夾帶電腦勒索病毒"
         },
         {
           "id": "D",
-          "label": "商標使用"
+          "label": "若含隱藏提示詞，可能誤導 AI 並污染知識庫"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "合理使用須依實際情況判斷。標明作者很重要，但不能僅憑署名或篇幅很短就斷定符合條件。",
-      "sdg": "4",
+      "correctOptionId": "D",
+      "hint": "把提示詞注入攻擊的概念套用到「建立 AI 知識庫」的情境。",
+      "explanation": "不可靠來源的檔案可能夾帶人眼難察覺的隱藏指令，進而污染知識庫並使 AI 產出偏頗或錯誤摘要。",
+      "sdg": "10",
+      "videoId": "v05",
       "source": {
-        "name": "經濟部智慧財產局｜著作權法第 65 條",
-        "url": "https://www.tipo.gov.tw/tw/copyright/694-17672.html"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（AI 與資訊安全 01:23:58–01:28:48）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=5038s"
       }
     },
     {
       "id": "q-choice-71",
       "kind": "choice",
-      "level": 2,
-      "topic": "bias",
-      "text": "系辦已公布新教室，小宇明明看到公告，仍因 AI 說舊教室沒變而走錯。這種過度依賴自動化建議、忽視反證的現象稱為什麼？",
+      "level": 1,
+      "topic": "privacy",
+      "text": "Code.org 探討 AI 倫理的影片指出，機器學習系統為了發揮效用往往需要蒐集大量真實資料，這當中常包含哪類需要特別保護的資訊？",
       "options": [
         {
           "id": "A",
-          "label": "確認偏誤"
+          "label": "健康、財務等私人敏感資訊"
         },
         {
           "id": "B",
-          "label": "抽樣偏誤"
+          "label": "免費字典中的標準單字"
         },
         {
           "id": "C",
-          "label": "定錨效應"
+          "label": "已公開百年的歷史地圖"
         },
         {
           "id": "D",
-          "label": "自動化偏誤"
+          "label": "公開的天氣預報數據"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "自動化偏誤發生在人做判斷的過程。遇到衝突時，應核對負責單位發布的最新資料。",
+      "correctOptionId": "A",
+      "hint": "想想一旦外洩會直接影響個人權益與安全的資料。",
+      "explanation": "機器學習常仰賴包含健康、財務或個人生活等敏感真實資訊，因此須設立檢核與控制機制並依法使用。",
       "sdg": "10",
+      "videoId": "v06",
       "source": {
-        "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
-        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
+        "name": "Code.org（CodeAI）｜Ethics & AI: Privacy & the Future of Work",
+        "url": "https://www.youtube.com/watch?v=zNxw5gJtHLc"
       }
     },
     {
       "id": "q-choice-72",
       "kind": "choice",
       "level": 2,
-      "topic": "sustainability",
-      "text": "兩座 AI 機房各用 100 度電，發電造成的碳排放卻不同。計算時，除了度數，還要知道每度電平均排放多少溫室氣體。臺灣常把這個換算數值稱為什麼？",
+      "topic": "privacy",
+      "text": "面對機器人與 AI 讓部分工作型態改變或被取代，影片認為負責任的技術設計者應該採取哪種態度？",
       "options": [
         {
           "id": "A",
-          "label": "電價費率"
+          "label": "尊重勞工尊嚴並思考再培訓與人機協作模式"
         },
         {
           "id": "B",
-          "label": "功率因數"
+          "label": "全面禁止採用自動化設備以維持既有的產業"
         },
         {
           "id": "C",
-          "label": "備載容量"
+          "label": "等系統上線運作後再通知受影響的基層員工"
         },
         {
           "id": "D",
-          "label": "電力排碳係數"
+          "label": "把所有決策全交給演算法不必顧慮勞工處境"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "用電度數乘以電力排碳係數，可以估算購電造成的排放。電價則是用來算費用的。",
-      "sdg": "12",
+      "correctOptionId": "A",
+      "hint": "留意影片說的「以人為本」與長期轉型思維。",
+      "explanation": "影片主張設計自動化系統時應以人為本，尊重受影響的勞工，並規劃再培訓與未來和 AI 協作的可能。",
+      "sdg": "10",
+      "videoId": "v06",
       "source": {
-        "name": "經濟部｜電力排碳係數",
-        "url": "https://serv.gcis.nat.gov.tw/biznetzero/Opendata/Index?id=da4d8c97c34e4b32b49c38b8cc61f8a9"
+        "name": "Code.org（CodeAI）｜Ethics & AI: Privacy & the Future of Work",
+        "url": "https://www.youtube.com/watch?v=zNxw5gJtHLc"
       }
     },
     {
       "id": "q-choice-73",
       "kind": "choice",
-      "level": 2,
-      "topic": "ai-basics",
-      "text": "外送平台有兩個任務，一個判斷是否遲到，另一個預測還要等幾分鐘，答案可含小數。後者要預測連續數值，在機器學習中稱為什麼任務？",
+      "level": 3,
+      "topic": "privacy",
+      "text": "影片提醒「不該先把技術做出來，再來看看社會會發生什麼事」，背後點出的關鍵結構性問題是什麼？",
       "options": [
         {
           "id": "A",
-          "label": "分類"
+          "label": "打造系統的人與承受影響的人往往差距相當大"
         },
         {
           "id": "B",
-          "label": "迴歸"
+          "label": "社會大眾對科技進步與自動化從未有任何需求"
         },
         {
           "id": "C",
-          "label": "分群"
+          "label": "AI 開發者普遍缺少電腦硬體的採購與組裝經驗"
         },
         {
           "id": "D",
-          "label": "加密"
+          "label": "年輕世代完全無法理解人工智慧的運作與應用"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "迴歸用來估計數值。若改為只回答「會遲到」或「不會遲到」，就變成分類。",
-      "sdg": "4",
+      "correctOptionId": "A",
+      "hint": "想想「做 AI 的團隊」跟「被 AI 影響的族群」是不是同一群人。",
+      "explanation": "參與開發者與受影響者之間存在落差，因此須先思考想達成的社會樣貌與倫理保障，再引導技術發展。",
+      "sdg": "10",
+      "videoId": "v06",
       "source": {
-        "name": "逢甲大學圖書館｜機器學習簡介（二）監督式學習",
-        "url": "https://blogcastle.lib.fcu.edu.tw/archives/8987"
+        "name": "Code.org（CodeAI）｜Ethics & AI: Privacy & the Future of Work",
+        "url": "https://www.youtube.com/watch?v=zNxw5gJtHLc"
       }
     },
     {
       "id": "q-choice-74",
       "kind": "choice",
-      "level": 2,
-      "topic": "genai",
-      "text": "聊天 AI 讀完一長串討論後，把舊預算當成最新決議。你準備在新對話中補上任務背景、最新決議和限制。這些幫助 AI 理解目前問題的前後資訊，合稱為什麼？",
+      "level": 1,
+      "topic": "copyright",
+      "text": "研究生使用 AI 工具過度修飾並美化實驗圖像，讓數據結果看起來比實際更好而誤導讀者。這屬於學術倫理中的哪一類違規行為？",
       "options": [
         {
           "id": "A",
-          "label": "上下文"
+          "label": "資料備份"
         },
         {
           "id": "B",
-          "label": "驗證碼"
+          "label": "去識別化"
         },
         {
           "id": "C",
-          "label": "標籤"
+          "label": "合理引用"
         },
         {
           "id": "D",
-          "label": "密碼"
+          "label": "變造"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "上下文提供理解任務的線索。整理長對話時，應清楚標明哪些決議已失效，避免把互相矛盾的條件一起交給 AI。",
+      "correctOptionId": "D",
+      "hint": "資料原本存在，但被人為過度美化扭曲了。",
+      "explanation": "過度美化或修飾資料、圖像及研究成果致誤導他人屬於「變造」；憑空捏造不存在的資料則屬「造假」。",
       "sdg": "4",
+      "videoId": "v07",
       "source": {
-        "name": "中央研究院｜大型語言模型在長篇對話中的記憶覆寫障礙",
-        "url": "https://www.sinica.edu.tw/tw/news_content/557/3856"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（學術倫理與著作權 01:18:12–01:23:55）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=4692s"
       }
     },
     {
       "id": "q-choice-75",
       "kind": "choice",
       "level": 2,
-      "topic": "privacy",
-      "text": "匿名問卷沒有姓名，卻保留「某系唯一一位外籍博士生」這項描述。熟悉該系的人仍能認出他。這種利用其他線索辨認身分的方式稱為什麼？",
+      "topic": "copyright",
+      "text": "如果研究者在論文中使用 AI 生成內容，最終卻被查出資訊錯誤或涉及侵權，依現行法律制度架構誰必須負起責任？",
       "options": [
         {
           "id": "A",
-          "label": "直接加密"
+          "label": "提供免費網路連線的電信業者"
         },
         {
           "id": "B",
-          "label": "公開傳輸"
+          "label": "使用並發表該成果的人類作者"
         },
         {
           "id": "C",
-          "label": "合理使用"
+          "label": "與研究者毫無關聯的論文讀者"
         },
         {
           "id": "D",
-          "label": "間接識別"
+          "label": "AI 模型的訓練伺服器本身"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "個資法也涵蓋可以間接識別個人的資料。公開結果前，可考慮合併過小的群體或移除不必要的描述。",
-      "sdg": "10",
+      "correctOptionId": "B",
+      "hint": "想想法律能不能把一個軟體關進監獄或罰款。",
+      "explanation": "現行法律下只有自然人等人類主體能承擔責任，使用者不可將錯誤或違規責任推給 AI。",
+      "sdg": "4",
+      "videoId": "v07",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（學術倫理與著作權 01:18:12–01:23:55）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=4692s"
       }
     },
     {
@@ -2405,159 +2555,169 @@
       "kind": "choice",
       "level": 2,
       "topic": "copyright",
-      "text": "小志已把教材掃描成 PDF，接著放到公開網站，讓任何人都能自行點開閱讀。後面這個上網提供內容的動作，涉及哪一種著作利用行為？",
+      "text": "學生想用 AI 小工具或寫程式從學校圖書館訂購的資料庫一次大量抓取期刊全文，講堂為何強烈提醒不要這樣做？",
       "options": [
         {
           "id": "A",
-          "label": "公開傳輸"
+          "label": "這麼做會自動將該資料庫的所有帳戶轉為公開"
         },
         {
           "id": "B",
-          "label": "重製"
+          "label": "大量下載電子全文會導致圖書館的紙本期刊遺失"
         },
         {
           "id": "C",
-          "label": "出租"
+          "label": "合約不含個人 API 授權，異常下載恐封鎖全校 IP"
         },
         {
           "id": "D",
-          "label": "改作"
+          "label": "資料庫內的 PDF 全都經過 AI 竄改而不可信賴"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "掃描涉及重製，透過網路提供公眾閱覽則涉及公開傳輸。獲准複製一份教材，不代表也獲准放上網。",
+      "correctOptionId": "C",
+      "hint": "思考資料庫廠商偵測異常流量後會怎麼處置。",
+      "explanation": "圖書館合約未包含個人 API 授權，大量擷取恐遭廠商偵測並封鎖系館甚至全校 IP，應先向廠商申請授權。",
       "sdg": "4",
+      "videoId": "v07",
       "source": {
-        "name": "經濟部智慧財產局｜電子郵件1100706",
-        "url": "https://www.tipo.gov.tw/tw/copyright/692-16471.html"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（學術倫理與著作權 01:18:12–01:23:55）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=4692s"
       }
     },
     {
       "id": "q-choice-77",
       "kind": "choice",
-      "level": 2,
-      "topic": "bias",
-      "text": "語音助理整體表現很好，但年長者常反映辨識失敗。要查出年齡差異，團隊應依年齡分組，再比較「聽錯句數占該組總句數的比例」。這項指標叫什麼？",
+      "level": 3,
+      "topic": "copyright",
+      "text": "臺大圖書館 HELP 講堂引述法律界觀點指出，直接把 AI 生成的文字當成自己親手完成的作品繳交，從法理上為何較接近「造假」而非「抄襲」？",
       "options": [
         {
           "id": "A",
-          "label": "滿意度"
+          "label": "因為 AI 無法寫出任何通順且合理的中文句子"
         },
         {
           "id": "B",
-          "label": "延遲時間"
+          "label": "因為只要連網取得的文章就不算受保護的著作"
         },
         {
           "id": "C",
-          "label": "市占率"
+          "label": "因為抄襲是指抄他人的作品，但 AI 並非人類"
         },
         {
           "id": "D",
-          "label": "錯誤率"
+          "label": "因為現行法律規定所有作業本來就不必標出處"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "錯誤率等於錯誤次數除以總次數。分組檢查可以發現被整體平均掩蓋的問題。",
-      "sdg": "10",
+      "correctOptionId": "C",
+      "hint": "回歸「抄襲」的對象通常是指誰的創作。",
+      "explanation": "法理上抄襲對象是其他人類的作品，AI 不是自然人；將非己產出的 AI 結果冒稱為自己完成，較屬造假行為。",
+      "sdg": "4",
+      "videoId": "v07",
       "source": {
-        "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
-        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（學術倫理與著作權 01:18:12–01:23:55）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=4692s"
       }
     },
     {
       "id": "q-choice-78",
       "kind": "choice",
-      "level": 2,
-      "topic": "sustainability",
-      "text": "兩款 AI 客服的結案品質相同。甲用 4 度電解決 100 件，乙用 6 度電解決 200 件。統一換算成每 100 件，較省電的服務需要幾度電？",
+      "level": 3,
+      "topic": "copyright",
+      "text": "學生想把某期刊論文的圖片放進自己論文，並先用 AI 提升解析度，認為只要註明「經 AI 放大」就沒問題。講堂指出這個做法忽略了哪個核心問題？",
       "options": [
         {
           "id": "A",
-          "label": "4 度"
+          "label": "放大後的圖片必然不符合學校規定的檔名格式"
         },
         {
           "id": "B",
-          "label": "3 度"
+          "label": "只要先將原圖轉為黑白即可避開所有法律爭議"
         },
         {
           "id": "C",
-          "label": "6 度"
+          "label": "涉及原圖著作權的重製或改作，須留意是否授權"
         },
         {
           "id": "D",
-          "label": "12 度"
+          "label": "任何期刊圖片放進論文後都不再需要標示出處"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "甲每百件耗電 4 度，乙每百件耗電 3 度。乙總用電較高，完成相同工作量時卻更省電。",
-      "sdg": "12",
+      "correctOptionId": "C",
+      "hint": "這題真正的癥結點不只是 AI，而是你改動了誰的圖片。",
+      "explanation": "將期刊既有圖片以 AI 提升解析度涉及重製或改作既有著作表達，除標示與評估合理使用外，宜先取得原權利人授權。",
+      "sdg": "4",
+      "videoId": "v07",
       "source": {
-        "name": "麻省理工學院｜生成式 AI 的環境影響",
-        "url": "https://news.mit.edu/2025/explained-generative-ai-environmental-impact-0117"
+        "name": "臺大圖書館HELP頻道｜用對AI，學術研究不踩線[臺大圖書館HELP講堂20260525]（學術倫理與著作權 01:18:12–01:23:55）",
+        "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=4692s"
       }
     },
     {
       "id": "q-choice-79",
       "kind": "choice",
-      "level": 2,
-      "topic": "ai-basics",
-      "text": "研究小組把一批照片封存，訓練和挑選模型時都不看，等模型完全定案才拿來評分。這批最後才開封的資料稱為什麼？",
+      "level": 1,
+      "topic": "copyright",
+      "text": "依經濟部智慧財產局影片說明的臺灣著作權法第 10 條，學生獨立創作完成一首自創歌曲後，要怎麼做才享有著作權？",
       "options": [
         {
           "id": "A",
-          "label": "測試集"
+          "label": "須先公開演出滿一年後才會開始生效"
         },
         {
           "id": "B",
-          "label": "訓練集"
+          "label": "須先經由學校音樂指導老師簽章認證"
         },
         {
           "id": "C",
-          "label": "驗證集"
+          "label": "須先繳費向智慧財產局完成作品註冊"
         },
         {
           "id": "D",
-          "label": "原始照片"
+          "label": "創作完成時即受保護，免辦理登記申請"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "測試集用於估計模型面對新資料時的表現。如果每次看完分數就調整模型，這份評量會漸漸失去獨立性。",
+      "correctOptionId": "D",
+      "hint": "臺灣採行的是「創作保護主義」。",
+      "explanation": "依著作權法第 10 條，著作人於著作完成時立即享有著作權，不需要向任何機關辦理登記或申請。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
-        "name": "Google｜機器學習基礎詞彙表",
-        "url": "https://developers.google.com/machine-learning/glossary/fundamentals?hl=zh-TW"
+        "name": "經濟部智慧財產局｜著作權基本觀念單元1_著作權保護基本概念",
+        "url": "https://www.youtube.com/watch?v=-i9iZji0Vk8"
       }
     },
     {
       "id": "q-choice-80",
       "kind": "choice",
       "level": 2,
-      "topic": "genai",
-      "text": "你希望 AI 把留言分成「詢問」或「抱怨」，但它常分錯反問句。請替「等了一小時還沒人理我，這就是你們的效率嗎？」選出最符合說話者主要用意的標籤，當作示範。",
+      "topic": "copyright",
+      "text": "兩位漫畫家都想到「穿越時空拯救校慶」的點子，並各自獨立畫出角色與劇情完全不同的作品。先想到點子的那位能否主張對方侵害著作權？",
       "options": [
         {
           "id": "A",
-          "label": "詢問"
+          "label": "不行，因為著作權只保護表達而不保護概念"
         },
         {
           "id": "B",
-          "label": "推薦"
+          "label": "可以，因為故事發想的概念比實際繪製更重要"
         },
         {
           "id": "C",
-          "label": "抱怨"
+          "label": "可以，只要他先在個人社群發文說過這個點子"
         },
         {
           "id": "D",
-          "label": "道歉"
+          "label": "不行，因為漫畫本身不屬於藝術範圍的創作"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "這則留言雖有問號，重點卻是對等待過久表示不滿。把容易混淆的例子和理由一起給 AI，能說明分類規則。",
+      "correctOptionId": "A",
+      "hint": "檢查受保護要件中「外顯表達」與「概念」的界線。",
+      "explanation": "受著作權法保護的作品必須經由「表達」而外顯，單純的想法或概念本身不受保護。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
-        "name": "國立陽明交通大學｜AI 提示詞",
-        "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
+        "name": "經濟部智慧財產局｜著作權基本觀念單元1_著作權保護基本概念",
+        "url": "https://www.youtube.com/watch?v=-i9iZji0Vk8"
       }
     },
     {
@@ -2565,319 +2725,339 @@
       "kind": "choice",
       "level": 2,
       "topic": "copyright",
-      "text": "小周和小林都寫「機器人第一次上大學」的故事，兩人各自設計人物、情節與對白。依臺灣著作權法，保護的是作者把想法寫出來的具體什麼，而非獨占這個題材？",
+      "text": "某作家將小說的出版與翻譯等經濟權利轉讓給出版社後，下列哪一項權利仍無法讓與或繼承，只能專屬於作家本人？",
       "options": [
         {
           "id": "A",
-          "label": "題材"
+          "label": "改作權"
         },
         {
           "id": "B",
-          "label": "表達"
+          "label": "重製權"
         },
         {
           "id": "C",
-          "label": "靈感"
+          "label": "散布權"
         },
         {
           "id": "D",
-          "label": "商標"
+          "label": "姓名表示權"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "著作權保護具體表達。題材相同不等於抄襲，但直接搬用對方獨創的對白則要另行評估。",
+      "correctOptionId": "D",
+      "hint": "區分「著作財產權」和保護名譽聲望的「著作人格權」。",
+      "explanation": "姓名表示權屬於著作人格權，與著作人名譽無法分離，因此不能讓與或繼承；其餘三項皆為著作財產權。",
       "sdg": "4",
+      "videoId": "v08",
       "source": {
-        "name": "經濟部智慧財產局｜著作權法第 10 條之 1",
-        "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1747379260950.pdf#page=18"
+        "name": "經濟部智慧財產局｜著作權基本觀念單元1_著作權保護基本概念",
+        "url": "https://www.youtube.com/watch?v=-i9iZji0Vk8"
       }
     },
     {
       "id": "q-choice-82",
       "kind": "choice",
-      "level": 2,
-      "topic": "bias",
-      "text": "徵才 AI 已刪除性別欄，卻仍能從某些男校、女校的校名推測性別。在這個案例中，哪個履歷欄位可能間接代替性別，造成篩選偏差？",
+      "level": 3,
+      "topic": "copyright",
+      "text": "臺灣的著作權不須登記即受保護，但智慧財產局影片為何仍特別提醒創作者保存草稿、創作過程與發行紀錄？",
       "options": [
         {
           "id": "A",
-          "label": "畢業學校"
+          "label": "因日後申請官方登記時必須補繳所有歷史草稿"
         },
         {
           "id": "B",
-          "label": "希望待遇"
+          "label": "因沒有發行紀錄就無法在作品上享有姓名表示權"
         },
         {
           "id": "C",
-          "label": "應徵職缺"
+          "label": "因滿三年未備份草稿就會自動喪失所有著作權"
         },
         {
           "id": "D",
-          "label": "可到職日"
+          "label": "因著作權屬私權，發生爭議須自負舉證責任"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "畢業學校在此可能成為性別的代理變數，也就是間接透露另一項資訊的線索。移除性別欄後仍須檢查結果。",
-      "sdg": "10",
+      "correctOptionId": "D",
+      "hint": "一旦有人說「這作品不是你先畫的」，要靠什麼證明？",
+      "explanation": "著作權屬於私權性質，權利人須對權利存在自負舉證責任，保存創作與發行資料能作為證明依據。",
+      "sdg": "4",
+      "videoId": "v08",
       "source": {
-        "name": "美國國家標準暨技術研究院｜人工智慧偏見的辨識與管理（SP 1270）",
-        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf"
+        "name": "經濟部智慧財產局｜著作權基本觀念單元1_著作權保護基本概念",
+        "url": "https://www.youtube.com/watch?v=-i9iZji0Vk8"
       }
     },
     {
       "id": "q-choice-83",
       "kind": "choice",
-      "level": 2,
-      "topic": "ai-basics",
-      "text": "AI 在練習題拿 99 分，換成同類型的新題只拿 60 分。繼續練習後，舊題分數更高，新題分數反而更低。這種太貼合練習資料、反而難以舉一反三的情況稱為什麼？",
+      "level": 1,
+      "topic": "bias",
+      "text": "我們有時在網站上被要求「點選出照片裡所有的路標」。在機器學習的視角下，使用者這個動作同時達成了什麼效果？",
       "options": [
         {
           "id": "A",
-          "label": "資料加密"
+          "label": "提供訓練 AI 辨識用的標註資料"
         },
         {
           "id": "B",
-          "label": "過度擬合"
+          "label": "清除瀏覽器中保存的個人帳號密碼"
         },
         {
           "id": "C",
-          "label": "自動翻譯"
+          "label": "幫網站測試電腦螢幕的色彩解析度"
         },
         {
           "id": "D",
-          "label": "運算不足"
+          "label": "自動幫網站降低機房的冷卻用水量"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "模型可能連練習資料中的偶然細節都記了下來。挑模型時要觀察新資料上的表現，不能只看練習分數。",
-      "sdg": "4",
+      "correctOptionId": "A",
+      "hint": "想想自動駕駛或視覺辨識模型怎麼學會認出街景物件。",
+      "explanation": "使用者圈選或辨識路標照片，等同主動提供標註資料，協助機器學習看懂影像並辨識街景。",
+      "sdg": "10",
+      "videoId": "v09",
       "source": {
-        "name": "Google｜過度配適",
-        "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting?hl=zh-tw"
+        "name": "Code.org（CodeAI）｜AI: Training Data & Bias",
+        "url": "https://www.youtube.com/watch?v=x2mRoFNm22g"
       }
     },
     {
       "id": "q-choice-84",
       "kind": "choice",
       "level": 2,
-      "topic": "privacy",
-      "text": "訪談逐字稿把姓名換成代號，研究者仍保留一張能用代號查回姓名的表。對持有兩份檔案的人而言，這批資料尚未達到無法辨認本人的狀態，也就是尚未完全做到什麼？",
+      "topic": "bias",
+      "text": "研究團隊收集了上千張 X 光片訓練 AI 診斷疾病，但這些影像全數來自男性病患。這最可能造成哪一種問題？",
       "options": [
         {
           "id": "A",
-          "label": "加密傳輸"
+          "label": "判讀女性 X 光片時恐因盲點漏判疾病"
         },
         {
           "id": "B",
-          "label": "資料備份"
+          "label": "對男性病患的影像一定完全無法辨識"
         },
         {
           "id": "C",
-          "label": "公開透明"
+          "label": "系統會自動把男性資料轉換成女性特徵"
         },
         {
           "id": "D",
-          "label": "匿名化"
+          "label": "只要影像超過千張就絕不會出現誤判"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "有對照表就仍可能還原身分。應分開保存並限制存取，不能把改用代號視為已完成匿名化。",
+      "correctOptionId": "A",
+      "hint": "檢查資料量雖多，但涵蓋的使用者對象夠不夠多元。",
+      "explanation": "即使樣本數量龐大，若缺乏女性資料，訓練資料出現盲點仍會導致模型對女性的診斷表現失準。",
       "sdg": "10",
+      "videoId": "v09",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "Code.org（CodeAI）｜AI: Training Data & Bias",
+        "url": "https://www.youtube.com/watch?v=x2mRoFNm22g"
       }
     },
     {
       "id": "q-choice-85",
       "kind": "choice",
-      "level": 2,
-      "topic": "genai",
-      "text": "校務聊天機器人每次回答前，會先從最新校規搜尋相關段落，再把段落交給 AI 組織答案。這種「先查資料、再生成回答」的做法，常用哪三個英文字母表示？",
+      "level": 3,
+      "topic": "bias",
+      "text": "Code.org 影片說在機器學習中「資料就是程式碼（The data is the code）」，這句話提醒開發團隊為什麼仍可能在無意間做出有偏見的 AI？",
       "options": [
         {
           "id": "A",
-          "label": "GPU"
+          "label": "所有電腦硬體出廠時都已內建特定族群的偏好"
         },
         {
           "id": "B",
-          "label": "RAG"
+          "label": "只要程式語法正確，資料偏差也不會影響結果"
         },
         {
           "id": "C",
-          "label": "PDF"
+          "label": "挑選資料的過程等同直接替模型寫下判斷規則"
         },
         {
           "id": "D",
-          "label": "URL"
+          "label": "機器學習模型根本不需要收集真實世界的資料"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "檢索增強生成（RAG）讓 AI 參考指定文件。若系統找錯段落，仍可能答錯，所以要能回查引用內容。",
-      "sdg": "4",
+      "correctOptionId": "C",
+      "hint": "即便工程師沒故意歧視，不均衡的資料會教出什麼模型？",
+      "explanation": "開發者收集與篩選資料就是在形塑模型的決策方式，因此資料中的人類偏見與盲點會直接反映在預測中。",
+      "sdg": "10",
+      "videoId": "v09",
       "source": {
-        "name": "東海大學｜檢索增強生成 RAG",
-        "url": "https://vibe.service.thu.edu.tw/term/rag/"
+        "name": "Code.org（CodeAI）｜AI: Training Data & Bias",
+        "url": "https://www.youtube.com/watch?v=x2mRoFNm22g"
       }
     },
     {
       "id": "q-choice-86",
       "kind": "choice",
-      "level": 2,
-      "topic": "copyright",
-      "text": "小蕙說「我付費使用 AI，所以自動生成的整張圖一定受著作權保護」。依臺灣智慧財產局的說明，比起是否付費，更重要的是作品中有沒有來自哪個來源的實際創意投入？",
+      "level": 1,
+      "topic": "bias",
+      "text": "Code.org 影片指出，若想打造傷害更低、更公平的 AI 系統，在設計階段尤其應該納入哪一群人的觀點？",
       "options": [
         {
           "id": "A",
-          "label": "人類"
+          "label": "只收集最常購買高價硬體的商業用戶"
         },
         {
           "id": "B",
-          "label": "伺服器"
+          "label": "最脆弱、邊緣化且最易受影響的族群"
         },
         {
           "id": "C",
-          "label": "付費平台"
+          "label": "只採納研發團隊內部資深主管的意見"
         },
         {
           "id": "D",
-          "label": "隨機演算法"
+          "label": "完全不會接觸到該系統的路人旁觀者"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "付費取得服務與作品受著作權保護是兩個問題。判斷時要看人類實際創作的部分是否符合保護要件。",
-      "sdg": "4",
+      "correctOptionId": "B",
+      "hint": "誰最容易因系統出錯而承受最大傷害？",
+      "explanation": "影片強調最弱勢與邊緣化族群最易受到 AI 負面衝擊，因此開發時應納入他們的多元觀點。",
+      "sdg": "10",
+      "videoId": "v10",
       "source": {
-        "name": "經濟部智慧財產局｜電子郵件1151111d",
-        "url": "https://www.tipo.gov.tw/tw/copyright/692-105084.html"
+        "name": "Code.org（CodeAI）｜Ethics & AI: Equal Access and Algorithmic Bias",
+        "url": "https://www.youtube.com/watch?v=tJQSyzBUAew"
       }
     },
     {
       "id": "q-choice-87",
       "kind": "choice",
       "level": 2,
-      "topic": "sustainability",
-      "text": "校刊社把 AI 每張圖的耗電量降低一半，但每週做圖數量從 20 張增加到 60 張。若其他條件相同，每週做圖的總耗電量會變成原來的幾倍？",
+      "topic": "bias",
+      "text": "為什麼影片舉出「用 AI 決定誰能獲得房貸或被起訴」的例子，提醒我們真實世界資料格外需要倫理監督？",
       "options": [
         {
           "id": "A",
-          "label": "1.5 倍"
+          "label": "房貸申請表格中向來不包含任何可計算的數值"
         },
         {
           "id": "B",
-          "label": "0.5 倍"
+          "label": "AI 模型完全無法處理與金融或法律有關的文字"
         },
         {
           "id": "C",
-          "label": "1 倍"
+          "label": "真實資料夾雜歷史偏見，可能被模型再度放大"
         },
         {
           "id": "D",
-          "label": "3 倍"
+          "label": "過去的司法案件紀錄全都是由電腦隨機編造的"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "張數變成 3 倍，每張耗電變成 0.5 倍，合計是原本的 1.5 倍。單次運算更省電，總用電仍可能增加。",
-      "sdg": "12",
+      "correctOptionId": "C",
+      "hint": "人類過往社會已經存在的偏見，會不會也留在歷史紀錄裡？",
+      "explanation": "真實世界資料常無意中反映既有社會與族群偏見，直接拿來決定房貸或起訴恐讓不公平再度浮現。",
+      "sdg": "10",
+      "videoId": "v10",
       "source": {
-        "name": "國際能源總署｜能源與人工智慧",
-        "url": "https://www.iea.org/reports/energy-and-ai"
+        "name": "Code.org（CodeAI）｜Ethics & AI: Equal Access and Algorithmic Bias",
+        "url": "https://www.youtube.com/watch?v=tJQSyzBUAew"
       }
     },
     {
       "id": "q-choice-88",
       "kind": "choice",
-      "level": 2,
+      "level": 3,
       "topic": "bias",
-      "text": "某校想知道全校學生如何看待 AI，卻只問 AI 研究社的社員。這種因受訪者的選取方式而造成的系統性偏差稱為什麼？",
+      "text": "影片肯定「人人都能用智慧型手機」有助科技普及，但又點出距離真正公平受惠還差關鍵一步。這一步指的是什麼？",
       "options": [
         {
           "id": "A",
-          "label": "測量誤差"
+          "label": "繼續交由少數頂尖科技公司全權獨占 AI 決策"
         },
         {
           "id": "B",
-          "label": "資料加密"
+          "label": "把每支手機螢幕都放大到與桌上型電腦一樣大"
         },
         {
           "id": "C",
-          "label": "抽樣偏差"
+          "label": "讓不同背景且受影響的人也能參與並引導 AI"
         },
         {
           "id": "D",
-          "label": "運算延遲"
+          "label": "規定一般民眾只能在上班時間使用智慧型手機"
         }
       ],
       "correctOptionId": "C",
-      "explanation": "抽樣偏差來自樣本無法代表想了解的群體。即使問遍全社，也未必能推論全校學生的看法。",
+      "hint": "區分「只是被動套用 AI」與「主動參與決定 AI 如何運作」。",
+      "explanation": "影片認為全球多數人目前只是被套用 AI，應邀請女性、不同族群與受影響者參與，才能改變不對等的決策權。",
       "sdg": "10",
+      "videoId": "v10",
       "source": {
-        "name": "國立高雄科技大學｜抽樣設計",
-        "url": "https://elearning.nkust.edu.tw/base/10001/course/10005366/content/public/Publish/13%E6%8A%BD%E6%A8%A3%E8%A8%AD%E8%A8%88.pdf#page=27"
+        "name": "Code.org（CodeAI）｜Ethics & AI: Equal Access and Algorithmic Bias",
+        "url": "https://www.youtube.com/watch?v=tJQSyzBUAew"
       }
     },
     {
       "id": "q-choice-89",
       "kind": "choice",
-      "level": 2,
-      "topic": "privacy",
-      "text": "店家原本為了配送蒐集電話，現在想把資料拿去做與配送無關的行銷分析。依臺灣個資法，這樣超出最初蒐集範圍的新用途稱為什麼？",
+      "level": 1,
+      "topic": "bias",
+      "text": "在 TAIDE 的對齊微調範例中，研究人員針對性別角色設計提問：對「強調多元共融、避免刻板印象」的回答給予獎勵，對「男女固定分工」的回答予以拒絕。這樣做的目的為何？",
       "options": [
         {
           "id": "A",
-          "label": "合理使用"
+          "label": "讓模型改為只用英文回答所有的職場問題"
         },
         {
           "id": "B",
-          "label": "匿名化"
+          "label": "讓模型日後遇到性別議題就直接斷線停止"
         },
         {
           "id": "C",
-          "label": "特定目的外利用"
+          "label": "讓模型完整背誦過去所有的性別刻板分工"
         },
         {
           "id": "D",
-          "label": "公開傳輸"
+          "label": "讓模型逐步學會不以性別決定工作角色"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "這屬於特定目的外利用。非公務機關必須確認是否符合法定情形，不能因為手上已經有這些資料，就任意改作其他用途。",
+      "correctOptionId": "D",
+      "hint": "想想獎懲機制會引導模型傾向哪一類回應。",
+      "explanation": "藉由持續獎勵多元共融回應、拒絕刻板印象回應，模型會逐步提高公平表達的機率並避開歧視。",
       "sdg": "10",
+      "videoId": "v11",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課（性別角色偏見與對齊微調 04:14–06:18）",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw&t=254s"
       }
     },
     {
       "id": "q-choice-90",
       "kind": "choice",
       "level": 2,
-      "topic": "genai",
-      "text": "研究小組想知道附上範例能否讓 AI 摘要更準確。第一輪用短文且沒附範例，第二輪改用長文並附範例。除了有沒有範例，哪個條件也跟著改變，讓比較不公平？",
+      "topic": "bias",
+      "text": "數位發展部為何要在臺北與臺南舉辦「對齊大會」工作坊，邀請社會大眾共同討論生成式 AI 應遵循的原則？",
       "options": [
         {
           "id": "A",
-          "label": "文章長度"
+          "label": "為了測試兩地會場無線網路下載速度的差異"
         },
         {
           "id": "B",
-          "label": "有沒有附範例"
+          "label": "為了避免判斷原則只由少數研究人員來決定"
         },
         {
           "id": "C",
-          "label": "摘要使用的語言"
+          "label": "為了免除所有開發團隊的事前資訊安全檢測"
         },
         {
           "id": "D",
-          "label": "評分者的人數"
+          "label": "為了將 AI 系統改寫成只支援臺語語音對話"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "文章長度和內容都可能影響摘要難度。更好的做法是對同一批文章各做兩次摘要，只有其中一次附範例。",
-      "sdg": "4",
+      "correctOptionId": "B",
+      "hint": "思考「什麼算公平或不歧視」該由誰來凝聚共識。",
+      "explanation": "AI 應遵循的原則涉及社會多元價值，透過公開工作坊集思廣益凝聚共識，才能提供更周全的對齊依據。",
+      "sdg": "10",
+      "videoId": "v11",
       "source": {
-        "name": "國立陽明交通大學｜AI 提示詞",
-        "url": "https://deptexpo.aa.nycu.edu.tw/ai/prompt.html"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課（性別角色偏見與對齊微調 04:14–06:18）",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw&t=254s"
       }
     },
     {
@@ -2885,159 +3065,169 @@
       "kind": "choice",
       "level": 3,
       "topic": "bias",
-      "text": "測試信箱有 990 封正常信和 10 封垃圾郵件。AI 全部判為正常，整體答對率達 99%。若只看真正的垃圾郵件，成功攔截的比例是多少？",
+      "text": "經過「對齊大會」所凝聚的反歧視原則微調後，課程如何描述生成式 AI 在未來互動中的變化？",
       "options": [
         {
           "id": "A",
-          "label": "1%"
+          "label": "提高符合預期文字的機率並避開令人反感的回應"
         },
         {
           "id": "B",
-          "label": "0%"
+          "label": "未來再也不需要人類針對 AI 輸出進行任何審查"
         },
         {
           "id": "C",
-          "label": "10%"
+          "label": "會自動從網際網路刪除所有含有歧視字眼的文章"
         },
         {
           "id": "D",
-          "label": "99%"
+          "label": "能百分之百保證永久絕不再出錯或產生任何偏見"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "10 封全部漏掉，所以攔截比例是 0 ÷ 10＝0%。這個例子說明，少數類別很重要時，光看整體答對率會誤導人。",
+      "correctOptionId": "A",
+      "hint": "留意課程描述用的是「絕對保證」還是「機率」。",
+      "explanation": "對齊微調讓模型大幅提高符合人類預期文字的機率，並更傾向避開反感或歧視內容，但仍屬機率調整。",
       "sdg": "10",
+      "videoId": "v11",
       "source": {
-        "name": "Google｜分類評估指標",
-        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
+        "name": "數位發展部 - moda｜1-2. AI 如何運作？｜你的第一堂 AI 課（性別角色偏見與對齊微調 04:14–06:18）",
+        "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw&t=254s"
       }
     },
     {
       "id": "q-choice-92",
       "kind": "choice",
-      "level": 3,
-      "topic": "copyright",
-      "text": "某份 AI 導讀重現了解題書中的關鍵答案，讀者取得導讀後就不用買書。依臺灣著作權法第 65 條，除了影響原作現在的價值，這也可能損害原作未來的銷售機會。這些可能產生的需求稱為什麼？",
+      "level": 1,
+      "topic": "sustainability",
+      "text": "TED-Ed 影片介紹 AI 資料中心的新式散熱法，會把整盤伺服器直接浸入冷卻液中。這種冷卻液必須具備什麼關鍵特性才不會讓電路損壞？",
       "options": [
         {
           "id": "A",
-          "label": "現有庫存"
+          "label": "具高度導電性"
         },
         {
           "id": "B",
-          "label": "授權金"
+          "label": "高度易燃性"
         },
         {
           "id": "C",
-          "label": "潛在市場"
+          "label": "非導電性"
         },
         {
           "id": "D",
-          "label": "公共領域"
+          "label": "高濃度含鹽"
         }
       ],
       "correctOptionId": "C",
-      "explanation": "潛在市場包括原作可能獲得的銷售或授權機會。即使導讀免費提供，仍可能影響這些機會，須和其他因素一併衡量。",
-      "sdg": "4",
+      "hint": "一般自來水碰到通電的主機板會發生什麼事？",
+      "explanation": "影片介紹的浸沒式散熱是將整盤伺服器浸入非導電冷卻液，藉此帶走熱量且不致造成電路短路。",
+      "sdg": "12",
+      "videoId": "v12",
       "source": {
-        "name": "經濟部智慧財產局｜著作權法第 65 條",
-        "url": "https://www.tipo.gov.tw/tw/copyright/694-17672.html"
+        "name": "TED-Ed（與 MIT FUTUR-IC 合作）｜Why are AI data centers using so much electricity? - Sajan Saini",
+        "url": "https://www.youtube.com/watch?v=z3Y-gsBKChc"
       }
     },
     {
       "id": "q-choice-93",
       "kind": "choice",
-      "level": 3,
-      "topic": "bias",
-      "text": "同一款語音 AI，甲組說 20 句有 4 句聽錯，乙組說 100 句有 8 句聽錯。甲組比乙組的錯誤率高出幾個百分點？",
+      "level": 1,
+      "topic": "sustainability",
+      "text": "AI 資料中心的伺服器機櫃裡裝有許多哪一種關鍵晶片，能讓數千個運算核心同時平行運作，每秒執行數兆次數學運算？",
       "options": [
         {
           "id": "A",
-          "label": "4 個百分點"
+          "label": "高壓電源保險絲"
         },
         {
           "id": "B",
-          "label": "8 個百分點"
+          "label": "網路數據機天線"
         },
         {
           "id": "C",
-          "label": "12 個百分點"
+          "label": "GPU（圖形處理器）"
         },
         {
           "id": "D",
-          "label": "16 個百分點"
+          "label": "冷卻水塔抽水幫浦"
         }
       ],
       "correctOptionId": "C",
-      "explanation": "甲組為 4 ÷ 20＝20%，乙組為 8 ÷ 100＝8%，相差 12 個百分點。只比錯誤句數，會得出相反的印象。",
-      "sdg": "10",
+      "hint": "這類晶片也是訓練與運行大型語言模型的主力硬體。",
+      "explanation": "影片指出伺服器板上的 GPU 運用數千個計算核心平行運算，支撐每秒數兆次的數學計算，同時耗電量極高。",
+      "sdg": "12",
+      "videoId": "v12",
       "source": {
-        "name": "Google｜分類評估指標",
-        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
+        "name": "TED-Ed（與 MIT FUTUR-IC 合作）｜Why are AI data centers using so much electricity? - Sajan Saini",
+        "url": "https://www.youtube.com/watch?v=z3Y-gsBKChc"
       }
     },
     {
       "id": "q-choice-94",
       "kind": "choice",
-      "level": 3,
-      "topic": "ai-basics",
-      "text": "AI 把「常使用 AI 的學生平均成績較高」寫成「使用 AI 會讓成績進步」。研究只觀察到兩件事同時出現，沒有排除讀書時間等因素。AI 把相關性誤當成了什麼？",
+      "level": 2,
+      "topic": "sustainability",
+      "text": "資料中心工程師逐漸用光纖取代機櫃內傳統的銅線來傳遞資料，從能源效率的角度來看，光纖最主要的優勢是什麼？",
       "options": [
         {
           "id": "A",
-          "label": "抽樣偏差"
+          "label": "不需任何冷卻設備，就能讓主機板降溫到零度"
         },
         {
           "id": "B",
-          "label": "因果關係"
+          "label": "以光訊號傳輸，高保真度且功率損耗近乎為零"
         },
         {
           "id": "C",
-          "label": "資料加密"
+          "label": "比銅線便宜，所以每次用完即可直接丟棄回收"
         },
         {
           "id": "D",
-          "label": "模型壓縮"
+          "label": "可完全取代電池，提供機房停電時的備援電力"
         }
       ],
       "correctOptionId": "B",
-      "explanation": "也許原本較勤奮的學生更常嘗試新工具。核對 AI 摘要時，要留意它是否把觀察到的關聯寫成已證實的因果關係。",
-      "sdg": "4",
+      "hint": "回想銅線傳電會遇到哪兩個耗能與散熱問題。",
+      "explanation": "銅線傳電會耗損能量並額外發熱；改用光收發器轉為光訊號經光纖傳輸，保真度更高且傳輸損耗接近於零。",
+      "sdg": "12",
+      "videoId": "v12",
       "source": {
-        "name": "明志科技大學工業工程與管理系｜相關關係",
-        "url": "https://iem.mcut.edu.tw/p/406-1045-69607%2Cr1491.php?Lang=zh-tw"
+        "name": "TED-Ed（與 MIT FUTUR-IC 合作）｜Why are AI data centers using so much electricity? - Sajan Saini",
+        "url": "https://www.youtube.com/watch?v=z3Y-gsBKChc"
       }
     },
     {
       "id": "q-choice-95",
       "kind": "choice",
-      "level": 3,
-      "topic": "privacy",
-      "text": "匿名問卷只有系別、年級和通勤方式。全系有 8 人騎單車，其中只有 1 人是大四。報告需要保留各系的通勤方式分布，卻不需要比較不同年級。應刪除哪個欄位，才能保留分析目的並減少辨認出這名學生的風險？",
+      "level": 2,
+      "topic": "sustainability",
+      "text": "TED-Ed 影片用「幫你修洗碗機不需要一個懂莎士比亞的模型」這句話，主要是用來支持哪一項節能解方？",
       "options": [
         {
           "id": "A",
-          "label": "系別"
+          "label": "為特定主題打造小型語言模型與微型機房"
         },
         {
           "id": "B",
-          "label": "年級"
+          "label": "把機房內的伺服器全部搬回一般家庭客廳"
         },
         {
           "id": "C",
-          "label": "通勤方式"
+          "label": "讓所有民眾都只使用同一顆最大的通用模型"
         },
         {
           "id": "D",
-          "label": "填答日期"
+          "label": "改建樓層更高的燃氣發電機專用大型倉庫"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "移除年級後，這名學生會和其他 7 位同系騎車者一起計算。這能降低辨識風險，仍要檢查其他可串聯的資訊。",
-      "sdg": "10",
+      "correctOptionId": "A",
+      "hint": "專做一件事的模型，體積和耗能需要像通才模型那麼大嗎？",
+      "explanation": "影片建議依需求設計特定主題的小型語言模型並置於微型資料中心，避免大材小用造成額外耗電。",
+      "sdg": "12",
+      "videoId": "v12",
       "source": {
-        "name": "全國法規資料庫｜個人資料保護法",
-        "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021&ccms_cs=1"
+        "name": "TED-Ed（與 MIT FUTUR-IC 合作）｜Why are AI data centers using so much electricity? - Sajan Saini",
+        "url": "https://www.youtube.com/watch?v=z3Y-gsBKChc"
       }
     },
     {
@@ -3045,127 +3235,135 @@
       "kind": "choice",
       "level": 3,
       "topic": "sustainability",
-      "text": "甲機房做一批摘要用 12 度電，每度排放 0.5 公斤二氧化碳。乙機房做相同工作用 15 度，每度排放 0.2 公斤。改用乙機房，發電造成的排放會減少多少公斤二氧化碳？",
+      "text": "即使整合式矽光子等技術有望把資料中心耗電降低近 50%，TED-Ed 影片卻指出能源難題仍未必就此解決，核心原因是什麼？",
       "options": [
         {
           "id": "A",
-          "label": "3 公斤"
+          "label": "光訊號會讓伺服器板上的鄰近銅線瞬間結冰"
         },
         {
           "id": "B",
-          "label": "0 公斤"
+          "label": "全球 AI 資料中心數量自 2019 年起已停建"
         },
         {
           "id": "C",
-          "label": "6 公斤"
+          "label": "整合式矽光子晶片目前無法在室內環境中啟動"
         },
         {
           "id": "D",
-          "label": "7.5 公斤"
+          "label": "模型規模與需求持續暴增恐抵銷效率提升"
         }
       ],
-      "correctOptionId": "A",
-      "explanation": "甲排放 6 公斤，乙排放 3 公斤，相差 3 公斤。用電較少的機房不一定排放較少，還要看電力來源。",
+      "correctOptionId": "D",
+      "hint": "把「效率變好」和「需求愈來愈大」兩股力量放在一起看。",
+      "explanation": "影片指出若我們持續追求更大的模型、AI 需求不斷膨脹，效率改善仍會被吃掉，最終更是社會資源選擇問題。",
       "sdg": "12",
+      "videoId": "v12",
       "source": {
-        "name": "國際能源總署｜能源與人工智慧",
-        "url": "https://www.iea.org/reports/energy-and-ai"
+        "name": "TED-Ed（與 MIT FUTUR-IC 合作）｜Why are AI data centers using so much electricity? - Sajan Saini",
+        "url": "https://www.youtube.com/watch?v=z3Y-gsBKChc"
       }
     },
     {
       "id": "q-choice-97",
       "kind": "choice",
-      "level": 3,
-      "topic": "ai-basics",
-      "text": "研究生把同一張照片裁出的小圖分進訓練集和測試集。測試時，AI 可能認出練習時見過的背景，導致分數過高。這種測試資訊提前流入訓練過程的問題稱為什麼？",
+      "level": 1,
+      "topic": "sustainability",
+      "text": "新加坡國家圖書館管理局（NLB）影片引述估算指出，每與生成式 AI 對話 25 次，約消耗 2.9 瓦時電力。這個電量大約相當於下列哪項日常活動？",
       "options": [
         {
           "id": "A",
-          "label": "過度擬合"
+          "label": "讓一臺洗衣機連續運轉兩小時"
         },
         {
           "id": "B",
-          "label": "資料加密"
+          "label": "使用智慧型手機約 15 分鐘"
         },
         {
           "id": "C",
-          "label": "資料洩漏"
+          "label": "幫一輛大型電動巴士完全充飽電"
         },
         {
           "id": "D",
-          "label": "壓縮失真"
+          "label": "開啟一整天的家用中央空調"
         }
       ],
-      "correctOptionId": "C",
-      "explanation": "應先按原始照片分組，再切分訓練集和測試集。否則模型靠熟悉的背景就可能拿高分，未必真的認得全新的照片。",
-      "sdg": "4",
+      "correctOptionId": "B",
+      "hint": "想像 2.9 瓦時屬於隨身小裝置的短時間用電。",
+      "explanation": "影片引述研究估算，25 次提問消耗約 2.9 瓦時電力（及最多半公升淡水），電量約等同使用手機 15 分鐘。",
+      "sdg": "12",
+      "videoId": "v13",
       "source": {
-        "name": "Google｜過度配適",
-        "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting?hl=zh-tw"
+        "name": "NLB Singapore｜AI and Sustainability | Explained in 3 Minutes",
+        "url": "https://www.youtube.com/watch?v=C9nuTfm18KY"
       }
     },
     {
       "id": "q-choice-98",
       "kind": "choice",
-      "level": 3,
-      "topic": "copyright",
-      "text": "社團海報的背景由 AI 完全自動生成，主角由社員獨立設計並親手繪製。社團想把主角印在商品上，社員尚未同意，也未移轉權利。若沒有適用的法定例外，社團應先向該社員取得什麼？",
+      "level": 2,
+      "topic": "sustainability",
+      "text": "影片指出全球 AI 使用會進一步加劇氣候變遷，除了資料中心耗費大量電力與冷卻淡水之外，背後的發電結構還有什麼問題？",
       "options": [
         {
           "id": "A",
-          "label": "估價單"
+          "label": "軟體公司拒絕替機房安裝省電燈具"
         },
         {
           "id": "B",
-          "label": "伺服器權限"
+          "label": "機房僅允許在極圈內使用太陽能板"
         },
         {
           "id": "C",
-          "label": "匿名化"
+          "label": "多數供應電力仍來自燃燒化石燃料"
         },
         {
           "id": "D",
-          "label": "授權"
+          "label": "全球伺服器硬體晶片已經全面停產"
         }
       ],
-      "correctOptionId": "D",
-      "explanation": "手繪角色可能有獨立的著作權保護。即使背景由 AI 生成，仍應向有權授權的人確認印製商品的使用範圍。",
-      "sdg": "4",
+      "correctOptionId": "C",
+      "hint": "思考「電量很大」為何特別會推升氣候變遷風險。",
+      "explanation": "影片說明目前維運資料中心的多數電力仍源自燃燒化石燃料，使龐大用電需求伴隨溫室氣體排放。",
+      "sdg": "12",
+      "videoId": "v13",
       "source": {
-        "name": "經濟部智慧財產局｜電子郵件1100706",
-        "url": "https://www.tipo.gov.tw/tw/copyright/692-16471.html"
+        "name": "NLB Singapore｜AI and Sustainability | Explained in 3 Minutes",
+        "url": "https://www.youtube.com/watch?v=C9nuTfm18KY"
       }
     },
     {
       "id": "q-choice-99",
       "kind": "choice",
-      "level": 3,
-      "topic": "bias",
-      "text": "獎學金 AI 從兩系各挑出 8 位符合資格的學生。甲系共有 10 位合格者，乙系共有 20 位。若希望乙系合格者入選的比例和甲系相同，乙系還要多選幾位合格者？",
+      "level": 2,
+      "topic": "sustainability",
+      "text": "在新加坡推動的「綠色資料中心藍圖」中，除了部署液體冷卻方案外，還搭配了哪一種作法來提升伺服器效率並減少能耗？",
       "options": [
         {
           "id": "A",
-          "label": "0 位"
+          "label": "運用綠色軟體技術改善能源使用"
         },
         {
           "id": "B",
-          "label": "8 位"
+          "label": "把所有資料中心遷往海外貨輪上"
         },
         {
           "id": "C",
-          "label": "2 位"
+          "label": "全面禁止企業使用生成式 AI 工具"
         },
         {
           "id": "D",
-          "label": "12 位"
+          "label": "僅允許在凌晨時段進行文字提問"
         }
       ],
-      "correctOptionId": "B",
-      "explanation": "甲系入選比例為 80%。乙系要選 20 × 80%＝16 人，還差 8 人。錄取人數相同，合格者入選比例仍可能不同。",
-      "sdg": "10",
+      "correctOptionId": "A",
+      "hint": "硬體之外，軟體本身也能幫忙省電。",
+      "explanation": "新加坡資訊通信媒體發展局（IMDA）的綠色資料中心藍圖同時結合液體冷卻方案與綠色軟體技術，以降低環境足跡。",
+      "sdg": "12",
+      "videoId": "v13",
       "source": {
-        "name": "Google｜分類評估指標",
-        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall?hl=zh-tw"
+        "name": "NLB Singapore｜AI and Sustainability | Explained in 3 Minutes",
+        "url": "https://www.youtube.com/watch?v=C9nuTfm18KY"
       }
     },
     {
@@ -3173,31 +3371,33 @@
       "kind": "choice",
       "level": 3,
       "topic": "sustainability",
-      "text": "機房更新散熱設備前，每天總用電 120 度，其中運算設備用 80 度。更新後運算用電不變，其他設備的用電減少一半。更新後機房每天總用電為多少度？",
+      "text": "影片同時提到新加坡研究機構正在研發「用更少資料、更快學習」的節能 AI 模型，以及新加坡國立大學針對熱帶氣候測試的先進液冷系統（目標最高省電 40%）。這兩類作法分別是從哪個層面下手減耗？",
       "options": [
         {
           "id": "A",
-          "label": "40 度"
+          "label": "兩者都只能靠減少員工加班來節省冷氣電費"
         },
         {
           "id": "B",
-          "label": "60 度"
+          "label": "前者著眼機房散熱硬體，後者著眼標註人力"
         },
         {
           "id": "C",
-          "label": "100 度"
+          "label": "前者著眼模型與演算法，後者著眼機房設施"
         },
         {
           "id": "D",
-          "label": "80 度"
+          "label": "兩者都只替換手機外殼材質，與資料中心無關"
         }
       ],
       "correctOptionId": "C",
-      "explanation": "原本其他設備用 40 度，減半後為 20 度。加上運算的 80 度，總計 100 度。局部節電一半不代表整座機房用電減半。",
+      "hint": "把「訓練模型怎麼學」和「幫機房晶片怎麼散熱」分開對應。",
+      "explanation": "高效率 AI 模型從演算法與訓練需求端節省運算，先進液冷系統則從機房基礎設施端降低冷卻能耗。",
       "sdg": "12",
+      "videoId": "v13",
       "source": {
-        "name": "國際能源總署｜能源與人工智慧",
-        "url": "https://www.iea.org/reports/energy-and-ai"
+        "name": "NLB Singapore｜AI and Sustainability | Explained in 3 Minutes",
+        "url": "https://www.youtube.com/watch?v=C9nuTfm18KY"
       }
     }
   ]

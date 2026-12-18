@@ -24,7 +24,9 @@ function choiceQuestion(
       { id: "D", label: "不知道" },
     ],
     correctOptionId,
+    hint: "測試提示",
     explanation,
+    videoId: "v01",
   };
 }
 

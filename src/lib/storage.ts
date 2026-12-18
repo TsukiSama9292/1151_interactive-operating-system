@@ -145,9 +145,12 @@ function isValid(d: any, config?: any, boardSize?: number) {
       const q = d.pending.question;
       if (!q || typeof q !== "object") return false;
       if (typeof q.id !== "string" || typeof q.text !== "string" || q.kind !== "choice") return false;
+      if (typeof q.hint !== "string" || q.hint.trim().length === 0) return false;
+      if (typeof q.videoId !== "string" || q.videoId.trim().length === 0) return false;
       if (!Array.isArray(q.options) || q.options.length !== 4) return false;
       if (typeof q.correctOptionId !== "string") return false;
       if (q.options.filter((option: any) => option && option.id === q.correctOptionId).length !== 1) return false;
+      if (d.pending.hintUsed !== undefined && typeof d.pending.hintUsed !== "boolean") return false;
     }
     if (d.pending.kind === "card") {
       const card = d.pending.card;

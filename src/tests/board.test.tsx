@@ -48,7 +48,9 @@ describe("介面純函式", () => {
         { id: "B", label: "選項乙" },
       ],
       correctOptionId: "B",
+      hint: "測試提示",
       explanation: "測試解析",
+      videoId: "v01",
     } satisfies Question;
     expect(isCorrectAnswer(question, "B")).toBe(true);
     expect(isCorrectAnswer(question, " b ")).toBe(true);

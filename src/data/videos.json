@@ -1,0 +1,147 @@
+{
+  "videos": [
+    {
+      "id": "v01",
+      "topic": "ai-basics",
+      "title": "1-1. AI 是什麼？",
+      "description": "數位發展部全民 AI 通識課（中文）。由淺入深定義 AI、說明 AI 分類與日常生活應用，釐清對 AI 的常見誤解。",
+      "youtubeId": "JKLdpfdhRnc",
+      "startSeconds": 0,
+      "endSeconds": 403,
+      "timeRange": "00:00–06:43",
+      "url": "https://www.youtube.com/watch?v=JKLdpfdhRnc"
+    },
+    {
+      "id": "v02",
+      "topic": "ai-basics",
+      "title": "1-3. AI 怎樣影響社會？",
+      "description": "數位發展部全民 AI 通識課（中文）。舉例說明 AI 在創作、工作與學習的正面影響，同時探討深偽影音、詐騙、對齊風險與媒體素養。",
+      "youtubeId": "J6UHWl9A4bU",
+      "startSeconds": 0,
+      "endSeconds": 452,
+      "timeRange": "00:00–07:32",
+      "url": "https://www.youtube.com/watch?v=J6UHWl9A4bU"
+    },
+    {
+      "id": "v03",
+      "topic": "genai",
+      "title": "1-2. AI 如何運作？",
+      "description": "數位發展部全民 AI 通識課（中文）。以 TAIDE 為例，說明大型語言模型「預訓練」、「指令微調」與「對齊微調」三個訓練階段。",
+      "youtubeId": "1XGFkkkJhSw",
+      "startSeconds": 0,
+      "endSeconds": 397,
+      "timeRange": "00:00–06:37",
+      "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw"
+    },
+    {
+      "id": "v04",
+      "topic": "genai",
+      "title": "ChatGPT | Explained in 3 Minutes #09",
+      "description": "新加坡國家圖書館管理局 NLB 製作（英文）。快速介紹生成式 AI 與 ChatGPT 的概念、運作方式、應用示範與使用限制。",
+      "youtubeId": "B16GAq7rAVU",
+      "startSeconds": 0,
+      "endSeconds": 232,
+      "timeRange": "00:00–03:52",
+      "url": "https://www.youtube.com/watch?v=B16GAq7rAVU"
+    },
+    {
+      "id": "v05",
+      "topic": "privacy",
+      "title": "用對AI，學術研究不踩線（AI與資訊安全片段）",
+      "description": "臺大圖書館 HELP 講堂（中文）。講解使用 AI 時的資料安全、避免輸入機密與個資、資料控管設定、AI Agent 風險與提示詞注入攻擊。",
+      "youtubeId": "n5wU4W7FYjQ",
+      "startSeconds": 5038,
+      "endSeconds": 5327,
+      "timeRange": "01:23:58–01:28:47",
+      "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=5038s"
+    },
+    {
+      "id": "v06",
+      "topic": "privacy",
+      "title": "Ethics & AI: Privacy & the Future of Work",
+      "description": "Code.org 製作（英文）。邀請多位 AI 領域專家探討自動化對工作的影響，以及負責任開發 AI 時如何兼顧個人隱私與生計。",
+      "youtubeId": "zNxw5gJtHLc",
+      "startSeconds": 0,
+      "endSeconds": 206,
+      "timeRange": "00:00–03:26",
+      "url": "https://www.youtube.com/watch?v=zNxw5gJtHLc"
+    },
+    {
+      "id": "v07",
+      "topic": "copyright",
+      "title": "用對AI，學術研究不踩線（學術倫理與著作權片段）",
+      "description": "臺大圖書館 HELP 講堂（中文）。說明生成式 AI 涉及的造假、變造、抄襲與著作權歸屬問題，並提醒未經授權大量擷取資料庫的風險。",
+      "youtubeId": "n5wU4W7FYjQ",
+      "startSeconds": 4692,
+      "endSeconds": 5034,
+      "timeRange": "01:18:12–01:23:54",
+      "url": "https://www.youtube.com/watch?v=n5wU4W7FYjQ&t=4692s"
+    },
+    {
+      "id": "v08",
+      "topic": "copyright",
+      "title": "著作權基本觀念單元1_著作權保護基本概念",
+      "description": "經濟部智慧財產局製作（中文）。介紹哪些作品受著作權法保護、著作人格權與財產權的區別，以及著作完成即受保護的原則。",
+      "youtubeId": "-i9iZji0Vk8",
+      "startSeconds": 0,
+      "endSeconds": 289,
+      "timeRange": "00:00–04:49",
+      "url": "https://www.youtube.com/watch?v=-i9iZji0Vk8"
+    },
+    {
+      "id": "v09",
+      "topic": "bias",
+      "title": "AI: Training Data & Bias",
+      "description": "Code.org 製作（英文）。說明機器學習訓練資料如何影響 AI 預測結果，以及有偏見的資料為何會導致帶有偏見的決策。",
+      "youtubeId": "x2mRoFNm22g",
+      "startSeconds": 0,
+      "endSeconds": 160,
+      "timeRange": "00:00–02:40",
+      "url": "https://www.youtube.com/watch?v=x2mRoFNm22g"
+    },
+    {
+      "id": "v10",
+      "topic": "bias",
+      "title": "Ethics & AI: Equal Access and Algorithmic Bias",
+      "description": "Code.org 製作（英文）。探討 AI 對社會公平性與近用權的影響，強調需透過倫理監督避免演算法偏見造成不公。",
+      "youtubeId": "tJQSyzBUAew",
+      "startSeconds": 0,
+      "endSeconds": 203,
+      "timeRange": "00:00–03:23",
+      "url": "https://www.youtube.com/watch?v=tJQSyzBUAew"
+    },
+    {
+      "id": "v11",
+      "topic": "bias",
+      "title": "1-2. AI 如何運作？（性別角色偏見與對齊延伸片段）",
+      "description": "數位發展部全民 AI 通識課（中文）。以性別角色刻板印象問答為例，說明對齊微調與建立多元共融原則以減少歧視回應的機制。",
+      "youtubeId": "1XGFkkkJhSw",
+      "startSeconds": 254,
+      "endSeconds": 377,
+      "timeRange": "04:14–06:17",
+      "url": "https://www.youtube.com/watch?v=1XGFkkkJhSw&t=254s"
+    },
+    {
+      "id": "v12",
+      "topic": "sustainability",
+      "title": "Why are AI data centers using so much electricity? - Sajan Saini",
+      "description": "TED-Ed 與 MIT FUTUR-IC 合作製作（英文）。解析大型 AI 資料中心在電力與水資源上的高度消耗，並探討背後的挑戰與改善方向。",
+      "youtubeId": "z3Y-gsBKChc",
+      "startSeconds": 0,
+      "endSeconds": 396,
+      "timeRange": "00:00–06:36",
+      "url": "https://www.youtube.com/watch?v=z3Y-gsBKChc"
+    },
+    {
+      "id": "v13",
+      "topic": "sustainability",
+      "title": "AI and Sustainability | Explained in 3 Minutes",
+      "description": "新加坡國家圖書館管理局 NLB 製作（英文）。簡述 AI 應用對環境永續的影響，以及新加坡推動綠色與永續 AI 基礎設施的作法。",
+      "youtubeId": "C9nuTfm18KY",
+      "startSeconds": 0,
+      "endSeconds": 201,
+      "timeRange": "00:00–03:21",
+      "url": "https://www.youtube.com/watch?v=C9nuTfm18KY"
+    }
+  ]
+}

@@ -26,6 +26,9 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 
 - 全場固定 30 GPU 銀行制（1 張紙片 = 1 GPU），初始每人 3 GPU；經過或停留 GO 都不給 GPU。
 - 題目答對 +1／+2／+3（基礎／進階／挑戰）、答錯 −1；事件格 +2／+2／+3／−2／暫停／入監。
+- 作答策略可選穩健或算力加碼（倍率取自 `config.wagerMultiplier`，預設 2）。
+- 使用影片提示後答對：先套用加碼倍率再折半四捨五入（`hintedReward`），答錯罰則不變；
+  規則只信 `pending.hintUsed`，不信任 UI 傳入的旗標。
 - 任一玩家 GPU 歸零 → 立即破產結束；勝負比 GPU → 答對題數 → 再同比並列。
 - 題目格固定 3 基礎／4 進階／3 挑戰，踩到才從同 level 未出過題庫抽題。
 
@@ -38,7 +41,9 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 
 - 同一局同題不重複（用 `rngSeed` 決定抽題順序，可重現、可測試）。
 - 答錯顯示一句 `explanation`，記錄到 `player.stats`（答對數、錯題清單、
-  各 topic 表現）。
+  各 topic 表現）；答錯後可選擇播放複習影片，不影響罰則與統計。
+- 作答前可展開影片提示（`question.videoId` 對應 `videos.json`＋`question.hint`）；
+  開啟即標記使用並存檔，仍可繼續作答但答對獎勵依上述折半規則。
 
 ## 測試邊界
 

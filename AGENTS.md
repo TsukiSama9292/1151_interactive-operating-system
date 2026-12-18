@@ -134,7 +134,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 | 檔案 | 內容 |
 |---|---|
-| `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、explanation、sdg |
+| `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、hint、explanation、sdg、videoId、source（資料來源與網址） |
+| `src/data/videos.json` | 教學影片 13 支：id（v01–v13）、topic、title、description、youtubeId、startSeconds、endSeconds、timeRange、url（經 `src/lib/videos.ts` 查詢、`videoEmbedUrl` 組出 YouTube 嵌入網址） |
 | `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B／C 三選項，每個選項含 label 與 outcomes 加權隨機結果表：weight、effect（GPU／風險）、outcome）、reveal（事實／脈絡／素養／討論／來源） |
 | `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
 | `src/data/crises.json` | 6 個合作危機：id、title、scenario、relatedCardIds、imageId、lesson、options（A／B／C 三選項，其中一個 `correct: true`） |
@@ -154,7 +155,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 答案判定集中在 `src/lib/ui.ts` 的 `isCorrectAnswer`：全部題目皆為四選一選擇題，
   以 `correctOptionId` 比對選項 id（去除首尾空白、忽略大小寫），不接受填空答案；
   核心與 UI 共用同一個函式。
-- 題目必須帶 `level` 與 `topic`，缺一不可。
+- 題目必須帶 `level`、`topic`、`hint` 與 `videoId`，缺一不可；`videoId` 必須在 `videos.json` 存在。
+- 影片起訖秒數一律取自 `videos.json` 的 `startSeconds`／`endSeconds`，不在元件硬編 YouTube id 或時間。
 - 新增題目／卡片時同步檢查 `docs/gameplay/` 規則文件。
 
 ## localStorage 玩家狀態
@@ -166,6 +168,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 主存檔結構：`{ players[], bank, sharedRisk, turnIndex, turnSeq, phase, deckState, rngSeed, pending, savedAt }`；
   `deckState` 含 `chance`／`fate`／`crisis` 三副牌，`pending` 可為 `quiz`／`card`／`crisis`。
 - `pending.kind === "crisis"` 時，`sharedRisk` 必為上限、危機含三個選項；重新整理回到同一個危機。
+- `pending.kind === "quiz"` 可帶 `hintUsed: true`（選填布林）：開啟影片提示即寫入並立刻存檔，
+  答對獎勵折半四捨五入；重新整理不得重置為未使用，也不推入撤回快照。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
 - 讀取時做 schema 檢查：版本不符或欄位缺失 → 丟棄存檔回到初始狀態；
   主存檔被丟棄時一併清除撤回快照，避免還原到另一場舊局。
@@ -334,6 +338,9 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 
 - 全場固定 30 GPU 銀行制（1 張紙片 = 1 GPU），初始每人 3 GPU；經過或停留 GO 都不給 GPU。
 - 題目答對 +1／+2／+3（基礎／進階／挑戰）、答錯 −1；事件格 +2／+2／+3／−2／暫停／入監。
+- 作答策略可選穩健或算力加碼（倍率取自 `config.wagerMultiplier`，預設 2）。
+- 使用影片提示後答對：先套用加碼倍率再折半四捨五入（`hintedReward`），答錯罰則不變；
+  規則只信 `pending.hintUsed`，不信任 UI 傳入的旗標。
 - 任一玩家 GPU 歸零 → 立即破產結束；勝負比 GPU → 答對題數 → 再同比並列。
 - 題目格固定 3 基礎／4 進階／3 挑戰，踩到才從同 level 未出過題庫抽題。
 
@@ -346,7 +353,9 @@ WAIT_ROLL → MOVING → TRIGGER_TILE
 
 - 同一局同題不重複（用 `rngSeed` 決定抽題順序，可重現、可測試）。
 - 答錯顯示一句 `explanation`，記錄到 `player.stats`（答對數、錯題清單、
-  各 topic 表現）。
+  各 topic 表現）；答錯後可選擇播放複習影片，不影響罰則與統計。
+- 作答前可展開影片提示（`question.videoId` 對應 `videos.json`＋`question.hint`）；
+  開啟即標記使用並存檔，仍可繼續作答但答對獎勵依上述折半規則。
 
 ## 測試邊界
 

@@ -823,6 +823,36 @@ a.btn {
 .quiz-meta .quiz-reward { color: var(--c-success); background: color-mix(in srgb, var(--c-success) 12%, var(--c-surface)); }
 .quiz-meta .quiz-penalty { color: var(--c-danger); background: color-mix(in srgb, var(--c-danger) 12%, var(--c-surface)); }
 .quiz-hint { background: color-mix(in srgb, var(--c-gold) 14%, var(--c-surface)); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+/* 教學影片提示與複習：按鈕列＋16:9 嵌入播放器，提示與折半規則都以文字明示。 */
+.quiz-hint-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.quiz-hint-note { font-size: var(--fs-sm); color: var(--c-muted); }
+.quiz-hint-note.used { color: var(--c-text); font-weight: 600; }
+.quiz-review-controls { margin-top: var(--sp-3); }
+.quiz-video {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+.quiz-video .quiz-hint { margin: 0; }
+.quiz-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: var(--sp-2);
+  background: var(--c-video-bg);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.quiz-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.quiz-video-meta { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--c-text); }
+.quiz-video-meta a { color: var(--c-accent-strong); overflow-wrap: anywhere; }
 /* 作答策略：預設穩健；加倍數字以文字明示，不只靠顏色。 */
 .quiz-strategy {
   display: grid;

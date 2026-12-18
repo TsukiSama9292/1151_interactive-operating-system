@@ -23,9 +23,25 @@ export interface Question {
   correctOptionId: string;
   level: number;
   topic: string;
+  /** 作答前可展開的文字提示；搭配 videoId 觀看教學影片後使用。 */
+  hint: string;
   explanation: string;
   sdg?: string;
+  /** 對應 videos.json 的教學影片 id。 */
+  videoId: string;
   source?: { name: string; url: string };
+}
+
+export interface Video {
+  id: string;
+  topic: string;
+  title: string;
+  description: string;
+  youtubeId: string;
+  startSeconds: number;
+  endSeconds: number;
+  timeRange: string;
+  url: string;
 }
 
 export interface CardEffect {
@@ -116,7 +132,7 @@ export interface Player {
 }
 
 export type Pending =
-  | { kind: "quiz"; question: Question; tileIndex?: number }
+  | { kind: "quiz"; question: Question; tileIndex?: number; hintUsed?: boolean }
   | { kind: "card"; card: Card; deck: string }
   | { kind: "crisis"; crisis: Crisis; triggerCardId: string }
   | null;
