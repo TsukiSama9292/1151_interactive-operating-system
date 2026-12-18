@@ -34,7 +34,7 @@ Base: `71b5240`（已確認與 `origin/main` 同步）
 | 24 | 3D 棋盤格頂插畫整合 | [x] | [x] | [x] |
 | 25 | 列印棋盤嵌入格位插畫 | [x] | [x] | [x] |
 | 26 | 範例人物納入版控與文件更名 | [x] | [x] | [x] |
-| 27 | 全流程 E2E、視覺／效能驗收與文件同步 | [ ] | [ ] | [ ] |
+| 27 | 全流程 E2E、視覺／效能驗收與文件同步 | [x] | [x] | [x] |
 
 ## 目前狀態
 
@@ -65,7 +65,7 @@ Base: `71b5240`（已確認與 `origin/main` 同步）
 - [x] 24 完成（移除文字圖集合併標籤改逐格插畫 decal、朝向依外側校正、載入前不顯示失敗改文字替代並 warn、刪 tile-atlas 死碼；code-review 兩軸：Spec 指白面閃爍／失敗無圖示／缺 decal 測試 → 已改就緒才顯示、失敗以圖示＋名稱替代格面並補放置規格測試；Standards 指 20 貼圖效能回退與 dispose 競態 → 已加 disposed 修理，逐格貼圖為本工單明文要求）
 - [x] 25 完成（每格嵌入列印插畫 768px JPEG＋圓角裁切＋實心副標 chip、缺圖退回 motif、SVG 與 PDF 已重產並以 PDF 渲染驗證；code-review 兩軸：Spec 指路徑硬編未讀登記表／PDF 指令無文件 → 已改讀 tile-art.json printPath 並補 README 轉檔指令；Standards 指字型絕對路徑 → 改本機搜尋＋估算退路。起點等四格主標籤由插畫本身（含格名）承接，副標維持）
 - [x] 26 完成（4 GLB 納入版控、移除 .gitignore 排除、全文改稱範例人物且不宣稱開源授權、授權表補逐筆資料；code-review 兩軸：Standards/Spec 指 prompt 片段與 AGENTS.md 未同步／測試未斷言版控 → 已同步片段並重建 AGENTS.md、測試增 git ls-files 追蹤斷言，並以截圖確認範例人物與編號徽章）
-- [ ] 27 E2E／視覺／效能驗收與文件同步 — 待辦（Blocked by 21、23、24、25、26）
+- [x] 27 完成（E2E 30 情境全過含機會＋加碼同局與命運破產另局、文件同步（prompt 片段／rules／法律／README／效能複測）、spec 驗收清單已勾選除 RTX 項；code-review 兩軸：Spec 指 high triangles 超舊預算／VRAM 與 frame time 未量測／AR 卡模態未專門 E2E → 已如實改寫效能文件（465,885 超 350k 預算、VRAM/frame time 未量測、RTX 待補），AR 模態與同局三合一未專門覆蓋如實標示待補；Standards 無硬違規）
 
 ## 19 工單之後的調整（皆已完成並提交，未另開工單）
 

@@ -9,18 +9,16 @@
 WAIT_ROLL → MOVING → TRIGGER_TILE
                          ├─ 事件格 ──────────────→ SETTLE → next player → WAIT_ROLL
                          ├─ QUIZ ──→ SETTLE → next player → WAIT_ROLL
-                         ├─ CARD ──┬─ 風險 < 上限 → SETTLE → next player
-                         │         └─ 風險 = 上限 → CRISIS ─→ SETTLE → next player
+                         ├─ CARD ──→ SETTLE → next player → WAIT_ROLL
                          └─(任一結算破產)→ GAME_OVER
 ```
 
-- `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰、`CRISIS` 中抽卡）直接丟例外。
+- `phase` 只能依上圖轉移；非法轉移（例如結算中擲骰、`CARD` 中抽卡）直接丟例外。
 - 每次轉移後立刻存檔（client 端 `localStorage`），保證重新整理可續玩。
-- 「暫停一回合」「前進 N 格」等效果只由事件格觸發；卡牌只影響 GPU 與共享 AI 風險。
-- 共享風險 0–`sharedRiskMax`（預設 6）；卡片風險套用後 clamp，滿上限時先套用
-  卡片 GPU、檢查破產，再進入 `CRISIS`。危機成功風險歸零、全桌由銀行加 GPU；
-  失敗風險降為 `crisisFailureRisk`、全桌繳回 GPU，任一玩家歸零立即 `GAME_OVER`。
-- `CRISIS` 不是獨立回合：危機結束才 `SETTLE` 並換手；當前玩家不跳過。
+- 「暫停一回合」「前進 N 格」等效果只由事件格觸發；卡牌只影響 GPU（固定效果，
+  值域 `config.cardGpuMin`～`cardGpuMax`），沒有選項、共享風險或合作危機。
+- 卡牌套用：正值由銀行撥付（不足只撥剩餘）、負值繳回銀行（最多扣到 0）；
+  任一玩家歸零立即 `GAME_OVER`，否則直接 `SETTLE` 並換手。
 
 ## GPU 結算（數值來自 config.json，不硬編）
 

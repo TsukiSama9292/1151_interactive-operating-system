@@ -105,12 +105,20 @@ Sam Altman、Dario Amodei 造型），規格在 `src/data/ar-characters.json`，
 | `sam_altman.glb` | 玩家 3 | 使用者提供 `AR_quartet.zip` | 範例人物，非開源宣告 | 472220 | 2026-12-19 |
 | `dario_amodei.glb` | 玩家 4 | 使用者提供 `AR_quartet.zip` | 範例人物，非開源宣告 | 804572 | 2026-12-19 |
 
-## 卡牌圖片（原創示意）
+## 格位插畫（專案原創）
+
+棋盤 20 格的原創插畫由使用者提供的 `地圖.zip` 轉檔產生（`scripts/convert_tile_art.py`），
+登記在 `src/data/tile-art.json`（`kind: "tile-art"`、`rights: "original"`），
+runtime WebP 與列印 JPEG 隨 repo 存在，供 2D 棋盤、3D 格頂與列印稿共用；
+不屬於 CC0 的 3D manifest。每筆登記原檔名（`sourceNote`）、格名 `alt` 與檔案大小，
+契約測試核對 20 格覆蓋、檔案存在與預算。原始 `地圖.zip` 不進版控（`.gitignore`）。
+
+## 卡牌圖片（課堂使用）
 
 卡牌圖片不屬於 CC0 的 3D manifest，另見 `src/data/card-assets.json` 與
-`docs/legal/card-image-rights.md`。目前 44 張卡（20 機會、20 命運、4 備用）
-皆為本專案原創 SVG 示意圖（`kind: "original"`、`rights: "original"`），由
-`scripts/gen_card_art.py` 產生，單張約 2.8–4.6KB、長邊 1200px；每筆仍登記
-事實依據的來源 URL、發布日期、`note` 與「依〈來源〉繪製」的 credit，但不主張媒體授權。
-若未來改用報導照片或迷因圖，必須逐張登記 `classroom-use` 權利與出處，
-且 repo 公開時替換或移除。
+`docs/legal/card-image-rights.md`。目前 21 張迷因卡（10 機會、11 命運）使用
+使用者提供的 `finish.zip` 卡面模板烘焙的 WebP（`kind: "meme"`、
+`rights: "classroom-use"`），由 `scripts/bake_meme_cards.py` 從模板與
+`src/data/cards.json` 產生，單張 ≤300KB、長邊 ≤1200px、總量 ≤12MB；
+每筆以 `sourceNote` 標明 finish.zip 編號，不捏造來源 URL。僅供課堂教學，
+收到權利通知時立即替換或移除。原始 `finish.zip` 不進版控（`.gitignore`）。

@@ -425,13 +425,11 @@ test("無 WebGL：2D 降級可抽卡、撤回並完成一整局", async ({ page 
   await pickTile(page, 5);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: /^A．/ }).click();
-  await dialog.getByRole("button", { name: "繼續" }).click();
+  await dialog.getByRole("button", { name: "套用效果" }).click();
   await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
   await page.getByRole("button", { name: "撤回" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await dialog.getByRole("button", { name: /^A．/ }).click();
-  await dialog.getByRole("button", { name: "繼續" }).click();
+  await dialog.getByRole("button", { name: "套用效果" }).click();
   await expect(page.getByRole("button", { name: "跳過特效" })).toHaveCount(0);
 
   await playToBankruptcy(page, 2);

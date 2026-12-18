@@ -9,9 +9,9 @@
 |---|---|
 | `src/data/questions.json` | 分級題庫：id、kind(一律 choice)、text、options（A–D 四選項）、correctOptionId、level(1-3)、topic、hint、explanation、sdg、videoId、source（資料來源與網址） |
 | `src/data/videos.json` | 教學影片 13 支：id（v01–v13）、topic、title、description、youtubeId、startSeconds、endSeconds、timeRange、url（經 `src/lib/videos.ts` 查詢、`videoEmbedUrl` 組出 YouTube 嵌入網址） |
-| `src/data/cards.json` | 機會／命運抉擇卡：id、deck、status、year、topic、title、meme、scenario、imageId、factLevels、options（A／B／C 三選項，每個選項含 label 與 outcomes 加權隨機結果表：weight、effect（GPU／風險）、outcome）、reveal（事實／脈絡／素養／討論／來源） |
-| `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path、kind、credit、sourceUrl、日期、rights、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時顯示原創替代圖） |
-| `src/data/crises.json` | 6 個合作危機：id、title、scenario、relatedCardIds、imageId、lesson、options（A／B／C 三選項，其中一個 `correct: true`） |
+| `src/data/cards.json` | 機會／命運迷因效果卡 21 張：id（`card-meme-01`～`21`）、deck（chance 10／fate 11）、status（一律 active，無備用卡）、topic、title、effect（只有 `gpu` 固定整數，值域 `config.cardGpuMin`～`cardGpuMax`）、explanation（繁中、先翻迷因再講素養）、imageId |
+| `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path（WebP）、kind（meme）、title、credit、sourceNote（可代替 sourceUrl，不得捏造 URL）、rights（classroom-use）、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時面板以真實文字完成套用） |
+| `src/data/tile-art.json` | 格位插畫登記 20 張：tileIndex、id、sourceFile（地圖.zip 原檔名）、path（runtime WebP）、printPath（列印 JPEG）、kind（tile-art）、credit、sourceNote、rights（original，專案原創）、alt、bytes、printBytes（經 `src/lib/tile-art.ts` 查詢，供 2D／3D／列印共用） |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |
 | `src/data/vision.json` | ArUco 字典、ID 範圍、角標參考座標、多幀門檻、缺角重試的前處理參數 |
@@ -34,13 +34,15 @@
 
 ## localStorage 玩家狀態
 
-- 主存檔 key：`monopoly-ai-save-v3`（版本化；v1／v2 不遷移、直接丟棄舊存檔）。
-- 撤回快照 key：`monopoly-ai-undo-v3`；內容為最多 12 筆的狀態快照陣列。
+- 主存檔 key：`monopoly-ai-save-v4`（版本化；v1／v2／v3 不遷移、直接丟棄舊存檔）。
+- 撤回快照 key：`monopoly-ai-undo-v4`；內容為最多 12 筆的狀態快照陣列。
 - 畫質偏好 key：`monopoly-ai-quality-v1`（與遊戲存檔分離）；結構 `{ mode: "auto" | "high" | "medium" | "low" }`，
   格式不合法時回 `auto`；清除存檔不重置此偏好。
-- 主存檔結構：`{ players[], bank, sharedRisk, turnIndex, turnSeq, phase, deckState, rngSeed, pending, savedAt }`；
-  `deckState` 含 `chance`／`fate`／`crisis` 三副牌，`pending` 可為 `quiz`／`card`／`crisis`。
-- `pending.kind === "crisis"` 時，`sharedRisk` 必為上限、危機含三個選項；重新整理回到同一個危機。
+- 主存檔結構：`{ players[], bank, turnIndex, turnSeq, phase, deckState, rngSeed, pending, savedAt }`；
+  `deckState` 只含 `chance`／`fate` 兩副牌，`pending` 可為 `quiz`／`card`；不得含 `sharedRisk`、
+  `stats.choices`、`stats.crises`、`deckState.crisis` 或 `PHASE.CRISIS`（出現即視為舊 v3 形狀丟棄）。
+- `pending.kind === "card"` 時卡片必須符合固定效果契約（只有 `effect.gpu` 整數且在
+  `config.cardGpuMin`～`cardGpuMax` 內，不得帶 `options`／`outcomes`）；重新整理回到同一張待套用卡片。
 - `pending.kind === "quiz"` 可帶 `hintUsed: true`（選填布林）：開啟影片提示即寫入並立刻存檔，
   答對獎勵折半四捨五入；重新整理不得重置為未使用，也不推入撤回快照。
 - **不存任何個人資訊**；無帳號、無 Cookie、無分析追蹤。
