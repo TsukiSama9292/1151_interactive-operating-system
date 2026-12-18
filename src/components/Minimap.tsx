@@ -5,6 +5,7 @@ import { createBoardSpace, minimapLayout, type MinimapCell } from "../lib/board-
 import { PIECE_SPECS } from "../lib/player-piece";
 import { TILE_ICONS } from "../lib/ui";
 import type { GameContext, GameState } from "../lib/types";
+import { tileArtFor } from "../lib/tile-art";
 
 interface MinimapProps {
   board: GameContext["board"];
@@ -38,6 +39,75 @@ function neighborOf(cells: MinimapCell[], current: MinimapCell, direction: Direc
       ? Math.abs(cell.row - current.row)
       : Math.abs(cell.col - current.col);
   return [...candidates].sort((a, b) => primary(a) - primary(b) || secondary(a) - secondary(b))[0] ?? null;
+}
+
+// 小地圖單格：有登記插畫時以插畫覆蓋格面（格名在 aria-label、編號與棋子浮在圖上）；
+// 載入失敗退回型別圖示。
+function MiniCell({
+  cell, tileName, here, players, currentPlayerId, isCurrent, isMoveTarget, tabIndex,
+  registerRef, onFocus, onClick,
+}: {
+  cell: MinimapCell;
+  tileName: string;
+  here: GameState["players"];
+  players: GameState["players"];
+  currentPlayerId: string | undefined;
+  isCurrent: boolean;
+  isMoveTarget: boolean;
+  tabIndex: number;
+  registerRef: (node: HTMLButtonElement | null) => void;
+  onFocus: () => void;
+  onClick: () => void;
+}) {
+  const art = tileArtFor(cell.index);
+  const [artFailed, setArtFailed] = useState(false);
+  const showArt = art !== null && !artFailed;
+  const names = here.map((player) => player.name).join("、");
+  return (
+    <button
+      ref={registerRef}
+      type="button"
+      data-index={cell.index}
+      tabIndex={tabIndex}
+      className={`mini-cell tile-${cell.type}${isCurrent ? " current" : ""}`}
+      style={{ gridRow: cell.row + 1, gridColumn: cell.col + 1 }}
+      aria-current={isCurrent ? "true" : undefined}
+      aria-label={`檢視 ${tileName}，格位 ${cell.index}${names ? `，${names} 在此` : ""}${isMoveTarget ? "，按 Enter 移動代表物（骰子落點）" : ""}`}
+      onFocus={onFocus}
+      onClick={onClick}
+    >
+      {showArt ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          className="tile-art-img"
+          src={art.path}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          onError={() => setArtFailed(true)}
+        />
+      ) : (
+        <span className="mini-icon" aria-hidden="true">{TILE_ICONS[cell.type] ?? "·"}</span>
+      )}
+      <span className="mini-index" aria-hidden="true">{cell.index}</span>
+      {here.length > 0 && (
+        <span className="mini-pieces" aria-hidden="true">
+          {here.map((player) => {
+            const index = players.findIndex((item) => item.id === player.id);
+            const spec = PIECE_SPECS[index];
+            return (
+              <span
+                key={player.id}
+                className={`mini-piece piece-${player.id}${player.id === currentPlayerId ? " current" : ""}`}
+              >
+                {spec?.number ?? index + 1}
+              </span>
+            );
+          })}
+        </span>
+      )}
+    </button>
+  );
 }
 
 export default function Minimap({
@@ -90,45 +160,24 @@ export default function Minimap({
       }}>
         {cells.map((cell) => {
           const here = players.filter((player) => player.position === cell.index);
-          const names = here.map((player) => player.name).join("、");
-          const isCurrent = here.some((player) => player.id === currentPlayer?.id);
-          const isMoveTarget = moveTarget === cell.index;
           return (
-            <button
+            <MiniCell
               key={cell.index}
-              ref={(node) => {
+              cell={cell}
+              tileName={space.byIndex[cell.index]?.name ?? `格位 ${cell.index}`}
+              here={here}
+              players={players}
+              currentPlayerId={currentPlayer?.id}
+              isCurrent={here.some((player) => player.id === currentPlayer?.id)}
+              isMoveTarget={moveTarget === cell.index}
+              tabIndex={focusIndex === cell.index ? 0 : -1}
+              registerRef={(node) => {
                 if (node) buttons.current.set(cell.index, node);
                 else buttons.current.delete(cell.index);
               }}
-              type="button"
-              data-index={cell.index}
-              tabIndex={focusIndex === cell.index ? 0 : -1}
-              className={`mini-cell tile-${cell.type}${isCurrent ? " current" : ""}`}
-              style={{ gridRow: cell.row + 1, gridColumn: cell.col + 1 }}
-              aria-current={isCurrent ? "true" : undefined}
-              aria-label={`檢視 ${space.byIndex[cell.index]?.name ?? `格位 ${cell.index}`}，格位 ${cell.index}${names ? `，${names} 在此` : ""}${isMoveTarget ? "，按 Enter 移動代表物（骰子落點）" : ""}`}
               onFocus={() => setFocusIndex(cell.index)}
               onClick={() => activate(cell.index)}
-            >
-              <span className="mini-icon" aria-hidden="true">{TILE_ICONS[cell.type] ?? "·"}</span>
-              <span className="mini-index" aria-hidden="true">{cell.index}</span>
-              {here.length > 0 && (
-                <span className="mini-pieces" aria-hidden="true">
-                  {here.map((player) => {
-                    const index = players.findIndex((item) => item.id === player.id);
-                    const spec = PIECE_SPECS[index];
-                    return (
-                      <span
-                        key={player.id}
-                        className={`mini-piece piece-${player.id}${player.id === currentPlayer?.id ? " current" : ""}`}
-                      >
-                        {spec?.number ?? index + 1}
-                      </span>
-                    );
-                  })}
-                </span>
-              )}
-            </button>
+            />
           );
         })}
       </div>

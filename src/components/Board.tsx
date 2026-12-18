@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { GameContext, GameState, Tile } from "../lib/types";
 import { TILE_ICONS, playerNumber, ringCell } from "../lib/ui";
 import { chipIslandSrc } from "../lib/art";
+import { tileArtFor } from "../lib/tile-art";
 
 interface BoardProps {
   board: GameContext["board"];
@@ -29,6 +30,67 @@ function tileSub(tile: Tile, rewards?: Record<string, number>): string {
   if (tile.type === "start") return "起點";
   if (tile.type === "jail") return "停留無事";
   return "";
+}
+
+// 單一格位：有登記插畫時以插畫取代可見名稱／圖示（名稱保留 sr-only），
+// 副標與玩家棋子改覆蓋在圖上；圖載入失敗或無登記時退回圖示＋名稱，不出現空白格。
+function TileCell({
+  tile, sub, here, enabled, onSelect, onKeyDown, registerRef,
+}: {
+  tile: Tile;
+  sub: string;
+  here: GameState["players"];
+  enabled: boolean;
+  onSelect: (index: number) => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  registerRef: (element: HTMLDivElement | null) => void;
+}) {
+  const art = tileArtFor(tile.index);
+  const [artFailed, setArtFailed] = useState(false);
+  const showArt = art !== null && !artFailed;
+  return (
+    <div
+      className={`cell tile tile-${tile.type}${showArt ? " has-art" : ""}`}
+      data-index={tile.index}
+      role="button"
+      tabIndex={enabled ? 0 : -1}
+      aria-label={`移動到${tile.name}，格位 ${tile.index}${sub ? `，${sub}` : ""}`}
+      aria-disabled={!enabled}
+      ref={registerRef}
+      onClick={() => enabled && onSelect(tile.index)}
+      onKeyDown={onKeyDown}
+    >
+      {showArt ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="tile-art-img"
+            src={art.path}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            onError={() => setArtFailed(true)}
+          />
+          <span className="label sr-only">{tile.name}</span>
+        </>
+      ) : (
+        <>
+          <span className="tile-icon" aria-hidden="true">{TILE_ICONS[tile.type] ?? "·"}</span>
+          <span className="label">{tile.name}</span>
+        </>
+      )}
+      {sub && <span className="sub">{sub}</span>}
+      {here.length > 0 && (
+        <div className="pieces">
+          {here.map((player) => (
+            <span className={`piece-dot piece-${player.id}`} key={player.id} title={player.name}>
+              {playerNumber(player.id)}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Board({ board, players, enabled, questionReward, onSelect }: BoardProps) {
@@ -79,19 +141,17 @@ export default function Board({ board, players, enabled, questionReward, onSelec
           const here = players.filter((player) => player.position === tile.index);
           const sub = tileSub(tile, questionReward);
           return (
-            <div
-              className={`cell tile tile-${tile.type}`}
+            <TileCell
               key={tile.index}
-              data-index={tile.index}
-              role="button"
-              tabIndex={enabled ? 0 : -1}
-              aria-label={`移動到${tile.name}，格位 ${tile.index}${sub ? `，${sub}` : ""}`}
-              aria-disabled={!enabled}
-              ref={(element) => {
+              tile={tile}
+              sub={sub}
+              here={here}
+              enabled={enabled}
+              onSelect={onSelect}
+              registerRef={(element) => {
                 if (element) cells.current.set(tile.index, element);
                 else cells.current.delete(tile.index);
               }}
-              onClick={() => enabled && onSelect(tile.index)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
@@ -103,20 +163,7 @@ export default function Board({ board, players, enabled, questionReward, onSelec
                   focusNeighbor(tile, event.key);
                 }
               }}
-            >
-              <span className="tile-icon" aria-hidden="true">{TILE_ICONS[tile.type] ?? "·"}</span>
-              <span className="label">{tile.name}</span>
-              {sub && <span className="sub">{sub}</span>}
-              {here.length > 0 && (
-                <div className="pieces">
-                  {here.map((player) => (
-                    <span className={`piece-dot piece-${player.id}`} key={player.id} title={player.name}>
-                      {playerNumber(player.id)}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            />
           );
         })
       )}

@@ -599,6 +599,44 @@ a.btn {
 .tile .label { font-weight: 600; }
 .tile .sub { color: var(--c-gold); font-variant-numeric: tabular-nums; font-size: 0.9em; }
 .tile-icon { font-size: 1.1em; line-height: 1; }
+/* 格位插畫覆蓋整格（裝飾圖，名稱由 sr-only 與 aria-label 保留）；副標與棋子浮在圖上。 */
+.tile-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tile.has-art .sub {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-1);
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--sp-1));
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-accent-strong);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+.tile.has-art .pieces {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  max-width: calc(100% - var(--sp-2));
+  overflow: hidden;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+}
+/* 小地圖格面同樣以插畫覆蓋；編號與棋子在DOM順序上浮於圖上。 */
+.mini-cell .tile-art-img { border-radius: inherit; }
 
 .tile-start    { border-color: var(--tile-start);    background: color-mix(in srgb, var(--tile-start) 12%, var(--c-surface)); }
 .tile-quiz     { border-color: var(--tile-quiz);     background: color-mix(in srgb, var(--tile-quiz) 12%, var(--c-surface)); }
