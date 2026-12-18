@@ -13,7 +13,6 @@ export const PHASE = {
   TRIGGER: "TRIGGER_TILE",
   QUIZ: "QUIZ",
   CARD: "CARD",
-  CRISIS: "CRISIS",
   OVER: "GAME_OVER",
 } as const;
 
@@ -92,25 +91,11 @@ function drawQuestion(state: any, questions: any, level: number) {
   return q;
 }
 
-// 合作危機牌堆：與卡片牌堆同規則，同局不重複，抽完才重新洗牌。
-function drawCrisis(state: any, crises: any) {
-  const all = Array.isArray(crises?.crises) ? crises.crises : [];
-  if (all.length === 0) return null;
-  if (state.deckState.crisis.length === 0) {
-    state.deckState.crisis.push(...shuffle(state, all.map((c: any) => c.id)));
-  }
-  const id = state.deckState.crisis.shift();
-  return all.find((c: any) => c.id === id) ?? null;
-}
-
 // ---------- 建局 ----------
 
-export function createGame({ players, config, board, cards, crises, seed = 12345 }: any) {
+export function createGame({ players, config, board, cards, seed = 12345 }: any) {
   if (!Array.isArray(players) || players.length < config.playersMin || players.length > config.playersMax) {
     throw new Error(`players must be ${config.playersMin}..${config.playersMax}`);
-  }
-  if (!Array.isArray(crises?.crises) || crises.crises.length === 0) {
-    throw new Error("crises data is required");
   }
   const startIndex = Math.floor((seed >>> 0) % players.length);
   const bank = config.gpuTotal - config.initialGPU * players.length;
@@ -131,20 +116,17 @@ export function createGame({ players, config, board, cards, crises, seed = 12345
         topics: {},
         wrongIds: [],
         attempts: [],
-        choices: [],
-        crises: { total: 0, success: 0 },
         wagers: { double: 0, correct: 0, wrong: 0 },
       },
     })),
     bank,
-    sharedRisk: 0,
     turnIndex: startIndex,
     turnSeq: 0,
     dice: 0,
     rngSeed: seed,
     rngIndex: 0,
     usedQuestions: [],
-    deckState: { chance: [], fate: [], crisis: [] },
+    deckState: { chance: [], fate: [] },
     pending: null,      // UI 必須呈現的事件
     banner: null,       // 全桌橫幅
     log: [],
@@ -154,7 +136,6 @@ export function createGame({ players, config, board, cards, crises, seed = 12345
   state.deckState = {
     chance: shuffle(state, cards.cards.filter((c: any) => c.deck === "chance" && c.status === "active").map((c: any) => c.id)),
     fate: shuffle(state, cards.cards.filter((c: any) => c.deck === "fate" && c.status === "active").map((c: any) => c.id)),
-    crisis: shuffle(state, (crises?.crises ?? []).map((c: any) => c.id)),
   };
   return state;
 }
@@ -344,178 +325,28 @@ export function resolveQuiz(state: any, { given, config, revealed, wager = false
   return settle(next, config);
 }
 
-// 抉擇卡：玩家必須明確選 A／B／C；每個選項有自己的結果機率表，
-// 選定後才用遊戲種子（rngSeed／rngIndex）抽出這次的結果與 GPU／共享風險效果。
-// 隨機結果只含 GPU 與共享風險，移動／暫停留給事件格。
-function findCardOption(card: any, optionId: string) {
-  const option = card?.options?.find((o: any) => o.id === optionId);
-  if (!option) throw new Error(`card option not found: ${optionId}`);
-  return option;
-}
-
-// 依權重抽出一個結果；只推進傳入 rng 物件的 rngIndex（呼叫端決定是否寫回狀態）。
-function pickCardOutcome(rng: any, option: any) {
-  const outcomes = Array.isArray(option?.outcomes) ? option.outcomes : [];
-  if (outcomes.length === 0) throw new Error(`card option ${option.id} has no outcomes`);
-  let total = 0;
-  for (const outcome of outcomes) {
-    if (!outcome || !Number.isInteger(outcome.weight) || outcome.weight <= 0) {
-      throw new Error(`invalid card outcome weight for option ${option.id}`);
-    }
-    total += outcome.weight;
-  }
-  let roll = nextRandom(rng) * total;
-  for (let i = 0; i < outcomes.length; i++) {
-    roll -= outcomes[i].weight;
-    if (roll < 0) return { outcomeIndex: i, outcome: outcomes[i] };
-  }
-  const last = outcomes.length - 1;
-  return { outcomeIndex: last, outcome: outcomes[last] };
-}
-
-// 提供 UI 在送出前預覽「這次會抽到什麼結果」：以複本推進 rngIndex，不改動遊戲狀態。
-// resolveCard 對同一份狀態會抽出相同結果，因此揭示內容與實際結算一致。
-export function rollCardOutcome(state: any, optionId: string): {
-  optionId: string; label: string; outcomeIndex: number; effect: any; outcome: string;
-} {
-  if (state.phase !== PHASE.CARD) throw new Error(`illegal transition: cannot roll card in ${state.phase}`);
-  const option = findCardOption(state.pending?.card, optionId);
-  const rngCursor = { rngSeed: state.rngSeed, rngIndex: state.rngIndex };
-  const picked = pickCardOutcome(rngCursor, option);
-  return {
-    optionId: option.id,
-    label: option.label,
-    outcomeIndex: picked.outcomeIndex,
-    effect: { ...(picked.outcome.effect ?? {}) },
-    outcome: picked.outcome.outcome,
-  };
-}
-
-export function resolveCard(state: any, ctx: any) {
-  const { config, optionId, crises } = ctx;
+// 迷因效果卡：抽到即進 CARD，玩家按「套用效果」後直接套用卡片的固定 GPU 效果。
+// 效果只信 pending.card.effect.gpu（UI 不得傳入數值）；正值由銀行撥付（不足只撥剩餘），
+// 負值繳回銀行最多扣到 0。結算交給 settle：歸零立即 GAME_OVER，否則直接換手。
+export function resolveCard(state: any, { config }: any) {
   if (state.phase !== PHASE.CARD) throw new Error(`illegal transition: cannot resolve card in ${state.phase}`);
   const next = clone(state);
   const p = current(next);
-  const { card } = next.pending;
-  const option = findCardOption(card, optionId);
-  const picked = pickCardOutcome(next, option);
-  const rolled = picked.outcome;
-
-  const effect = rolled.effect ?? {};
-  const gpu = typeof effect.gpu === "number" ? effect.gpu : 0;
-  const risk = typeof effect.risk === "number" ? effect.risk : 0;
-
-  let actualGpu = 0;
-  let gpuText = "";
-  if (gpu !== 0) {
-    const payout = applyGpuDelta(next, p, gpu);
-    actualGpu = gpu > 0 ? payout.actual : -payout.actual;
-    gpuText = payout.text;
+  const card = next.pending?.card;
+  const gpu = card?.effect?.gpu;
+  if (!card || !Number.isInteger(gpu)) {
+    throw new Error(`invalid card effect gpu for card ${card?.id ?? "?"}`);
   }
-  // 記錄實得／實繳，而非請求值；銀行發完時統計才不會高估。
-  const maxRisk = config.sharedRiskMax;
-  if (typeof maxRisk !== "number") throw new Error("missing sharedRiskMax in config");
-  const riskBefore = next.sharedRisk ?? 0;
-  next.sharedRisk = Math.max(0, Math.min(maxRisk, riskBefore + risk));
-  const actualRisk = next.sharedRisk - riskBefore;
-  const riskText = actualRisk === 0 ? "" : `風險 ${actualRisk > 0 ? "+" : "−"}${Math.abs(actualRisk)}`;
-  p.stats.choices.push({ cardId: card.id, optionId: option.id, gpu: actualGpu, risk: actualRisk });
-
-  const summary = [gpuText, riskText].filter(Boolean).join("・");
-  next.banner = `${p.name} 選擇「${option.label}」${summary ? `：${summary}` : ""}。${rolled.outcome}`;
-  next.log.push(`${p.name} 抽到「${card.title}」並選擇「${option.label}」${summary ? `（${summary}）` : ""}：${rolled.outcome}`);
-
-  // 風險滿點：先套用卡片 GPU、破產優先，再進入合作危機（危機不跳過當前玩家）。
-  if (next.sharedRisk >= maxRisk) {
-    next.pending = null;
-    if (p.gpu <= 0) {
-      p.gpu = 0;
-      return endGame(next, `${p.name} 破產，遊戲結束`);
-    }
-    const crisis = drawCrisis(next, crises);
-    if (!crisis) throw new Error("missing crisis data when shared risk reaches max");
-    next.pending = { kind: "crisis", crisis, triggerCardId: card.id };
-    next.phase = PHASE.CRISIS;
-    next.banner = `⚠️ AI 風險滿點：全桌進入合作危機「${crisis.title}」`;
-    next.log.push(`AI 風險達到 ${maxRisk}，觸發合作危機「${crisis.title}」`);
-    return next;
+  if (
+    typeof config?.cardGpuMin === "number" && typeof config?.cardGpuMax === "number" &&
+    (gpu < config.cardGpuMin || gpu > config.cardGpuMax)
+  ) {
+    throw new Error(`card effect gpu out of range for card ${card.id}: ${gpu}`);
   }
-
-  return settle(next, config);
-}
-
-// 合作危機：全桌共用一個情境，選出較好的治理做法。
-// 成功風險歸零、全桌由銀行加 GPU；失敗風險降半、全桌繳回 GPU。
-// 危機結束才 SETTLE 換手；任一玩家因失敗破產則立即結束。
-export function resolveCrisis(state: any, { config, optionId }: any) {
-  if (state.phase !== PHASE.CRISIS) throw new Error(`illegal transition: cannot resolve crisis in ${state.phase}`);
-  if (state.pending?.kind !== "crisis") throw new Error("illegal transition: crisis pending is missing");
-  const next = clone(state);
-  const { crisis } = next.pending;
-  const option = crisis.options?.find((o: any) => o.id === optionId);
-  if (!option) throw new Error(`crisis option not found: ${optionId}`);
-
-  const success = option.correct === true;
-  for (const p of next.players) {
-    p.stats.crises.total += 1;
-    if (success) p.stats.crises.success += 1;
-  }
-
-  if (success) {
-    const gain = config.crisisSuccessGpu;
-    if (!Number.isInteger(gain) || gain < 0) throw new Error("invalid crisisSuccessGpu in config");
-    next.sharedRisk = 0;
-    let truncated = false;
-    let actualTotal = 0;
-    const gains: string[] = [];
-    for (const p of next.players) {
-      const payout = applyGpuDelta(next, p, gain);
-      truncated = truncated || payout.truncated;
-      actualTotal += payout.actual;
-      gains.push(`${p.name} +${payout.actual}`);
-    }
-    const gainText = truncated ? `全桌共 +${actualTotal} GPU（銀行不足，只撥剩餘）` : `全桌各 +${gain} GPU`;
-    next.banner = `🤝 合作危機成功「${crisis.title}」：風險歸零，${gainText}。${option.outcome}解析：${crisis.lesson}`;
-    next.log.push(`合作危機「${crisis.title}」成功（${option.id}．${option.label}）：風險歸零，${gainText}（${gains.join("、")}）`);
-    next.log.push(`解析：${crisis.lesson}`);
-    next.pending = null;
-    next.phase = PHASE.TRIGGER;
-    return settle(next, config);
-  }
-
-  const rawPenalty = config.crisisFailureGpu;
-  const riskAfter = config.crisisFailureRisk;
-  if (!Number.isInteger(rawPenalty) || rawPenalty > 0) throw new Error("invalid crisisFailureGpu in config");
-  if (!Number.isInteger(riskAfter) || riskAfter < 0) throw new Error("invalid crisisFailureRisk in config");
-  const penalty = Math.abs(rawPenalty);
-  const maxRisk = config.sharedRiskMax;
-  if (!Number.isInteger(maxRisk) || maxRisk <= 0) throw new Error("invalid sharedRiskMax in config");
-  next.sharedRisk = Math.max(0, Math.min(maxRisk, riskAfter));
-
-  const paid: string[] = [];
-  let actualTotal = 0;
-  let short = false;
-  for (const p of next.players) {
-    const payout = applyGpuDelta(next, p, -penalty);
-    actualTotal += payout.actual;
-    short = short || payout.actual < penalty;
-    paid.push(`${p.name} −${payout.actual}`);
-  }
-  const paidText = short ? `全桌共 −${actualTotal} GPU（部分玩家餘額不足）` : `全桌各 −${penalty} GPU`;
-  const correct = crisis.options.find((o: any) => o.correct === true);
-  const correction = correct ? `較佳做法「${correct.label}」。` : "";
-  next.banner = `💥 合作危機失敗「${crisis.title}」：風險降為 ${next.sharedRisk}，${paidText}。${option.outcome}${correction}解析：${crisis.lesson}`;
-  next.log.push(`合作危機「${crisis.title}」失敗（${option.id}．${option.label}）：風險降為 ${next.sharedRisk}，${paidText}（${paid.join("、")}）`);
-  if (correct) next.log.push(`正確做法「${correct.label}」：${correct.outcome}`);
-  next.log.push(`解析：${crisis.lesson}`);
-
-  const bankrupt = next.players.filter((p: any) => p.gpu <= 0);
-  if (bankrupt.length > 0) {
-    for (const p of bankrupt) p.gpu = 0;
-    return endGame(next, `💥 合作危機失敗：${bankrupt.map((p: any) => p.name).join("、")} 破產，遊戲結束`);
-  }
-  next.pending = null;
-  next.phase = PHASE.TRIGGER;
+  const payout = gpu !== 0 ? applyGpuDelta(next, p, gpu) : null;
+  const gpuText = payout ? payout.text : "±0 GPU";
+  next.banner = `${p.name} 抽到「${card.title}」：${gpuText}。${card.explanation ?? ""}`;
+  next.log.push(`${p.name} 抽到「${card.title}」套用固定效果（${gpuText}）`);
   return settle(next, config);
 }
 

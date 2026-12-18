@@ -2,7 +2,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import configData from "../src/data/config.json" with { type: "json" };
 import questionsData from "../src/data/questions.json" with { type: "json" };
-import crisesData from "../src/data/crises.json" with { type: "json" };
 import { CAMERA_DEFAULTS } from "../src/lib/board-space";
 
 function watchErrors(page: Page) {
@@ -56,7 +55,7 @@ async function freezeClock(page: Page) {
   await page.clock.pauseAt(frozen);
 }
 
-// 結算目前面板：答題先看結果再按「繼續」、抽卡按知道了；遊戲結束面板直接返回。
+// 結算目前面板：答題先看結果再按「繼續」、抽卡按「套用效果」；遊戲結束面板直接返回。
 async function resolveModal(page: Page) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -67,10 +66,9 @@ async function resolveModal(page: Page) {
     await dialog.getByRole("button", { name: /^[A-D]．/ }).first().click();
     await dialog.getByRole("button", { name: "送出答案" }).click();
     await dialog.getByRole("button", { name: "繼續" }).click();
-  } else if (await dialog.getByRole("group", { name: "選擇一個做法" }).count()) {
-    // 抉擇卡：先選 A，再從揭示頁按繼續。
-    await dialog.getByRole("button", { name: /^A．/ }).click();
-    await dialog.getByRole("button", { name: "繼續" }).click();
+  } else if (await dialog.getByRole("button", { name: "套用效果" }).count()) {
+    // 迷因效果卡：直接套用固定效果。
+    await dialog.getByRole("button", { name: "套用效果" }).click();
   } else {
     await dialog.getByRole("button", { name: "知道了" }).click();
   }
@@ -141,17 +139,17 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
   await page.goto("/");
   await page.evaluate((setup) => {
     const state = JSON.parse(setup);
-    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(state));
+    localStorage.setItem("monopoly-ai-save-v4", JSON.stringify(state));
   }, JSON.stringify((() => {
     const base: Record<string, unknown> = {
       phase: "WAIT_ROLL",
       players: [
-        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
-        { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
+        { id: "p1", name: "玩家 1", gpu: 1, position: 0, skipTurns: 0, stats: { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }], wagers: { double: 0, correct: 0, wrong: 0 } } },
+        { id: "p2", name: "玩家 2", gpu: 5, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } } },
       ],
       turnIndex: 0, turnSeq: 0, dice: 0, rngSeed: 42, rngIndex: 0, usedQuestions: ["q-choice-01"],
-      deckState: { chance: [], fate: [], crisis: [] }, pending: null, banner: null, log: [],
-      winnerIds: [], sharedRisk: 0, boardSize: 20, savedAt: Date.now(),
+      deckState: { chance: [], fate: [] }, pending: null, banner: null, log: [],
+      winnerIds: [], boardSize: 20, savedAt: Date.now(),
     };
     mutate(base);
     // 銀行制：存檔必須滿足「玩家持有 + 銀行 = 總量」，種子依 mutate 後的玩家 GPU 重算。
@@ -167,15 +165,15 @@ async function seedState(page: Page, mutate: (state: Record<string, unknown>) =>
 }
 
 async function readSave(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}"));
+  return page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v4") ?? "{}"));
 }
 
 // 固定第一顆骰為 1（seed 42、rngIndex 14）：從 GO 出發自動走到格 1（題目・基礎）。
 async function seedRollOne(page: Page) {
   await seedState(page, (state) => {
     state.players = [
-      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
-      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
+      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } } },
+      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } } },
     ];
     state.turnIndex = 0;
     state.rngSeed = 42;
@@ -213,8 +211,8 @@ async function playToBankruptcy(page: Page, playerCount: 2 | 4) {
       // 其餘玩家同分並列用：答對 1、答錯 1，以驗證 rankPlayers 並列合併與第一列顯示全部姓名；
       // 2 人局時玩家 2 即唯一勝者，不受並列斷言影響。
       stats: i === 0
-        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } }
-        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-choice-05"], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }, { questionId: "q-choice-05", given: "B", optionId: "B", correct: false }], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
+        ? { correct: 1, wrong: 0, topics: { "ai-basics": 1 }, wrongIds: [], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }], wagers: { double: 0, correct: 0, wrong: 0 } }
+        : { correct: 1, wrong: 1, topics: { "ai-basics": 1 }, wrongIds: ["q-choice-05"], attempts: [{ questionId: "q-choice-01", given: "D", optionId: "D", correct: true }, { questionId: "q-choice-05", given: "B", optionId: "B", correct: false }], wagers: { double: 0, correct: 0, wrong: 0 } },
     }));
     state.turnIndex = 0;
   });
@@ -281,7 +279,7 @@ test("假 CV 全流程：擲骰→自動移動→答題結算→換手→存檔"
   await resolveModal(page);
 
   await expect(page.locator('.player[aria-current="true"]')).toContainText("玩家 2");
-  expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v3"))).toBe(true);
+  expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v4"))).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -367,14 +365,14 @@ test("小地圖：點格位只移動相機，不改遊戲狀態", async ({ page 
   await openMinimap(page);
   await page.getByRole("button", { name: "顯示玩家詳情" }).click();
   const beforeView = await canvas.screenshot();
-  const before = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v3"));
+  const before = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v4"));
 
   await page.getByRole("button", { name: /檢視 題目・進階，格位 3/ }).click();
   await page.waitForTimeout(700);
   // 相機真的飛到該格：同一張畫布的前後畫面必須不同。
   expect((await canvas.screenshot()).equals(beforeView)).toBe(false);
 
-  const after = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v3"));
+  const after = await page.evaluate(() => localStorage.getItem("monopoly-ai-save-v4"));
   expect(after).toBe(before);
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -392,7 +390,7 @@ test("小地圖：移動階段點骰子落點才移動代表物", async ({ page 
   await page.evaluate(async () => {
     const deadline = Date.now() + 8000;
     while (true) {
-      const phase = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}").phase;
+      const phase = JSON.parse(localStorage.getItem("monopoly-ai-save-v4") ?? "{}").phase;
       const cell = document.querySelector<HTMLButtonElement>('.minimap button[data-index="3"]');
       if (phase === "MOVING" && cell) {
         cell.click();
@@ -514,7 +512,7 @@ test("入監：違規訓練移到監獄格，下一輪暫停並可跳過", async
   await page.getByRole("button", { name: "擲骰" }).click();
   await pickTile(page, 14);
   await expect(page.getByText(/進入監獄並暫停/)).toBeVisible();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}"));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v4") ?? "{}"));
   const jailedIdx = saved.players.findIndex((p: { skipTurns: number }) => p.skipTurns > 0);
   expect(jailedIdx).toBeGreaterThanOrEqual(0);
   expect(saved.players[jailedIdx].position).toBe(10);
@@ -541,8 +539,8 @@ test("假 CV 落點不一致時忽略提示，手動確認可覆蓋到指定格"
   // 但 freshGame 會重開局無 seed 控制；改用 seedState 並直接 goto 帶參數。
   await seedState(page, (state) => {
     state.players = [
-      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
-      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } } },
+      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } } },
+      { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } } },
     ];
     state.turnIndex = 0;
     state.rngSeed = 42;
@@ -579,7 +577,7 @@ test("撤回：結算後可回到答題前，重新整理後快照仍在", async
   await expect(page.getByRole("button", { name: "撤回" })).toBeEnabled();
   await page.getByRole("button", { name: "撤回" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  const phase = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}").phase);
+  const phase = await page.evaluate(() => JSON.parse(localStorage.getItem("monopoly-ai-save-v4") ?? "{}").phase);
   expect(phase).toBe("QUIZ");
   expect(errors).toEqual([]);
 });
@@ -831,11 +829,11 @@ test("3D 素材載入失敗：保留替代模型、顯示提示，仍可擲骰�
   expect(errors.filter((message) => !message.includes("net::ERR_FAILED"))).toEqual([]);
 });
 
-test("卡片危機加碼連續流程並推進到破產結算（工單 19）", async ({ page }) => {
+test("迷因卡加碼連續流程並推進到破產結算", async ({ page }) => {
   const errors = watchErrors(page);
-  // 植入：p1 在機會格前一格、共享風險 5、指定機會卡（A 選項 risk+1）與危機牌（正解 A）。
+  // 植入：p1 在機會格前一張、指定機會卡 card-meme-06（固定 +2 GPU）。
   await seedState(page, (state) => {
-    const blank = { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } };
+    const blank = { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } };
     state.players = [
       { id: "p1", name: "玩家 1", gpu: 3, position: 4, skipTurns: 0, stats: structuredClone(blank) },
       { id: "p2", name: "玩家 2", gpu: 3, position: 0, skipTurns: 0, stats: structuredClone(blank) },
@@ -843,32 +841,22 @@ test("卡片危機加碼連續流程並推進到破產結算（工單 19）", as
     state.turnIndex = 0;
     state.rngSeed = 42;
     state.rngIndex = 14;
-    state.sharedRisk = 5;
-    state.deckState = { chance: ["card-23-01"], fate: [], crisis: ["crisis-deepfake"] };
+    state.deckState = { chance: ["card-meme-06"], fate: [] };
   });
 
-  // 擲骰後手動落在機會格（格 5）抽卡，選 A（risk+1 → 滿上限先結卡再進危機）。
+  // 擲骰後手動落在機會格（格 5）抽卡，按「套用效果」直接結算（無選項、無危機）。
   await page.getByRole("button", { name: "擲骰" }).click();
   await pickTile(page, 5);
   const cardDialog = page.getByRole("dialog");
   await expect(cardDialog).toBeVisible({ timeout: 30000 });
-  await cardDialog.getByRole("button", { name: /^A．/ }).click();
-  await cardDialog.getByRole("button", { name: "繼續" }).click();
+  await cardDialog.getByRole("button", { name: "套用效果" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15000 });
+  await expect(page.locator(".banner")).toContainText(/\+2 GPU/);
 
-  // 合作危機：選正解（crisis-deepfake 正解 A）並送出全桌決定。
-  const crisis = (crisesData.crises as { id: string; options: { id: string; correct?: boolean }[] }[])
-    .find((c) => c.id === "crisis-deepfake")!;
-  const correctOption = crisis.options.find((o) => o.correct)!;
-  const crisisDialog = page.getByRole("dialog");
-  await expect(crisisDialog.getByText(/合作危機/)).toBeVisible({ timeout: 30000 });
-  await crisisDialog.getByRole("button", { name: new RegExp(`^${correctOption.id}．`) }).click();
-  await crisisDialog.getByRole("button", { name: "送出全桌決定" }).click();
-  await expect(page.locator(".banner")).toContainText(/合作危機/);
-
-  const afterCrisis = await readSave(page);
-  expect(afterCrisis.sharedRisk).toBe(0);
-  expect(afterCrisis.players[0].stats.crises.success).toBe(1);
-  expect(afterCrisis.players[0].gpu).toBeGreaterThan(3);
+  const afterCard = await readSave(page);
+  expect(afterCard.sharedRisk).toBeUndefined();
+  expect(afterCard.deckState.crisis).toBeUndefined();
+  expect(afterCard.players[0].gpu).toBe(5);
 
   // 下一回合（p2）答題加碼：選「算力加碼」並答對。
   await playQuizTile(page, 1);
@@ -890,11 +878,11 @@ test("卡片危機加碼連續流程並推進到破產結算（工單 19）", as
 
   // 同一局推進到勝負結算：p1 壓到 1 GPU（銀行等量回補），答錯 -1 破產，玩家 2 勝出。
   await page.evaluate((gpuTotal) => {
-    const state = JSON.parse(localStorage.getItem("monopoly-ai-save-v3") ?? "{}");
+    const state = JSON.parse(localStorage.getItem("monopoly-ai-save-v4") ?? "{}");
     state.players[0].gpu = 1;
     const heldNow = state.players.reduce((sum: number, p: { gpu: number }) => sum + p.gpu, 0);
     state.bank = gpuTotal - heldNow;
-    localStorage.setItem("monopoly-ai-save-v3", JSON.stringify(state));
+    localStorage.setItem("monopoly-ai-save-v4", JSON.stringify(state));
   }, configData.gpuTotal);
   await page.reload();
   await waitForBoardAssets(page);
@@ -922,6 +910,6 @@ test("離線操作：套件已本機安裝，斷網仍能完成一回合", async
   await resolveModal(page);
 
   await expect(page.getByRole("button", { name: "擲骰" })).toBeEnabled();
-  expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v3"))).toBe(true);
+  expect(await page.evaluate(() => !!localStorage.getItem("monopoly-ai-save-v4"))).toBe(true);
   expect(errors).toEqual([]);
 });

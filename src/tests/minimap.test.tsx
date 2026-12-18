@@ -3,12 +3,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import Minimap from "../components/Minimap";
-import { board, cards, config, crises } from "../lib/data";
+import { board, cards, config } from "../lib/data";
 import { attachBoard, createGame } from "../lib/core";
 import { TILE_ICONS } from "../lib/ui";
 
 function state() {
-  const game = attachBoard(createGame({ players: ["玩家 1", "玩家 2"], config, board, cards, crises, seed: 7 }), board);
+  const game = attachBoard(createGame({ players: ["玩家 1", "玩家 2"], config, board, cards, seed: 7 }), board);
   game.players[1].position = 3;
   game.turnIndex = 0;
   return game;

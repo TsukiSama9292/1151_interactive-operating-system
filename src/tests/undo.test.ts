@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import {
   PHASE, attachBoard, createGame, gpuCensus, movePlayer, resolveQuiz, rollDice, triggerTile,
 } from "../lib/core";
-import { config, board, cards, crises, questions } from "../lib/data";
+import { config, board, cards, questions } from "../lib/data";
 import { popSnapshot, pushSnapshot, sealSnapshots, snapshotOf, undoStatus } from "../lib/undo";
 import type { GameState } from "../lib/types";
 
 const newGame = (names = ["A", "B"], seed = 42) =>
-  attachBoard(createGame({ players: names, config, board, cards, crises, seed }), board);
+  attachBoard(createGame({ players: names, config, board, cards, seed }), board);
 
 const rollTo = (state: GameState, tile: number) => {
   const s = structuredClone(state);

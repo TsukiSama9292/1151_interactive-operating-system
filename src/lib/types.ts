@@ -44,53 +44,20 @@ export interface Video {
   url: string;
 }
 
+/** 固定效果卡：只有 GPU 一項效果（值域由 config.cardGpuMin～cardGpuMax 約束）。 */
 export interface CardEffect {
-  gpu?: number;
-  risk?: number;
-}
-
-export interface CardOutcome {
-  /** 相對權重（正整數，同一選項的權重和為 100）。 */
-  weight: number;
-  effect: CardEffect;
-  outcome: string;
-}
-
-export interface CardOption {
-  id: "A" | "B" | "C";
-  label: string;
-  outcomes: CardOutcome[];
-}
-
-export interface CardRoll {
-  optionId: string;
-  label: string;
-  outcomeIndex: number;
-  effect: CardEffect;
-  outcome: string;
-}
-
-export interface CardReveal {
-  facts: string;
-  context: string;
-  lesson: string;
-  discussion: string;
-  sources: { name: string; url: string; date: string }[];
+  gpu: number;
 }
 
 export interface Card {
   id: string;
   deck: "chance" | "fate";
-  status: "active" | "reserve";
-  year: number | "evergreen";
+  status: "active";
   topic: string;
   title: string;
-  meme: string;
-  scenario: string;
-  imageId: string | null;
-  factLevels: ("verified" | "meme" | "unsettled" | "ai-generated")[];
-  options: CardOption[];
-  reveal: CardReveal;
+  effect: CardEffect;
+  explanation: string;
+  imageId: string;
 }
 
 export interface QuizAttempt {
@@ -117,8 +84,6 @@ export interface PlayerStats {
   topics: Record<string, number>;
   wrongIds: string[];
   attempts: QuizAttempt[];
-  choices: { cardId: string; optionId: string; gpu: number; risk: number }[];
-  crises: { total: number; success: number };
   wagers: { double: number; correct: number; wrong: number };
 }
 
@@ -134,25 +99,7 @@ export interface Player {
 export type Pending =
   | { kind: "quiz"; question: Question; tileIndex?: number; hintUsed?: boolean }
   | { kind: "card"; card: Card; deck: string }
-  | { kind: "crisis"; crisis: Crisis; triggerCardId: string }
   | null;
-
-export interface CrisisOption {
-  id: string;
-  label: string;
-  correct: boolean;
-  outcome: string;
-}
-
-export interface Crisis {
-  id: string;
-  title: string;
-  scenario: string;
-  relatedCardIds: string[];
-  imageId: string | null;
-  lesson: string;
-  options: CrisisOption[];
-}
 
 // 視覺辨識只回「哪個 ArUco ID 的代表物到了哪一格」，不含畫面或個資。
 export interface DetectedTile {
@@ -166,7 +113,6 @@ export interface GameState {
   phase: Phase;
   players: Player[];
   bank: number;
-  sharedRisk: number;
   turnIndex: number;
   turnSeq: number;
   dice: number;
@@ -178,7 +124,7 @@ export interface GameState {
   rngSeed: number;
   rngIndex: number;
   usedQuestions: string[];
-  deckState: { chance: string[]; fate: string[]; crisis: string[] };
+  deckState: { chance: string[]; fate: string[] };
   _board?: { tiles: Tile[] };
 }
 
@@ -194,14 +140,8 @@ export interface GameConfig {
   diceRollMs: number;
   walkStepMs: number;
   wagerMultiplier: number;
-  sharedRiskMax: number;
-  crisisSuccessGpu: number;
-  crisisFailureGpu: number;
-  crisisFailureRisk: number;
   cardGpuMin: number;
   cardGpuMax: number;
-  cardRiskMin: number;
-  cardRiskMax: number;
 }
 
 export interface GameContext {
@@ -209,7 +149,6 @@ export interface GameContext {
   board: { size: number; tiles: Tile[] };
   questions: { questions: Question[] };
   cards: { cards: Card[] };
-  crises: { crises: Crisis[] };
   vision: {
     dictionary: string;
     cornerIds: number[];

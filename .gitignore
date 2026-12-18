@@ -34,3 +34,7 @@ __pycache__/
 
 # Demo 專用 AR 名人公仔（AR_quartet.zip／AR_trio.zip；授權未釐清，模型不進版控）
 public/assets/models/ar-characters/
+
+# 原始素材 zip（不進版控；卡圖與插畫由腳本從本機 zip 重建）
+finish.zip
+地圖.zip

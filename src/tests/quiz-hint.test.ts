@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import {
   PHASE, attachBoard, createGame, gpuCensus, hintedReward, quizReward, resolveQuiz,
 } from "../lib/core";
-import { config, board, questions, cards, crises } from "../lib/data";
+import { config, board, questions, cards } from "../lib/data";
 
 function newGame() {
-  return attachBoard(createGame({ players: ["甲", "乙"], config, board, cards, crises, seed: 42 }), board);
+  return attachBoard(createGame({ players: ["甲", "乙"], config, board, cards, seed: 42 }), board);
 }
 
 const questionAt = (level: number) =>

@@ -5,10 +5,10 @@ import {
   PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
   resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn, gpuCensus,
 } from "../lib/core";
-import { config, board, questions, cards, crises } from "../lib/data";
+import { config, board, questions, cards } from "../lib/data";
 
 const newGame = (names = ["A", "B"], seed = 42) =>
-  attachBoard(createGame({ players: names, config, board, cards, crises, seed }), board);
+  attachBoard(createGame({ players: names, config, board, cards, seed }), board);
 
 function rollTo(state: any, targetTile: any) {
   const s = structuredClone(state);
@@ -34,15 +34,9 @@ function wrongAnswerOf(state: any) {
 }
 
 
-function withSingleOutcome(cardObj: any, optionId: string, effect: Record<string, unknown>) {
-  return {
-    ...cardObj,
-    options: cardObj.options.map((option: any) =>
-      option.id === optionId
-        ? { ...option, outcomes: [{ weight: 100, effect, outcome: "測試結果。" }] }
-        : option
-    ),
-  };
+// 改寫 pending 卡的固定效果，讓測試不依賴正式卡池抽到的內容。
+function withFixedEffect(cardObj: any, gpu: number) {
+  return { ...cardObj, effect: { gpu } };
 }
 
 test("建局：小額 GPU、人數邊界、無舊欄位", () => {
@@ -253,9 +247,8 @@ test("監獄：違規訓練移到 10 號格並暫停；平常停留無事", () =
   assert.equal(visited.turnIndex, 1);
 });
 
-test("命運/機會角落抽卡：三個選項、選擇後隨機結算並換手", () => {
-  // 直接改寫 pending 卡的選項效果，確保測試不依賴正式卡池內容。
-  const resolveWith = (tileIndex: number, effect: Record<string, unknown>, optionId = "A") => {
+test("機會/命運抽卡：套用固定 GPU 效果後直接換手，沒有選項與風險欄位", () => {
+  const resolveWith = (tileIndex: number, gpu: number) => {
     let s = newGame();
     s = rollTo(s, tileIndex);
     s = triggerTile(s, { board, questions, cards, config });
@@ -263,27 +256,24 @@ test("命運/機會角落抽卡：三個選項、選擇後隨機結算並換手"
     const via = structuredClone(s);
     via.pending = {
       ...via.pending,
-      card: withSingleOutcome(via.pending.card, optionId, effect),
+      card: withFixedEffect(via.pending.card, gpu),
     };
-    return resolveCard(via, { config, optionId });
+    return resolveCard(via, { config });
   };
 
-  const gpuCard = resolveWith(5, { gpu: 2, risk: 1 });
-  assert.equal(gpuCard.players[0].gpu, 5);
-  assert.equal(gpuCard.sharedRisk, 1);
-  assert.equal(gpuCard.players[0].stats.choices[0].optionId, "A");
-  assert.equal(gpuCard.turnIndex, 1);
-  assert.equal(gpuCard.pending, null);
+  const gain = resolveWith(5, 2);
+  assert.equal(gain.players[0].gpu, 5);
+  assert.equal(gain.players[0].position, 5);
+  assert.equal(gain.sharedRisk, undefined);
+  assert.equal(gain.players[0].stats.choices, undefined);
+  assert.equal(gain.turnIndex, 1);
+  assert.equal(gain.pending, null);
 
-  // 選 B 降低風險：效果只影響 GPU 與風險，不移動棋子。
-  const calming = resolveWith(15, { gpu: 0, risk: -1 }, "B");
-  assert.equal(calming.players[0].position, 15);
-  assert.equal(calming.sharedRisk, 0);
-  assert.equal(calming.turnIndex, 1);
-
-  // 風險不會低於 0。
-  const floored = resolveWith(15, { risk: -3 }, "B");
-  assert.equal(floored.sharedRisk, 0);
+  const loss = resolveWith(15, -1);
+  assert.equal(loss.players[0].gpu, 2);
+  assert.equal(loss.players[0].position, 15);
+  assert.equal(loss.turnIndex, 1);
+  assert.equal(loss.pending, null);
 });
 
 test("卡牌 -3 致歸零立即結束", () => {
@@ -292,9 +282,9 @@ test("卡牌 -3 致歸零立即結束", () => {
   s = triggerTile(s, { board, questions, cards, config });
   s.pending = {
     ...s.pending,
-    card: withSingleOutcome(s.pending.card, "A", { gpu: -3 }),
+    card: withFixedEffect(s.pending.card, -3),
   };
-  const done = resolveCard(s, { config, optionId: "A" });
+  const done = resolveCard(s, { config });
   assert.equal(done.phase, PHASE.OVER);
   assert.equal(done.players[0].gpu, 0);
   assert.ok(done.winnerIds.includes("p2"));
@@ -325,7 +315,7 @@ test("同 seed 可重現：骰子、抽題、抽牌序列一致", () => {
       if (s.players[s.turnIndex].skipTurns > 0) { s = passSkippedTurn(s); continue; }
       s = triggerTile(movePlayer(rollDice(s, config), config), { board, questions, cards, config });
       if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { given: answerOf(s), config });
-      else if (s.phase === PHASE.CARD) s = resolveCard(s, { config, optionId: "A" });
+      else if (s.phase === PHASE.CARD) s = resolveCard(s, { config });
     }
     return s;
   };
@@ -335,20 +325,33 @@ test("同 seed 可重現：骰子、抽題、抽牌序列一致", () => {
   assert.deepEqual(a.deckState, b.deckState);
 });
 
-test("牌堆抽完才洗回（兩副獨立）", () => {
-  let s = newGame();
-  const chanceCount = (cards as any).cards.filter((c: any) => c.deck === "chance").length;
-  for (let i = 0; i < chanceCount + 1; i++) {
-    const t = rollTo(structuredClone(s), 5);
+test("牌堆抽完才洗回：兩副各自一輪不重複，抽完下一張來自新洗牌", () => {
+  const drawCycle = (tileIndex: number, deck: "chance" | "fate") => {
+    let s = newGame();
+    const expected = (cards as any).cards.filter((c: any) => c.deck === deck).map((c: any) => c.id);
+    const drawn: string[] = [];
+    for (let i = 0; i < expected.length; i++) {
+      const t = rollTo(structuredClone(s), tileIndex);
+      s = triggerTile(t, { board, questions, cards, config });
+      assert.equal(s.phase, PHASE.CARD);
+      drawn.push(s.pending.card.id);
+      // 此測試只驗牌堆；固定零效果避免中途破產。
+      s.pending.card = withFixedEffect(structuredClone(s.pending.card), 0);
+      s = resolveCard(s, { config });
+      assert.notEqual(s.phase, PHASE.OVER);
+      s.turnIndex = 0; // 測試重置回合方便連抽
+    }
+    assert.equal(new Set(drawn).size, expected.length, `${deck} 一輪應不重複`);
+    assert.deepEqual(new Set(drawn), new Set(expected), `${deck} 一輪應抽齊整副`);
+    assert.equal(s.deckState[deck].length, 0, `${deck} 抽完應為空待洗`);
+    // 下一張觸發洗回，新牌堆以完整牌組重建後抽出一張。
+    const t = rollTo(structuredClone(s), tileIndex);
     s = triggerTile(t, { board, questions, cards, config });
     assert.equal(s.phase, PHASE.CARD);
-    // 此測試只驗牌堆洗回；固定零效果避免隨機結果在中途觸發危機或破產。
-    s.pending.card = withSingleOutcome(structuredClone(s.pending.card), "A", {});
-    s = resolveCard(s, { config, optionId: "A" });
-    if (s.phase === PHASE.OVER) break;
-    s.turnIndex = 0; // 測試重置回合方便連抽
-  }
-  assert.ok(s.deckState.chance.length <= chanceCount);
+    assert.equal(s.deckState[deck].length, expected.length - 1);
+  };
+  drawCycle(5, "chance");
+  drawCycle(15, "fate");
 });
 
 test("暫停不疊加：已有 skipTurns 時再觸發停機維護仍為 1", () => {
@@ -377,14 +380,14 @@ test("GPU overshoot 夾零：GPU 1 遇卡牌 -3 仍歸零結束", () => {
   assert.equal(s.phase, PHASE.CARD);
   s.pending = {
     ...s.pending,
-    card: withSingleOutcome(s.pending.card, "A", { gpu: -3 }),
+    card: withFixedEffect(s.pending.card, -3),
   };
-  const done = resolveCard(s, { config, optionId: "A" });
+  const done = resolveCard(s, { config });
   assert.equal(done.phase, PHASE.OVER);
   assert.equal(done.players[0].gpu, 0);
 });
 
-test("扣至歸零時即使同時加風險，破產仍優先結束並記錄抉擇", () => {
+test("扣至歸零立即結束，且不寫入已退場的選項／風險統計欄位", () => {
   let s = newGame();
   s = structuredClone(s);
   s = setGpu(s, 0, 1);
@@ -392,13 +395,27 @@ test("扣至歸零時即使同時加風險，破產仍優先結束並記錄抉�
   s = triggerTile(s, { board, questions, cards, config });
   s.pending = {
     ...s.pending,
-    card: withSingleOutcome(s.pending.card, "A", { gpu: -1, risk: 2 }),
+    card: withFixedEffect(s.pending.card, -1),
   };
-  const done = resolveCard(s, { config, optionId: "A" });
+  const done = resolveCard(s, { config });
   assert.equal(done.phase, PHASE.OVER);
   assert.equal(done.players[0].gpu, 0);
-  assert.equal(done.sharedRisk, 2);
-  assert.equal(done.players[0].stats.choices[0].gpu, -1);
+  assert.equal(done.sharedRisk, undefined);
+  assert.equal(done.players[0].stats.choices, undefined);
+  assert.equal(done.players[0].stats.crises, undefined);
+});
+
+test("卡牌非法狀態：非 CARD 不可套用、效果非整數或超出 config 值域丟例外", () => {
+  const s0 = newGame();
+  assert.throws(() => resolveCard(s0, { config }), /illegal transition/);
+  let s = rollTo(newGame(), 5);
+  s = triggerTile(s, { board, questions, cards, config });
+  const badType = structuredClone(s);
+  badType.pending.card = withFixedEffect(s.pending.card, 1.5);
+  assert.throws(() => resolveCard(badType, { config }), /invalid card effect gpu/);
+  const outOfRange = structuredClone(s);
+  outOfRange.pending.card = withFixedEffect(s.pending.card, 99);
+  assert.throws(() => resolveCard(outOfRange, { config }), /out of range/);
 });
 
 test("答題寫入 attempts.correct 與 given、topics 同步", () => {
@@ -574,7 +591,7 @@ test("事件格正向由銀行撥付、負向繳回；池空時截斷", () => {
 });
 
 test("卡牌正向截斷與負向繳回都走銀行", () => {
-  const resolveWith = (effect: Record<string, unknown>, mutate?: (s: any) => void) => {
+  const resolveWith = (gpu: number, mutate?: (s: any) => void) => {
     let s = newGame();
     s = rollTo(s, 5);
     s = triggerTile(s, { board, questions, cards, config });
@@ -582,24 +599,24 @@ test("卡牌正向截斷與負向繳回都走銀行", () => {
     s = structuredClone(s);
     s.pending = {
       ...s.pending,
-      card: withSingleOutcome(s.pending.card, "A", effect),
+      card: withFixedEffect(s.pending.card, gpu),
     };
     mutate?.(s);
-    return resolveCard(s, { config, optionId: "A" });
+    return resolveCard(s, { config });
   };
 
   const initialBank = config.gpuTotal - config.initialGPU * 2;
-  const gain = resolveWith({ gpu: 2 });
+  const gain = resolveWith(2);
   assert.equal(gain.players[0].gpu, config.initialGPU + 2);
   assert.equal(gain.bank, initialBank - 2);
   assert.equal(gpuTotalOf(gain), config.gpuTotal);
 
-  const loss = resolveWith({ gpu: -2 });
+  const loss = resolveWith(-2);
   assert.equal(loss.players[0].gpu, config.initialGPU - 2);
   assert.equal(loss.bank, initialBank + 2);
   assert.equal(gpuTotalOf(loss), config.gpuTotal);
 
-  const trunc = resolveWith({ gpu: 2 }, (s) => {
+  const trunc = resolveWith(2, (s) => {
     setGpu(s, 0, config.gpuTotal - 1 - s.players[1].gpu);
   });
   assert.equal(trunc.players[0].gpu, config.gpuTotal - 1 - trunc.players[1].gpu + 1);
@@ -620,7 +637,7 @@ test("總量不變式：連續操作後玩家總和＋銀行恆為 30、玩家�
     s = movePlayer(rollDice(s, config), config);
     s = triggerTile(s, { board, questions, cards, config });
     if (s.phase === PHASE.QUIZ) s = resolveQuiz(s, { given: i % 3 !== 0 ? answerOf(s) : wrongAnswerOf(s), config });
-    else if (s.phase === PHASE.CARD) s = resolveCard(s, { config, optionId: i % 2 ? "A" : "B" });
+    else if (s.phase === PHASE.CARD) s = resolveCard(s, { config });
   }
   assert.equal(gpuTotalOf(s), config.gpuTotal, "結束時總量");
   assert.ok(s.players.every((p: any) => p.gpu >= 0), "結束時玩家不為負");

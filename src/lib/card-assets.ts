@@ -13,14 +13,13 @@ export interface CardAsset {
   kind: CardAssetKind;
   title: string;
   credit: string;
-  sourceUrl: string;
-  publishedAt: string;
-  downloadedAt: string;
+  /** 可查證來源 URL；無可查證 URL 時以 sourceNote 代替，不得捏造。 */
+  sourceUrl?: string;
+  /** 無可查證 URL 時的來源註記（例如使用者提供的 zip 與編號）。 */
+  sourceNote?: string;
   rights: CardAssetRights;
   alt: string;
   bytes: number;
-  /** 為何使用這張圖（例如公開 repo 改用原創示意），供權利稽核。 */
-  note: string;
 }
 
 const assets = (cardAssetsJson as unknown as { assets: CardAsset[] }).assets;

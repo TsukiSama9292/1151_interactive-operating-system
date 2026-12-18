@@ -100,13 +100,11 @@ describe("遊戲結束面板：直接看答案不計入錯題與主題分母", (
     expect(screen.getByText(/解析：權限應與功能相符。/)).toBeTruthy();
   });
 
-  test("合作危機紀錄列出每次選擇與解析", () => {
+  test("已退場的危機紀錄不再顯示（舊 log 文字也不渲染危機區塊）", () => {
     const s = stateWithAttempts();
     s.log = ["合作危機「深偽假新聞」失敗（A．先轉發）：風險降為 3"];
-    s.players[0].stats.crises = { total: 1, success: 0 };
     render(<GameOverPanel state={s} questions={QUESTIONS} onClose={() => {}} />);
-    expect(screen.getByText("合作危機紀錄")).toBeTruthy();
-    expect(screen.getByText(/深偽假新聞.*失敗/)).toBeTruthy();
-    expect(screen.getByText(/觸發 1 次・成功 0 次/)).toBeTruthy();
+    expect(screen.queryByText("合作危機紀錄")).toBeNull();
+    expect(screen.queryByText(/觸發 1 次・成功 0 次/)).toBeNull();
   });
 });
