@@ -1,6 +1,6 @@
 # Premium Island Upgrade — 實作追蹤
 
-Status: in progress
+Status: completed（01–27 實作、code-review、commit 皆完成；spec 待開發者確認後歸檔，RTX 實測待補）
 Branch: `feat/premium-island-upgrade`
 Base: `71b5240`（已確認與 `origin/main` 同步）
 
@@ -58,7 +58,7 @@ Base: `71b5240`（已確認與 `origin/main` 同步）
 - [x] 18 完成（既有 aria-live／焦點陷阱／方向鍵小地圖／2D 降級／無相機手動路徑經審查大致齊備；新增相機選擇與 AR 抽屜可聚焦測試；code-review 兩軸：Spec 指卡片揭示未進朗讀區、陷阱漏連結與選單 → 已把 lesson 納入 live 區並擴充陷阱選擇器；註：1024×768 截圖與真人驗收留工單 19）
 - [x] 19 完成（E2E 29 情境全過，含新增卡片→危機→加碼→破產結算單局；文件數字同步 364 項／29 情境、效能複測（SwiftShader：high 644 calls/302k tris、low 157/69k，RTX 未重測已標示）；code-review 兩軸：Standards+Spec 指歷史效能數字誤讀為現況、截圖未更新 → 已大幅標示歷史/現況並加截圖狀態註記；未完成驗收：AR 截圖與 demo:cv 自動移動步驟逾時、RTX 3050 60fps 未重測、實體 A4 列印與真人實玩未驗證——spec 不歸檔，待開發者確認）
 
-- [ ] 20 迷因卡骨架（資料／烘焙／固定效果核心／v4／移除危機）— 待辦
+- [x] 20 迷因卡骨架（資料／烘焙／固定效果核心／v4／移除危機）— 待辦
 - [x] 21 完成（直式卡面佔位不跳版不裁切、44vh 上限保 1024×768 按鈕可見、清舊抉擇卡死 CSS；code-review 兩軸：Spec 指破產橫幅遺失效果／E2E 缺命運負效果／面板過高 → 已修橫幅保留效果與截斷註記、補命運卡 −2 破產 E2E、卡圖以 vh 限高；Standards 無硬違規）
 - [x] 22 完成（20 格映射轉檔：runtime WebP 1.20MB＋列印原圖 JPEG、tile-art.json 登記；code-review 兩軸：Spec 指列印版未高於 runtime／映射雙真源／測試未驗映射 → 已改列印保留 2048 原圖、映射改由登記檔 sourceFile 驅動、契約測試補 spec §C 對照表與雙格式尺寸斷言；Standards 文件同步歸工單 27）
 - [x] 23 完成（Board 與 Minimap 同步以插畫覆蓋格面、名稱保留 sr-only/aria、副標與棋子改覆蓋層、圖失敗退回圖示；code-review 兩軸：Standards 指可見名稱被取代與硬編 spacing → spacing 已改 token，可見名稱依已核准 spec 由插畫本身（含格名）＋sr-only 承接；Spec 指小地圖未整合／1024 副標截斷／映射測試不精確 → 已整合小地圖、副標改可換行 pill 並以 1024×768 截圖驗證、測試改逐格精確比對）

@@ -4,15 +4,15 @@
 
 **Blocked by:** 無（可立即開始；與 AR 疊層平行，整合時需與 13／15 對齊）
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] 只有玩家點擊「開啟相機」後才呼叫 `getUserMedia`，載入頁面或 SSR 不索取權限。
-- [ ] 權限成功後列出所有 video input 與裝置名稱，可切換；切換時立即停止舊 track。
-- [ ] 選過的裝置只在本次工作階段記憶體記住，不寫入 localStorage。
-- [ ] 開流後取樣亮度與畫面變異；持續 2–3 秒接近全黑時顯示中文診斷與補救指引。
-- [ ] 全黑診斷不會清空遊戲、不會假裝辨識成功；滑鼠與方向鍵手動操作照常。
-- [ ] `getUserMedia` 使用 ideal 1280×720；失敗退回 `{ video: true }`，仍可進入 AR。
-- [ ] 處理 `track ended`、權限拒絕、裝置不存在與串流中斷，都有可理解的中文提示。
-- [ ] 關閉相機或離開頁面時停止所有 track，鏡頭指示燈熄滅。
-- [ ] 相機畫面只留在記憶體：不截圖、不上傳、不寫 localStorage。
-- [ ] 測試以假串流覆蓋裝置列舉、切換釋放、全黑偵測、降級與 track ended；`pnpm test`、`pnpm typecheck`、`pnpm lint` 全綠。
+- [x] 只有玩家點擊「開啟相機」後才呼叫 `getUserMedia`，載入頁面或 SSR 不索取權限。
+- [x] 權限成功後列出所有 video input 與裝置名稱，可切換；切換時立即停止舊 track。
+- [x] 選過的裝置只在本次工作階段記憶體記住，不寫入 localStorage。
+- [x] 開流後取樣亮度與畫面變異；持續 2–3 秒接近全黑時顯示中文診斷與補救指引。
+- [x] 全黑診斷不會清空遊戲、不會假裝辨識成功；滑鼠與方向鍵手動操作照常。
+- [x] `getUserMedia` 使用 ideal 1280×720；失敗退回 `{ video: true }`，仍可進入 AR。
+- [x] 處理 `track ended`、權限拒絕、裝置不存在與串流中斷，都有可理解的中文提示。
+- [x] 關閉相機或離開頁面時停止所有 track，鏡頭指示燈熄滅。
+- [x] 相機畫面只留在記憶體：不截圖、不上傳、不寫 localStorage。
+- [x] 測試以假串流覆蓋裝置列舉、切換釋放、全黑偵測、降級與 track ended；`pnpm test`、`pnpm typecheck`、`pnpm lint` 全綠。
