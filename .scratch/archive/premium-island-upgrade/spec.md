@@ -1,7 +1,7 @@
 # 頂級島嶼升級：視覺、玩法、AR 與 AI 時事卡全面改版
 
 - Slug: `premium-island-upgrade`
-- Status: implemented（2026-12-16 初版核准；2026-12-18 依新素材與規則修訂；2026-12-19 已拆為 tickets 20–27 並逐單實作完成，待開發者最終確認後歸檔；RTX 3050 實測待補）
+- Status: completed（2026-12-16 初版核准；2026-12-18 依新素材與規則修訂；2026-12-19 已拆為 tickets 20–27 並逐單實作完成，開發者確認後歸檔；RTX 3050 60fps 實測待實機補測，不影響本歸檔）
 - 分支：`feat/premium-island-upgrade`
 - 日期：2026-12-15（初版）；2026-12-18 修訂
 - 前置研究：`.scratch/premium-island-upgrade/meme-research.md`（初版 44 筆素材研究，僅供歷史對照）

@@ -1,6 +1,6 @@
 # Premium Island Upgrade — 實作追蹤
 
-Status: completed（01–27 實作、code-review、commit 皆完成；spec 待開發者確認後歸檔，RTX 實測待補）
+Status: completed（01–27 實作、code-review、commit 皆完成，已歸檔至 .scratch/archive/premium-island-upgrade；RTX 實測待補）
 Branch: `feat/premium-island-upgrade`
 Base: `71b5240`（已確認與 `origin/main` 同步）
 
