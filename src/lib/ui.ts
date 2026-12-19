@@ -22,19 +22,21 @@ export function ringCell(index: number, size: number) {
   return { row: index - side * 3, col: side };
 }
 
-// 答案比對：去除首尾空白、全形半形正規化、忽略大小寫與標點。
-export function normalize(value: string) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "")
-    .replace(/[，。！？、,.!?"「」]/g, "")
-    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+// 答案判定只留在這裡：選擇題比對選項 id（不分大小寫）。
+// 核心與 UI 共用同一個函式，避免「畫面說對、結算說錯」兩套邏輯。
+export function isCorrectAnswer(question: Question, value: string) {
+  const given = value.trim().toUpperCase();
+  return given.length > 0 && !!question.correctOptionId && given === question.correctOptionId.toUpperCase();
 }
 
-export function isCorrectAnswer(question: Question, value: string) {
-  const given = normalize(value);
-  return given.length > 0 && question.answers.some((answer) => normalize(answer) === given);
+export function optionLabel(question: Question, optionId: string) {
+  return question.options.find((option) => option.id === optionId)?.label ?? optionId;
+}
+
+// 正解的可讀文字：顯示「B．選項文字」。
+export function correctAnswerText(question: Question) {
+  if (!question.correctOptionId) return "—";
+  return `${question.correctOptionId}．${optionLabel(question, question.correctOptionId)}`;
 }
 
 // 玩家序號：id 形狀 p1..p4；顯示與代表物配色共用，避免各處自行切割字串。

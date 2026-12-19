@@ -13,19 +13,21 @@ import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { DRACO_DECODER_PATH, assetUrl, getAsset } from "./assets";
+import { arCharacterFor, arCharacterUrl } from "./ar-characters";
+import { loadCharacterInto } from "./ar-character-loader";
 import { isWebGLAvailable } from "./ar-scene";
 import {
-  adaptiveResolutionStep, createAdaptiveResolution, envIntensityForQuality, isSoftwareRenderer,
-  postFxForQuality, resolveQualityTier,
-  type AdaptiveResolutionState, type PostFxPlan, type QualityTier,
+  adaptiveResolutionStep, createAdaptiveResolution, dynamicsPlanForQuality, envIntensityForQuality, isSoftwareRenderer,
+  lodPlanForQuality, postFxForQuality, resolveQualityTier,
+  type AdaptiveResolutionState, type DynamicsPlan, type LodPlan, type PostFxPlan, type QualityTier,
 } from "./board-quality";
 import { readCssColor, readCssColorString } from "./css-color";
 import { PIECE_SPECS } from "./player-piece";
-import { atlasCell, atlasLayout } from "./tile-atlas";
-import { diceFaceEuler } from "./board-animation";
+import { DICE_FACE_VALUES, diceFaceEuler } from "./board-animation";
+import { tileArtFor } from "./tile-art";
 import {
-  LAND_SQUASH_MS, birdOrbit, diceThrowPose, floatingBob, glowPulseOpacity, hash01, hopPose,
-  isStepHop, particleDrift, vegetationSway, waterScroll,
+  LAND_SQUASH_MS, birdOrbit, birdWingPose, diceThrowPose, floatingBob, glowPulseOpacity, hash01, hopPose,
+  isStepHop, particleDrift, steamPuffPose, vegetationSway, waterScroll,
 } from "./board-motion";
 import { config as gameConfig } from "./data";
 import {
@@ -33,12 +35,33 @@ import {
   homeCamera, introKeyframes, introProgress, lerpCamera, sampleCameraTrack, tileColorToken,
   type BoardSpace, type CameraKeyframe, type CameraSpec, type TileSpace,
 } from "./board-space";
+import {
+  LOOKOUT_CENTER, POND_CENTER, foamBand, segmentsForQuality, surfaceKindAt, terrainGroupAt,
+  terrainHeight, type IslandSurface, type TerrainGroup,
+} from "./island-terrain";
+import { generateDetailTexture, generateNormalTexture, type SurfaceTextureKind } from "./surface-textures";
+import { modelAnchorFor, themeForTile, type TileModelTheme } from "./tile-models";
 import type { GameContext, GameState, TileType } from "./types";
 
-// Canvas 標籤用純文字字形（避免 emoji 在不同平台字型渲染不一致）；DOM 介面（ui.ts）與 AR 疊合使用 emoji 圖示，兩處刻意分工。
-const TILE_ICON: Record<TileType, string> = {
-  start: "▶", quiz: "?", event: "⚡", chance: "✦", fate: "☁", jail: "⛓",
-};
+/** 格頂插畫 decal 佔格頂比例：接近全幅但避開倒角圓弧邊，透明圓角讓磚面色在四角透出。 */
+export const TILE_DECAL_SCALE = 0.97;
+/** decal 高出格頂的偏移（避免與磚頂面 z-fighting）。 */
+export const TILE_DECAL_Y_OFFSET = 0.006;
+
+/**
+ * 單格 decal 放置規格（純函式，供場景建圖與測試共用）：
+ * 尺寸依格面比例縮放、朝向沿用格位 rotationY（圖上方向朝棋盤中心，外側閱讀正立）、
+ * 中心對齊格中心、高度由建圖端加磚高與 TILE_DECAL_Y_OFFSET。
+ */
+export function tileDecalPlacement(tile: TileSpace) {
+  return {
+    tileIndex: tile.index,
+    width: tile.size[0] * TILE_DECAL_SCALE,
+    height: tile.size[1] * TILE_DECAL_SCALE,
+    rotationY: tile.rotationY,
+    center: [tile.position[0], tile.position[2]] as [number, number],
+  };
+}
 
 export function pieceOffsets(count: number): [number, number][] {
   if (count <= 1) return [[0, 0]];
@@ -104,10 +127,6 @@ export interface AssetLoadState {
 
 // 島嶼構圖的視覺常數；世界單位與棋盤格同尺度（1 格 = 1）。
 const ISLAND = Object.freeze({
-  sandRadius: 5.2,
-  sandTop: 0.05,
-  grassRadius: 3.58,
-  grassTop: 0.06,
   plazaRadius: 2.12,
   plazaTop: 0.075,
   landmarkY: 0.18,
@@ -295,7 +314,7 @@ function instanceScatter(root: THREE.Object3D, placements: readonly ScatterPlace
     const quaternion = new THREE.Quaternion();
     const scale = new THREE.Vector3();
     placements.forEach((placement, index) => {
-      position.set(placement.x, placement.y ?? 0, placement.z);
+      position.set(placement.x, placement.y ?? Math.max(terrainHeight(placement.x, placement.z), -0.05), placement.z);
       quaternion.setFromAxisAngle(UP, placement.rotationY);
       scale.setScalar(placement.scale);
       // 實例矩陣 × 模型內部節點矩陣＝保留模型各部件相對位置與正規化縮放。
@@ -314,7 +333,8 @@ function instanceScatter(root: THREE.Object3D, placements: readonly ScatterPlace
 function labelTexture(text: string, {
   ink = readCssColorString("--c-text"),
   background = readCssColorString("--c-surface"),
-} = {}) {
+  swatch,
+}: { ink?: string; background?: string; swatch?: string } = {}) {
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -329,6 +349,11 @@ function labelTexture(text: string, {
     ctx.textBaseline = "middle";
     const lines = text.split("\n").slice(0, 2);
     lines.forEach((line, i) => ctx.fillText(line.slice(0, 9), 128, 64 + (i - (lines.length - 1) / 2) * 46));
+    // 底部型別色條：與格磚名牌同款視覺（地標標籤也走這裡，工單 09）。
+    if (swatch) {
+      ctx.fillStyle = swatch;
+      ctx.fillRect(0, 116, 256, 12);
+    }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -337,8 +362,10 @@ function labelTexture(text: string, {
   }
 }
 
-// 代表物編號 decal：透明底粗體數字，貼在圓角方塊頂面，避免數字被擠到圓角邊。
-function numberTexture(text: string, ink: string) {
+// 代表物頭頂編號徽章：玩家色圓底＋對比墨色數字，與 HUD 的 piece-dot 同一套配色。
+// 掛在頭頂 billboard 而非貼在模型胸前，換成範例人物後不會被身體遮住，
+// 白墨（玩家 4）也有玩家色圓底，壓在淺色棋盤或白名牌上依然清楚。
+function playerBadgeTexture(text: string, background: string, ink: string) {
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 128;
@@ -346,11 +373,18 @@ function numberTexture(text: string, ink: string) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.beginPath();
+    ctx.arc(64, 64, 54, 0, Math.PI * 2);
+    ctx.fillStyle = background;
+    ctx.fill();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = readCssColorString("--c-surface");
+    ctx.stroke();
     ctx.fillStyle = ink;
-    ctx.font = "800 86px 'Noto Sans TC', system-ui, sans-serif";
+    ctx.font = "800 76px 'Noto Sans TC', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 64, 66);
+    ctx.fillText(text, 64, 68);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -521,47 +555,6 @@ function pipNormalTexture(value: number) {
   }
 }
 
-// 20 格文字合併成一張 canvas atlas：一個 material、一張貼圖，避免每格一張材質。
-function tileLabelAtlas(tiles: readonly TileSpace[]) {
-  try {
-    const layout = atlasLayout(tiles.length);
-    const canvas = document.createElement("canvas");
-    canvas.width = layout.width;
-    canvas.height = layout.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    const surface = readCssColorString("--c-surface");
-    const ink = readCssColorString("--c-text");
-    for (const tile of tiles) {
-      const cell = atlasCell(tile.index, layout);
-      const pad = 10;
-      // 圓角白底：型別色再深也能維持 WCAG AA 的文字對比。
-      ctx.save();
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = surface;
-      ctx.beginPath();
-      if (typeof ctx.roundRect === "function") {
-        ctx.roundRect(cell.x + pad, cell.y + pad, cell.width - pad * 2, cell.height - pad * 2, 18);
-      } else {
-        ctx.rect(cell.x + pad, cell.y + pad, cell.width - pad * 2, cell.height - pad * 2);
-      }
-      ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = ink;
-      ctx.font = "700 38px 'Noto Sans TC', system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const label = `${TILE_ICON[tile.type] ?? "?"} ${tile.name}`;
-      ctx.fillText(label, cell.x + cell.width / 2, cell.y + cell.height / 2 + 2, cell.width - pad * 4);
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  } catch {
-    return null;
-  }
-}
-
 function pipTexture(value: number) {
   try {
     const canvas = document.createElement("canvas");
@@ -645,6 +638,8 @@ export function createBoardScene(
   // 會把幀時間拉到秒級（實測約 1fps），改由燈光配置支撐畫面；明確指定品質不受影響。
   const skipEnvironment = quality === undefined && isSoftwareRenderer(rendererInfo);
   let plan: PostFxPlan = postFxForQuality(resolvedTier);
+  let dynPlan: DynamicsPlan = dynamicsPlanForQuality(resolvedTier);
+  let lodPlan: LodPlan = lodPlanForQuality(resolvedTier);
   renderer.shadowMap.enabled = plan.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -861,26 +856,155 @@ export function createBoardScene(
   water.receiveShadow = true;
   scene.add(water);
 
-  const sandMaterial = track(new THREE.MeshStandardMaterial({
-    color: readCssColor("--c-sand", 0xe8d8b4),
-    roughness: 0.92,
-    metalness: 0,
-  }));
-  const sand = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(ISLAND.sandRadius, ISLAND.sandRadius + 0.25, 0.7, 64)),
-    sandMaterial
-  );
-  sand.position.y = ISLAND.sandTop - 0.35;
-  sand.receiveShadow = true;
-  scene.add(sand);
+  // 有機地形（工單 07）：程序化高度場網格，頂點色依表面分類（沙／草／岩／路／池塘），
+  // 海岸不規則、沙丘與斷崖由 island-terrain 純函式定義；網格密度依品質級。
+  const SURFACE_COLORS: Record<IslandSurface, number> = {
+    plaza: readCssColor("--c-stone", 0xb6ae9e),
+    path: readCssColor("--c-stone", 0xb6ae9e),
+    grass: readCssColor("--c-grass", 0x79a85b),
+    sand: readCssColor("--c-sand", 0xe8d8b4),
+    rock: readCssColor("--c-stone", 0xb6ae9e),
+    pond: readCssColor("--c-sand", 0xe8d8b4),
+  };
+  const terrainSegments = segmentsForQuality(resolvedTier);
+  const terrainGeometry = track(new THREE.PlaneGeometry(13.5, 13.5, terrainSegments, terrainSegments));
+  terrainGeometry.rotateX(-Math.PI / 2);
+  {
+    const positions = terrainGeometry.getAttribute("position");
+    const colors = new Float32Array(positions.count * 3);
+    const color = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      positions.setY(i, terrainHeight(x, z));
+      // 岸線浪花帶轉近白，與水面接觸形成浪花線（工單 07）。
+      color.setHex(foamBand(x, z) ? 0xf4fbfa : SURFACE_COLORS[surfaceKindAt(x, z)]);
+      // 細微明暗變化避免大面積純色平面（確定性雜湊，不依賴亂數）。
+      const shade = 0.94 + 0.1 * hash01(Math.round(x * 10) + 512, Math.round(z * 10) + 512);
+      colors[i * 3] = color.r * shade;
+      colors[i * 3 + 1] = color.g * shade;
+      colors[i * 3 + 2] = color.b * shade;
+    }
+    terrainGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    terrainGeometry.computeVertexNormals();
+  }
+  // 依表面分三組套用程序化 PBR 貼圖（工單 08）：亮度細節與法線皆由純函式像素陣列產生，
+  // 與頂點色相乘；沙地組在 CC0 沙貼圖載入後改用授權貼圖，其餘組維持程序化貼圖。
+  function canvasTextureFrom(generated: { size: number; data: Uint8Array }, srgb: boolean): THREE.CanvasTexture | null {
+    try {
+      const canvasEl = document.createElement("canvas");
+      canvasEl.width = generated.size;
+      canvasEl.height = generated.size;
+      const ctx = canvasEl.getContext("2d");
+      if (!ctx) return null;
+      const image = ctx.createImageData(generated.size, generated.size);
+      image.data.set(generated.data);
+      ctx.putImageData(image, 0, 0);
+      const texture = new THREE.CanvasTexture(canvasEl);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(6, 6);
+      texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      texture.anisotropy = Math.min(lodPlan.textureAnisotropy, renderer.capabilities.getMaxAnisotropy());
+      return track(texture);
+    } catch {
+      return null;
+    }
+  }
+  const terrainGroupMaterials = {} as Record<TerrainGroup, THREE.MeshStandardMaterial>;
+  const TERRAIN_GROUPS: readonly TerrainGroup[] = ["grass", "sand", "rock"];
+  for (const groupName of TERRAIN_GROUPS) {
+    const kind: SurfaceTextureKind = groupName;
+    const detail = canvasTextureFrom(generateDetailTexture(kind), true);
+    const normal = canvasTextureFrom(generateNormalTexture(kind), false);
+    // roughnessMap 只吃線性資料：同圖複本改 NoColorSpace，不與 sRGB 的 map 共用色彩空間。
+    const roughnessTex = detail ? track(detail.clone()) : null;
+    if (roughnessTex) {
+      roughnessTex.colorSpace = THREE.NoColorSpace;
+      roughnessTex.needsUpdate = true;
+    }
+    terrainGroupMaterials[groupName] = track(new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: groupName === "rock" ? 0.95 : 0.9,
+      metalness: 0,
+      ...(detail ? { map: detail } : {}),
+      ...(roughnessTex ? { roughnessMap: roughnessTex } : {}),
+      ...(normal ? { normalMap: normal, normalScale: new THREE.Vector2(0.7, 0.7) } : {}),
+    }));
+  }
+  // CC0 沙貼圖只套用到沙地組（見 loadSandTexture），名稱點明範圍。
+  const sandTerrainMaterial = terrainGroupMaterials.sand;
+  {
+    const positions = terrainGeometry.getAttribute("position");
+    const index = terrainGeometry.getIndex();
+    const facesByGroup: Record<TerrainGroup, number[]> = { grass: [], sand: [], rock: [] };
+    if (index) {
+      for (let f = 0; f < index.count; f += 3) {
+        let cx = 0;
+        let cz = 0;
+        for (let k = 0; k < 3; k++) {
+          const vi = index.getX(f + k);
+          cx += positions.getX(vi) / 3;
+          cz += positions.getZ(vi) / 3;
+        }
+        facesByGroup[terrainGroupAt(cx, cz)].push(f);
+      }
+    }
+    for (const groupName of TERRAIN_GROUPS) {
+      const faces = facesByGroup[groupName];
+      if (faces.length === 0) continue;
+      const sub = track(new THREE.BufferGeometry());
+      for (const name of ["position", "color", "normal", "uv"]) {
+        const attr = terrainGeometry.getAttribute(name);
+        if (attr) sub.setAttribute(name, attr);
+      }
+      const subIndex = new Uint32Array(faces.length * 3);
+      faces.forEach((faceStart, fi) => {
+        for (let k = 0; k < 3; k++) subIndex[fi * 3 + k] = index ? index.getX(faceStart + k) : faceStart + k;
+      });
+      sub.setIndex(new THREE.BufferAttribute(subIndex, 1));
+      const part = new THREE.Mesh(sub, terrainGroupMaterials[groupName]);
+      part.receiveShadow = true;
+      scene.add(part);
+    }
+  }
 
-  const grass = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(ISLAND.grassRadius, ISLAND.grassRadius + 0.04, 0.14, 56)),
-    track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-grass", 0x79a85b), roughness: 0.86 }))
+  // 小池塘水面：微下陷處的靜水面（材質與主水面同色系、較平滑）。
+  const pond = new THREE.Mesh(
+    track(new THREE.CircleGeometry(0.58, 28)),
+    track(new THREE.MeshStandardMaterial({
+      color: readCssColor("--c-ocean", 0xa9d6e2),
+      roughness: 0.18,
+      metalness: 0.05,
+    }))
   );
-  grass.position.y = ISLAND.grassTop - 0.07;
-  grass.receiveShadow = true;
-  scene.add(grass);
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.set(POND_CENTER[0], terrainHeight(POND_CENTER[0], POND_CENTER[1]) + 0.055, POND_CENTER[1]);
+  pond.receiveShadow = true;
+  scene.add(pond);
+
+  // 觀景平台：西北沙丘頂的木平台＋圍欄（程序化替代物常駐，不依賴外部模型）。
+  const lookout = new THREE.Group();
+  const lookoutY = terrainHeight(LOOKOUT_CENTER[0], LOOKOUT_CENTER[1]);
+  const deck = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.55, 0.6, 0.1, 20)),
+    track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-bark", 0x7a5a3a), roughness: 0.9 }))
+  );
+  deck.position.y = 0.16;
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  lookout.add(deck);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const post = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 6)),
+      track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-bark", 0x7a5a3a), roughness: 0.9 }))
+    );
+    post.position.set(Math.cos(a) * 0.52, 0.38, Math.sin(a) * 0.52);
+    lookout.add(post);
+  }
+  lookout.position.set(LOOKOUT_CENTER[0], lookoutY, LOOKOUT_CENTER[1]);
+  scene.add(lookout);
 
   const plaza = new THREE.Mesh(
     track(new THREE.CylinderGeometry(ISLAND.plazaRadius, ISLAND.plazaRadius, 0.05, 40)),
@@ -940,33 +1064,6 @@ export function createBoardScene(
     return material;
   }
 
-  // 20 格標籤合併成一張 atlas；每格只換 UV，material 與貼圖共用。
-  const tileLabelMap = tileLabelAtlas(space.tiles);
-  if (tileLabelMap) {
-    tileLabelMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    track(tileLabelMap);
-  }
-  const tileLabelMaterial = tileLabelMap
-    ? track(new THREE.MeshBasicMaterial({ map: tileLabelMap, transparent: true, depthWrite: false, toneMapped: false }))
-    : null;
-  const labelLayout = atlasLayout(space.tiles.length);
-  const baseLabelGeometry = track(new THREE.PlaneGeometry(1, 0.5));
-
-  function labelGeometryFor(index: number) {
-    const cell = atlasCell(index, labelLayout);
-    const geometry = track(baseLabelGeometry.clone());
-    const uv = geometry.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(
-        i,
-        cell.u0 + uv.getX(i) * (cell.u1 - cell.u0),
-        cell.v0 + uv.getY(i) * (cell.v1 - cell.v0)
-      );
-    }
-    uv.needsUpdate = true;
-    return geometry;
-  }
-
   // 棋盤磚依型別合併：同型別格位共用一顆 mesh（省 14 calls；pickTile 以 faceIndex 反推格位）。
   interface TileRange {
     tileIndex: number;
@@ -996,7 +1093,7 @@ export function createBoardScene(
     group.geometries.push(geometry);
 
     const top = tile.position[1] + TILE_HEIGHT / 2;
-    // 格位標籤在建磚迴圈外一次合併（見下方 merged labels），此處不逐格建 mesh。
+    // 格頂插畫在建磚迴圈外一次建立（見下方 tile decals），此處不逐格建 mesh。
 
     const ring = new THREE.Mesh(
       track(new THREE.TorusGeometry(tile.size[0] * 0.4, 0.055, 8, 32)),
@@ -1027,27 +1124,235 @@ export function createBoardScene(
     tileMeshes.push(mesh);
   }
 
-  // 20 格標籤合併為單一 mesh（共用 atlas 材質；省 19 次 draw call）：逐格幾何套用世界矩陣後合併。
-  if (tileLabelMaterial) {
-    const flatQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-    const labelGeometries = space.tiles.map((tile) => {
-      const geometry = labelGeometryFor(tile.index);
-      const top = tile.position[1] + TILE_HEIGHT / 2;
-      const matrix = new THREE.Matrix4().compose(
-        new THREE.Vector3(tile.position[0], top + 0.005, tile.position[2]),
-        flatQuat,
-        new THREE.Vector3(tile.size[0] * 0.94, tile.size[1] * 0.94, 1)
-      );
-      geometry.applyMatrix4(matrix);
-      return geometry;
-    });
-    const mergedLabels = new THREE.Mesh(
-      track(mergeGeometries(labelGeometries) ?? labelGeometries[0]),
-      tileLabelMaterial
+  // 格頂插畫 decal：每格貼登記插畫（透明圓角），朝向依格位外側校正（圖上方向朝棋盤中心，
+  // 從棋盤外側閱讀時文字正立）。載入失敗只隱藏該張，磚面色與主題模型照常，不白屏。
+  const tileArtLoader = new THREE.TextureLoader();
+  for (const tile of space.tiles) {
+    const art = tileArtFor(tile.index);
+    if (!art) continue;
+    const placement = tileDecalPlacement(tile);
+    const geometry = track(new THREE.PlaneGeometry(placement.width, placement.height));
+    geometry.rotateX(-Math.PI / 2);
+    geometry.rotateY(placement.rotationY);
+    const top = tile.position[1] + TILE_HEIGHT / 2;
+    geometry.translate(placement.center[0], top + TILE_DECAL_Y_OFFSET, placement.center[1]);
+    const material = track(new THREE.MeshStandardMaterial({
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.62,
+      metalness: 0.04,
+    }));
+    material.envMapIntensity = envIntensity;
+    const decal = new THREE.Mesh(geometry, material);
+    decal.renderOrder = 1;
+    decal.receiveShadow = true;
+    decal.visible = false; // 貼圖就緒前不顯示，避免白面閃爍。
+    scene.add(decal);
+    tileArtLoader.load(
+      art.path,
+      (texture) => {
+        if (disposed) {
+          texture.dispose();
+          return;
+        }
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        track(texture);
+        material.map = texture;
+        material.needsUpdate = true;
+        decal.visible = true;
+      },
+      undefined,
+      () => {
+        console.warn(`格位插畫載入失敗，改用文字替代格面：格 ${tile.index}（${art.path}）`);
+        const fallback = labelTexture(`${themeForTile(tile).icon} ${tile.name}`, {
+          swatch: readCssColorString(tileColorToken(tile.type)),
+        });
+        if (fallback) {
+          track(fallback);
+          material.map = fallback;
+          material.transparent = false;
+          material.depthWrite = true;
+          material.needsUpdate = true;
+        }
+        decal.visible = true;
+      },
     );
-    mergedLabels.renderOrder = 1;
-    scene.add(mergedLabels);
   }
+
+  // ---------- 格磚主題模型（工單 09）：13 款程序化微縮模型，集中在格位外側約六成 ----------
+  const tileMotionParts: {
+    rotor?: THREE.Object3D; floater?: THREE.Object3D; baseY: number; phase: number;
+    flame?: THREE.Object3D; pulsing?: THREE.MeshStandardMaterial;
+  }[] = [];
+  // LOD 可見性清單（工單 12）：low 關閉次要散佈與格磚裝飾，setQuality 時一併切換。
+  const minorScatterObjects: THREE.Object3D[] = [];
+  const ornamentObjects: THREE.Object3D[] = [];
+  const tileThemeMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  function tileThemeMaterial(type: TileType) {
+    const cached = tileThemeMaterials.get(type);
+    if (cached) return cached;
+    const material = track(new THREE.MeshStandardMaterial({
+      color: readCssColor(tileColorToken(type)),
+      roughness: 0.45,
+      metalness: 0.08,
+    }));
+    material.envMapIntensity = envIntensity;
+    tileThemeMaterials.set(type, material);
+    return material;
+  }
+  const tileLightMaterial = track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-surface", 0xffffff), roughness: 0.5 }));
+
+  function buildTileModel(theme: TileModelTheme, type: TileType): THREE.Group {
+    const group = new THREE.Group();
+    const h = theme.height;
+    const accent = tileThemeMaterial(type);
+    const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+      const mesh = new THREE.Mesh(track(geometry), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      group.add(mesh);
+      return mesh;
+    };
+    const box = (w: number, hh: number, d: number, x: number, y: number, z: number, material: THREE.Material = accent) =>
+      add(new THREE.BoxGeometry(w, hh, d), material, x, y, z);
+    switch (theme.themeId) {
+      case "go-arch": {
+        box(0.09, h, 0.09, -0.22, h / 2, 0);
+        box(0.09, h, 0.09, 0.22, h / 2, 0);
+        box(0.62, 0.1, 0.12, 0, h - 0.05, 0, tileLightMaterial);
+        break;
+      }
+      case "quiz-1": case "quiz-2": case "quiz-3": {
+        // 三級題目碑：高低遞增，進階起加側翼碑、挑戰再加頂珠；頂點不超過標稱高度 h。
+        box(0.3, h * 0.78, 0.16, 0, h * 0.39, 0, tileLightMaterial);
+        const cap = add(new THREE.ConeGeometry(0.24, h * 0.24, 4), accent, 0, h * 0.88, 0);
+        cap.rotation.y = Math.PI / 4;
+        if (theme.themeId !== "quiz-1") {
+          ornamentObjects.push(box(0.09, h * 0.5, 0.12, -0.24, h * 0.25, 0));
+          ornamentObjects.push(box(0.09, h * 0.5, 0.12, 0.24, h * 0.25, 0));
+        }
+        if (theme.themeId === "quiz-3") ornamentObjects.push(add(new THREE.SphereGeometry(0.05, 12, 10), accent, 0, h - 0.04, 0));
+        break;
+      }
+      case "chance-device": {
+        box(0.3, 0.1, 0.22, 0, 0.05, 0);
+        const card = box(0.26, h * 0.62, 0.04, 0, h * 0.55, 0, tileLightMaterial);
+        card.rotation.x = -0.18;
+        tileMotionParts.push({ floater: card, baseY: h * 0.55, phase: 0.7 });
+        break;
+      }
+      case "fate-crystal": {
+        add(new THREE.CylinderGeometry(0.11, 0.13, 0.1, 10), tileLightMaterial, 0, 0.05, 0);
+        const crystal = add(new THREE.OctahedronGeometry(h * 0.3), accent, 0, h * 0.5, 0);
+        crystal.scale.y = 1.5;
+        tileMotionParts.push({ floater: crystal, baseY: h * 0.5, phase: 2.1 });
+        break;
+      }
+      case "jail-bars": {
+        for (let i = -1; i <= 1; i++) box(0.05, h * 0.85, 0.05, i * 0.16, h * 0.45, 0, tileLightMaterial);
+        box(0.5, 0.07, 0.08, 0, h * 0.88, 0);
+        box(0.5, 0.07, 0.08, 0, 0.1, 0);
+        break;
+      }
+      case "event-energy-tower": {
+        add(new THREE.CylinderGeometry(0.09, 0.13, h * 0.7, 12), accent, 0, h * 0.35, 0);
+        const orb = add(new THREE.SphereGeometry(h * 0.18, 14, 12),
+          track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 0.8, roughness: 0.3 })),
+          0, h * 0.8, 0);
+        tileMotionParts.push({ floater: orb, baseY: h * 0.8, phase: 1.3 });
+        break;
+      }
+      case "event-gate": {
+        box(0.08, h, 0.08, -0.2, h / 2, 0);
+        box(0.08, h, 0.08, 0.2, h / 2, 0);
+        box(0.56, 0.09, 0.1, 0, h - 0.06, 0);
+        break;
+      }
+      case "event-turbine": {
+        add(new THREE.CylinderGeometry(0.04, 0.05, h * 0.62, 10), tileLightMaterial, 0, h * 0.31, 0);
+        const rotor = new THREE.Group();
+        rotor.position.set(0, h * 0.6, 0.06);
+        const bladeLen = h * 0.38;
+        for (let i = 0; i < 3; i++) {
+          const blade = new THREE.Mesh(track(new THREE.BoxGeometry(bladeLen, 0.05, 0.02)), accent);
+          blade.position.x = bladeLen / 2;
+          const pivot = new THREE.Group();
+          pivot.rotation.z = (i * Math.PI * 2) / 3;
+          pivot.add(blade);
+          rotor.add(pivot);
+        }
+        rotor.traverse((n) => { if ((n as THREE.Mesh).isMesh) (n as THREE.Mesh).castShadow = true; });
+        group.add(rotor);
+        tileMotionParts.push({ rotor, baseY: 0, phase: 0 });
+        break;
+      }
+      case "event-lock": {
+        box(0.26, h * 0.55, 0.12, 0, h * 0.3, 0);
+        add(new THREE.TorusGeometry(0.11, 0.03, 8, 18, Math.PI), tileLightMaterial, 0, h * 0.58, 0);
+        // 警示鎖微光：正面小燈緩脈動（工單 11）。
+        const lampMaterial = track(new THREE.MeshStandardMaterial({
+          color: readCssColor("--c-danger", 0xb4432f), emissive: readCssColor("--c-danger", 0xb4432f), emissiveIntensity: 0.8, roughness: 0.4,
+        }));
+        add(new THREE.SphereGeometry(0.045, 10, 8), lampMaterial, 0, h * 0.38, 0.07);
+        tileMotionParts.push({ baseY: 0, phase: 0.9, pulsing: lampMaterial });
+        break;
+      }
+      case "event-gavel": {
+        box(0.34, 0.07, 0.2, 0, 0.035, 0, tileLightMaterial);
+        const handle = add(new THREE.CylinderGeometry(0.03, 0.03, h * 0.7, 8), tileLightMaterial, 0.02, h * 0.3, 0);
+        handle.rotation.z = 0.5;
+        const head = box(0.24, 0.09, 0.09, -0.14, h * 0.58, 0);
+        head.rotation.z = 0.5;
+        break;
+      }
+      case "event-rocket": {
+        // 火箭微浮＋尾焰（工單 11）：本體浮動，尾焰錐隨時間抖動。
+        const rocketBody = new THREE.Group();
+        const bodyMesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.11, h * 0.55, 12)), tileLightMaterial);
+        bodyMesh.position.y = h * 0.3;
+        bodyMesh.castShadow = true;
+        rocketBody.add(bodyMesh);
+        const nose = new THREE.Mesh(track(new THREE.ConeGeometry(0.11, h * 0.3, 12)), accent);
+        nose.position.y = h * 0.72;
+        nose.castShadow = true;
+        rocketBody.add(nose);
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3;
+          const fin = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, h * 0.22, 0.12)), accent);
+          fin.position.set(Math.cos(a) * 0.13, h * 0.12, Math.sin(a) * 0.13);
+          fin.rotation.y = -a;
+          fin.castShadow = true;
+          rocketBody.add(fin);
+        }
+        const flame = new THREE.Mesh(track(new THREE.ConeGeometry(0.07, h * 0.22, 10)),
+          track(new THREE.MeshStandardMaterial({
+            color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 1.4, roughness: 0.4,
+          })));
+        flame.rotation.x = Math.PI;
+        flame.position.y = h * 0.02;
+        rocketBody.add(flame);
+        group.add(rocketBody);
+        tileMotionParts.push({ floater: rocketBody, baseY: 0, phase: 1.7, flame });
+        break;
+      }
+      default: {
+        box(0.2, h * 0.8, 0.2, 0, h * 0.4, 0);
+        break;
+      }
+    }
+    return group;
+  }
+
+  for (const tile of space.tiles) {
+    const theme = themeForTile(tile);
+    const model = buildTileModel(theme, tile.type);
+    const [ax, ay, az] = modelAnchorFor(tile);
+    model.position.set(ax, ay + TILE_HEIGHT / 2, az);
+    model.rotation.y = tile.rotationY;
+    scene.add(model);
+  }
+  for (const obj of ornamentObjects) obj.visible = lodPlan.tileOrnaments;
 
   // 中央島地標：先用輕量幾何打底；GLTF 載入成功後整組替換，失敗則保留替代物。
   const landmarkFallbacks = new Map<string, THREE.Group>();
@@ -1068,6 +1373,14 @@ export function createBoardScene(
         tower.position.set(-0.32 + i * 0.32, 0.55 + i * 0.08, 0);
         tower.castShadow = true;
         group.add(tower);
+        // 指示燈（工單 11）：塔身前緣小燈錯相脈動，替代物模式才有（GLTF 載入後隨替代物隱藏）。
+        const lampMaterial = track(new THREE.MeshStandardMaterial({
+          color: readCssColor("--c-success", 0x2e7d54), emissive: readCssColor("--c-success", 0x2e7d54), emissiveIntensity: 0.9, roughness: 0.4,
+        }));
+        const lamp = new THREE.Mesh(track(new THREE.SphereGeometry(0.035, 8, 8)), lampMaterial);
+        lamp.position.set(-0.32 + i * 0.32, 0.62 + i * 0.08, 0.13);
+        group.add(lamp);
+        tileMotionParts.push({ baseY: 0, phase: i * 1.1, pulsing: lampMaterial });
       }
     } else if (landmark.kind === "energy") {
       const ground = new THREE.Mesh(track(new THREE.CylinderGeometry(w / 2, w / 2, 0.16, 24)), track(new THREE.MeshStandardMaterial({ color: readCssColor("--c-success", 0x2e7d54), roughness: 0.7 })));
@@ -1099,7 +1412,7 @@ export function createBoardScene(
       roof.rotation.y = Math.PI / 4;
       group.add(roof);
     }
-    const landmarkLabelTexture = labelTexture(landmark.label);
+    const landmarkLabelTexture = labelTexture(landmark.label, { swatch: readCssColorString("--c-accent") });
     if (landmarkLabelTexture) track(landmarkLabelTexture);
     const label = new THREE.Mesh(
       track(new THREE.PlaneGeometry(0.9, 0.23)),
@@ -1231,7 +1544,7 @@ export function createBoardScene(
     const quaternion = new THREE.Quaternion();
     const scale = new THREE.Vector3();
     placements.forEach((placement, index) => {
-      position.set(placement.x, placement.y ?? 0, placement.z);
+      position.set(placement.x, placement.y ?? Math.max(terrainHeight(placement.x, placement.z), -0.05), placement.z);
       quaternion.setFromAxisAngle(UP, placement.rotationY);
       scale.setScalar(placement.scale);
       matrix.compose(position, quaternion, scale);
@@ -1309,9 +1622,15 @@ export function createBoardScene(
     scatterFallbacks.set(spec.assetId, group);
     if (spec.fallback === "tree" || spec.fallback === "palm") registerMotion(group, "sway");
     if (spec.fallback === "floating-rock") registerMotion(group, "bob");
+    if (spec.fallback === "bush" || spec.fallback === "rock") {
+      minorScatterObjects.push(group);
+      group.visible = lodPlan.minorScatter;
+    }
   }
 
   const singleFallbacks = new Map<string, THREE.Group>();
+  // 小船浮沉：fallback 與 GLTF 載入後都登記，逐幀套 floatingBob（工單 11）。
+  const bobbingSingles: { obj: THREE.Object3D; baseY: number; phase: number }[] = [];
   for (const spec of SINGLE_SPECS) {
     const group = new THREE.Group();
     group.position.set(...spec.position);
@@ -1343,6 +1662,7 @@ export function createBoardScene(
     }
     scene.add(group);
     singleFallbacks.set(spec.assetId, group);
+    if (spec.fallback === "boat") bobbingSingles.push({ obj: group, baseY: spec.position[1], phase: 1.2 });
   }
 
   // 塵埃與螢火共用單一 Points（一個 draw call）：位置逐幀由 board-motion 的確定性漂移給出。
@@ -1393,18 +1713,77 @@ export function createBoardScene(
   particles.frustumCulled = false;
   scene.add(particles);
 
-  // 遠景鳥群：單一 InstancedMesh（3 群 × 5 隻），逐幀依 birdOrbit 重組矩陣，剪影不受霧光影響太多。
-  const BIRD_COUNT = 15;
-  const birdGeometry = track(new THREE.ConeGeometry(0.3, 2.0, 4));
-  birdGeometry.rotateX(Math.PI / 2);
-  birdGeometry.scale(1, 0.5, 1);
-  const birdMesh = track(new THREE.InstancedMesh(
-    birdGeometry,
-    track(new THREE.MeshBasicMaterial({ color: readCssColor("--c-accent-strong", 0x1f3a5f) })),
-    BIRD_COUNT
+  // 遠景鳥群（工單 11）：身體＋雙翼＋尾羽各一組 InstancedMesh（3 群 × 6 隻），
+  // 逐幀依 birdOrbit 組合身體矩陣、依 birdWingPose 拍翅／滑翔；不再用四邊錐剪影。
+  const BIRDS_PER_FLOCK = 6;
+  const BIRD_COUNT = 3 * BIRDS_PER_FLOCK;
+  const birdBodyGeometry = track(new THREE.SphereGeometry(0.3, 10, 8));
+  birdBodyGeometry.scale(0.55, 0.42, 1.5);
+  const birdWingGeometry = track(new THREE.BoxGeometry(1.05, 0.035, 0.32));
+  birdWingGeometry.translate(0.55, 0, 0); // 樞軸在肩部，拍翅以旋轉帶動翼尖。
+  const birdTailGeometry = track(new THREE.BoxGeometry(0.36, 0.03, 0.3));
+  birdTailGeometry.translate(0, 0, -0.48);
+  const birdMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-surface", 0xffffff), roughness: 0.85, metalness: 0, side: THREE.DoubleSide,
+  }));
+  birdMaterial.envMapIntensity = envIntensity * 0.5;
+  const birdBodyMesh = track(new THREE.InstancedMesh(birdBodyGeometry, birdMaterial, BIRD_COUNT));
+  const birdWingRMesh = track(new THREE.InstancedMesh(birdWingGeometry, birdMaterial, BIRD_COUNT));
+  const birdWingLMesh = track(new THREE.InstancedMesh(birdWingGeometry, birdMaterial, BIRD_COUNT));
+  const birdTailMesh = track(new THREE.InstancedMesh(birdTailGeometry, birdMaterial, BIRD_COUNT));
+  for (const mesh of [birdBodyMesh, birdWingRMesh, birdWingLMesh, birdTailMesh]) {
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+
+  // 雲朵：3–4 球合併的低平雲，沿外圍緩漂（工單 11）；減少動態時隱藏。
+  const cloudMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-surface", 0xffffff), roughness: 1, metalness: 0, transparent: true, opacity: 0.85,
+  }));
+  interface CloudDef { group: THREE.Group; base: [number, number, number]; seed: number }
+  const clouds: CloudDef[] = [];
+  for (let i = 0; i < 5; i++) {
+    const group = new THREE.Group();
+    const puffs = 3 + (i % 2);
+    const puffGeometries: THREE.BufferGeometry[] = [];
+    for (let p = 0; p < puffs; p++) {
+      const puffGeo = track(new THREE.SphereGeometry(0.9 + hash01(i * 7 + p, 31) * 0.7, 12, 10));
+      puffGeo.scale(1, 0.55, 1);
+      puffGeo.translate(p * 1.1 - puffs * 0.5, hash01(i * 3 + p, 37) * 0.3, hash01(i * 5 + p, 41) * 0.7 - 0.35);
+      puffGeometries.push(puffGeo);
+    }
+    // 每朵雲合併為單一 Mesh（一朵一 draw call，工單 11 低 draw call）。
+    const cloudMesh = new THREE.Mesh(track(mergeGeometries(puffGeometries) ?? puffGeometries[0]), cloudMaterial);
+    group.add(cloudMesh);
+    const angle = i * 1.37 + 0.4;
+    const radius = 17 + (i % 3) * 3;
+    const base: [number, number, number] = [Math.cos(angle) * radius, 6.5 + (i % 3) * 1.4, Math.sin(angle) * radius];
+    group.position.set(...base);
+    scene.add(group);
+    clouds.push({ group, base, seed: 200 + i });
+  }
+
+  // 資料中心蒸氣（工單 11）：冷卻塔位上升膨脹的蒸氣球，low 畫質關閉。
+  const STEAM_COUNT = 10;
+  const steamMesh = track(new THREE.InstancedMesh(
+    track(new THREE.SphereGeometry(0.18, 10, 8)),
+    track(new THREE.MeshStandardMaterial({
+      color: readCssColor("--c-surface", 0xffffff), roughness: 1, transparent: true, opacity: 0.5, depthWrite: false,
+    })),
+    STEAM_COUNT
   ));
-  birdMesh.frustumCulled = false;
-  scene.add(birdMesh);
+  steamMesh.frustumCulled = false;
+  scene.add(steamMesh);
+  // 蒸氣出口由地標配置推導（資料中心位置＋冷卻部件偏移），避免兩處常數漂移。
+  const datacenterSpec = islandLandmarks().find((l) => l.kind === "datacenter")!;
+  const coolingPart = datacenterSpec.parts.find((p) => p.assetId === "landmark-datacenter-cooling")!;
+  const STEAM_BASE: readonly [number, number, number] = [
+    datacenterSpec.position[0] + coolingPart.offset[0],
+    ISLAND.landmarkY + 0.55,
+    datacenterSpec.position[2] + coolingPart.offset[2],
+  ];
+
+  // 小船浮沉清單在 birds 區段後方登記使用（宣告提前於 SINGLE fallback 迴圈，見該處）。
 
   async function loadScatter(spec: ScatterSpec) {
     try {
@@ -1420,8 +1799,17 @@ export function createBoardScene(
       scene.add(scatterGroup);
       if (spec.fallback === "tree" || spec.fallback === "palm") registerMotion(scatterGroup, "sway");
       if (spec.fallback === "floating-rock") registerMotion(scatterGroup, "bob");
+      if (spec.fallback === "bush" || spec.fallback === "rock") {
+        minorScatterObjects.push(scatterGroup);
+        scatterGroup.visible = lodPlan.minorScatter;
+      }
       const fallback = scatterFallbacks.get(spec.assetId);
-      if (fallback) fallback.visible = false;
+      if (fallback) {
+        fallback.visible = false;
+        // GLTF 已接手：fallback 退出 LOD 清單，避免切畫質時「復活」與模型重疊（工單 12）。
+        const fi = minorScatterObjects.indexOf(fallback);
+        if (fi >= 0) minorScatterObjects.splice(fi, 1);
+      }
     } catch (error) {
       failAsset(spec.assetId, error);
     } finally {
@@ -1442,6 +1830,7 @@ export function createBoardScene(
       gltf.scene.position.set(...spec.position);
       trackObject(gltf.scene);
       scene.add(gltf.scene);
+      if (spec.fallback === "boat") bobbingSingles.push({ obj: gltf.scene, baseY: spec.position[1], phase: 1.2 });
       const fallback = singleFallbacks.get(spec.assetId);
       if (fallback) fallback.visible = false;
     } catch (error) {
@@ -1463,16 +1852,16 @@ export function createBoardScene(
       texture.colorSpace = slot === "map" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       track(texture);
-      if (slot === "map") {
-        sandMaterial.map = texture;
-        sandMaterial.color.set(0xffffff);
-      } else if (slot === "normalMap") {
-        sandMaterial.normalMap = texture;
-        sandMaterial.normalScale.set(0.6, 0.6);
-      } else {
-        sandMaterial.roughnessMap = texture;
+      // CC0 diffuse 不覆寫程序化亮度 map：沙地頂點色已是 token 沙色，再乘米色 diffuse 會雙重染色；
+      // 改用 CC0 法線／粗糙度（線性貼圖不受染色影響），diffuse 僅登記為已載入素材。
+      if (slot === "normalMap") {
+        sandTerrainMaterial.normalMap = texture;
+        sandTerrainMaterial.normalScale.set(0.6, 0.6);
+        sandTerrainMaterial.needsUpdate = true;
+      } else if (slot === "roughnessMap") {
+        sandTerrainMaterial.roughnessMap = texture;
+        sandTerrainMaterial.needsUpdate = true;
       }
-      sandMaterial.needsUpdate = true;
     }).catch((error) => failAsset(id, error)).finally(settleAsset);
   }
 
@@ -1546,6 +1935,10 @@ export function createBoardScene(
     hop?: { fromX: number; fromZ: number; toX: number; toZ: number; started: number };
   }
   const pieceMeshes = new Map<string, PieceEntry>();
+  // 底座高 0.04（中心 y=0），模型腳底貼在頂面 y=0.02；頭頂徽章與模型最高點留 0.14。
+  const PIECE_SEAT_Y = 0.02;
+  const BADGE_GAP = 0.14;
+  const EXPLORER_TOP_Y = 0.78 + 0.045; // 天線球頂：球心 0.78＋半徑 0.045
   const baseGeometries: Record<string, THREE.BufferGeometry> = {
     square: track(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 4)),
     circle: track(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 24)),
@@ -1553,12 +1946,45 @@ export function createBoardScene(
     diamond: track(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 4)),
   };
 
-  // 代表物：圓角方塊＋釉面 clearcoat＋頂面編號 decal；底座下方再加徑向接觸陰影。
-  const pieceGeometry = track(new RoundedBoxGeometry(0.42, 0.42, 0.42, 3, 0.06));
-  const decalGeometry = track(new THREE.PlaneGeometry(0.28, 0.28));
+  // 代表物：迷你探險員（見下方建構）；底座下方再加徑向接觸陰影。
+  const badgeGeometry = track(new THREE.PlaneGeometry(0.24, 0.24));
   const shadowTexture = contactShadowTexture();
   if (shadowTexture) track(shadowTexture);
   const shadowGeometry = track(new THREE.PlaneGeometry(0.64, 0.64));
+
+  // 探險員共用幾何與中性材質（四位同形狀，僅玩家色與頭飾不同）。
+  const explorerTorsoGeometry = track(new RoundedBoxGeometry(0.34, 0.3, 0.26, 3, 0.06));
+  const explorerArmGeometry = track(new THREE.CylinderGeometry(0.045, 0.05, 0.24, 10));
+  const explorerHeadGeometry = track(new THREE.SphereGeometry(0.16, 20, 16));
+  const explorerVisorGeometry = track(new THREE.BoxGeometry(0.2, 0.07, 0.05));
+  const explorerAntennaGeometry = track(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 8));
+  const explorerAntennaBallGeometry = track(new THREE.SphereGeometry(0.045, 12, 10));
+  const explorerDomeGeometry = track(new THREE.SphereGeometry(0.17, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2));
+  const explorerHatGeometry = track(new THREE.ConeGeometry(0.18, 0.24, 16));
+  const explorerGemGeometry = track(new THREE.OctahedronGeometry(0.09));
+  const explorerHeadMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-paper", 0xf7f2e7), roughness: 0.35, metalness: 0.05,
+  }));
+  const explorerVisorMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-accent-strong", 0x1f3a5f), roughness: 0.15, metalness: 0.3,
+  }));
+  const explorerGoldMaterial = track(new THREE.MeshStandardMaterial({
+    color: readCssColor("--c-gold", 0xb8823c), emissive: readCssColor("--c-gold", 0xb8823c), emissiveIntensity: 0.9, roughness: 0.3,
+  }));
+  const pieceBadges: THREE.Mesh[] = [];
+
+  // 範例人物（AR_quartet.zip）：每位玩家專屬 3D 角色，路徑取自 src/data/ar-characters.json；
+  // 模型隨 repo 存在但不在 CC0 assets manifest，缺檔或載入失敗時默默沿用程序化探險員。
+  const characterHooks = {
+    loadAsync: (url: string) => gltfLoader.loadAsync(url),
+    isDisposed: () => disposed,
+    dispose: disposeObjectNow,
+    normalize: normalizeModel,
+    enableShadows: enableMeshShadows,
+    track: trackObject,
+    seatY: PIECE_SEAT_Y,
+    badgeGap: BADGE_GAP,
+  };
 
   for (const spec of PIECE_SPECS) {
     const group = new THREE.Group();
@@ -1579,27 +2005,96 @@ export function createBoardScene(
       group.add(shadow);
     }
 
-    const cube = new THREE.Mesh(pieceGeometry, track(new THREE.MeshPhysicalMaterial({
+    // 迷你 AI 探險員（工單 10）：軀幹（玩家色釉面）＋頭＋面罩＋依號碼分頭飾；
+    // 底座保留玩家色與大號碼；AR 標記仍走 ar-scene，不在此渲染機器人。
+    // 共用幾何與中性材質在迴圈外建立（explorerShared*），玩家迴圈只建玩家色材質。
+    // 放入範例人物後此組隱藏，作為缺檔時的程序化替代物。
+    const explorer = new THREE.Group();
+    const suitMaterial = track(new THREE.MeshPhysicalMaterial({
       color,
       roughness: 0.22,
       metalness: 0.04,
       clearcoat: 1,
       clearcoatRoughness: 0.16,
-    })));
-    cube.material.envMapIntensity = envIntensity;
-    cube.position.y = 0.23;
-    cube.castShadow = true;
-    group.add(cube);
+    }));
+    suitMaterial.envMapIntensity = envIntensity;
+    const torso = new THREE.Mesh(explorerTorsoGeometry, suitMaterial);
+    torso.position.y = 0.19;
+    torso.castShadow = true;
+    explorer.add(torso);
+    for (const side of [-1, 1] as const) {
+      const arm = new THREE.Mesh(explorerArmGeometry, suitMaterial);
+      arm.position.set(side * 0.21, 0.2, 0);
+      arm.rotation.z = side * -0.35;
+      arm.castShadow = true;
+      explorer.add(arm);
+    }
+    const head = new THREE.Mesh(explorerHeadGeometry, explorerHeadMaterial);
+    head.position.y = 0.48;
+    head.castShadow = true;
+    explorer.add(head);
+    const visor = new THREE.Mesh(explorerVisorGeometry, explorerVisorMaterial);
+    visor.position.set(0, 0.49, 0.13);
+    visor.castShadow = true;
+    explorer.add(visor);
+    switch (spec.headgear) {
+      case "antenna": {
+        const rod = new THREE.Mesh(explorerAntennaGeometry, explorerHeadMaterial);
+        rod.position.y = 0.68;
+        rod.castShadow = true;
+        explorer.add(rod);
+        const ball = new THREE.Mesh(explorerAntennaBallGeometry, explorerGoldMaterial);
+        ball.position.y = 0.78;
+        ball.castShadow = true;
+        explorer.add(ball);
+        break;
+      }
+      case "dome": {
+        const dome = new THREE.Mesh(explorerDomeGeometry, suitMaterial);
+        dome.position.y = 0.52;
+        dome.castShadow = true;
+        explorer.add(dome);
+        break;
+      }
+      case "cone-hat": {
+        const hat = new THREE.Mesh(explorerHatGeometry, suitMaterial);
+        hat.position.y = 0.68;
+        hat.castShadow = true;
+        explorer.add(hat);
+        break;
+      }
+      case "crystal": {
+        const gem = new THREE.Mesh(explorerGemGeometry,
+          track(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.5, roughness: 0.2 })));
+        gem.position.y = 0.68;
+        gem.scale.y = 1.5;
+        gem.castShadow = true;
+        explorer.add(gem);
+        break;
+      }
+    }
+    group.add(explorer);
 
-    const texture = numberTexture(String(spec.number), readCssColorString(spec.inkToken));
+    let badge: THREE.Mesh | null = null;
+    const texture = playerBadgeTexture(
+      String(spec.number), readCssColorString(spec.colorToken), readCssColorString(spec.inkToken)
+    );
     if (texture) {
       track(texture);
-      const decal = new THREE.Mesh(decalGeometry, track(new THREE.MeshBasicMaterial({
+      badge = new THREE.Mesh(badgeGeometry, track(new THREE.MeshBasicMaterial({
         map: texture, transparent: true, depthWrite: false, toneMapped: false,
       })));
-      decal.rotation.x = -Math.PI / 2;
-      decal.position.y = 0.4405;
-      group.add(decal);
+      // 頭頂號碼徽章：render 時複製鏡頭朝向（billboard），任何視角都讀得到玩家編號。
+      badge.position.set(0, EXPLORER_TOP_Y + BADGE_GAP, 0);
+      group.add(badge);
+      pieceBadges.push(badge);
+    }
+
+    const character = arCharacterFor(spec.index);
+    if (character) {
+      void loadCharacterInto(
+        characterHooks, character, arCharacterUrl(character), explorer, group, badge
+      );
     }
 
     group.visible = false;
@@ -1608,7 +2103,7 @@ export function createBoardScene(
   }
 
   // 3D 骰子：象牙白圓角立方體，點數以 albedo＋normal map 呈現凹陷；翻滾只是旋轉。
-  const DICE_FACES = [2, 5, 3, 4, 1, 6];
+  const DICE_FACES = DICE_FACE_VALUES;
   const diceFaceTextures = DICE_FACES.map((value) => {
     const texture = pipTexture(value);
     if (texture) track(texture);
@@ -1897,21 +2392,70 @@ export function createBoardScene(
     particleGeometry.getAttribute("color").needsUpdate = true;
   }
 
+  const tmpBody = new THREE.Matrix4();
+  const tmpLocal = new THREE.Matrix4();
+  const tmpOffset = new THREE.Vector3();
+  const tmpWingQuat = new THREE.Quaternion();
+  const MIRROR_X = new THREE.Matrix4().makeScale(-1, 1, 1);
+
   function updateBirds(tMs: number) {
     for (let flock = 0; flock < 3; flock++) {
-      for (let bird = 0; bird < 5; bird++) {
-        const index = flock * 5 + bird;
+      for (let bird = 0; bird < BIRDS_PER_FLOCK; bird++) {
+        const index = flock * BIRDS_PER_FLOCK + bird;
         const pose = birdOrbit(tMs, flock, bird);
+        const wing = birdWingPose(tMs, index);
         tmpPos.set(...pose.position);
         tmpQuat.setFromAxisAngle(UP, pose.heading);
-        tmpRoll.setFromAxisAngle(Z_AXIS, Math.sin(tMs * 0.008 + index * 1.3) * 0.45);
-        tmpQuat.multiply(tmpRoll);
+        if (!wing.gliding) {
+          tmpRoll.setFromAxisAngle(Z_AXIS, Math.sin(tMs * 0.008 + index * 1.3) * 0.35);
+          tmpQuat.multiply(tmpRoll);
+        }
         tmpScale.set(1, 1, 1);
-        tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
-        birdMesh.setMatrixAt(index, tmpMatrix);
+        tmpBody.compose(tmpPos, tmpQuat, tmpScale);
+        birdBodyMesh.setMatrixAt(index, tmpBody);
+        birdTailMesh.setMatrixAt(index, tmpBody);
+        // 右翼：肩部偏移後繞前軸（z）拍翅；左翼鏡像 X 後反向旋轉。
+        tmpWingQuat.setFromAxisAngle(Z_AXIS, wing.wingAngle);
+        tmpOffset.set(0.12, 0.06, 0.02);
+        tmpLocal.compose(tmpOffset, tmpWingQuat, tmpScale);
+        tmpMatrix.copy(tmpBody).multiply(tmpLocal);
+        birdWingRMesh.setMatrixAt(index, tmpMatrix);
+        tmpWingQuat.setFromAxisAngle(Z_AXIS, -wing.wingAngle);
+        tmpOffset.set(-0.12, 0.06, 0.02);
+        tmpLocal.compose(tmpOffset, tmpWingQuat, tmpScale).multiply(MIRROR_X);
+        tmpMatrix.copy(tmpBody).multiply(tmpLocal);
+        birdWingLMesh.setMatrixAt(index, tmpMatrix);
       }
     }
-    birdMesh.instanceMatrix.needsUpdate = true;
+    birdBodyMesh.instanceMatrix.needsUpdate = true;
+    birdWingRMesh.instanceMatrix.needsUpdate = true;
+    birdWingLMesh.instanceMatrix.needsUpdate = true;
+    birdTailMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function updateAmbientMotion(tMs: number) {
+    for (const cloud of clouds) {
+      const drift = particleDrift(cloud.seed, tMs);
+      cloud.group.position.set(
+        cloud.base[0] + drift[0] * 3,
+        cloud.base[1] + drift[1] * 0.4,
+        cloud.base[2] + drift[2] * 3
+      );
+    }
+    for (let i = 0; i < STEAM_COUNT; i++) {
+      const pose = steamPuffPose(tMs, 40 + i);
+      const drift = particleDrift(40 + i, tMs);
+      tmpPos.set(STEAM_BASE[0] + drift[0] * 0.3, STEAM_BASE[1] + pose.rise, STEAM_BASE[2] + drift[2] * 0.3);
+      tmpQuat.identity();
+      tmpScale.setScalar(pose.scale);
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
+      steamMesh.setMatrixAt(i, tmpMatrix);
+    }
+    steamMesh.instanceMatrix.needsUpdate = true;
+    for (const boat of bobbingSingles) {
+      boat.obj.position.y = boat.baseY + floatingBob(tMs, boat.phase);
+      boat.obj.rotation.z = 0.04 * Math.sin(tMs * 0.0009 + boat.phase);
+    }
   }
 
   function applyEnvironmentMotion(now: number) {
@@ -1933,6 +2477,10 @@ export function createBoardScene(
     if (reduced) {
       if (!motionRestored) {
         restoreMotionBases();
+        for (const boat of bobbingSingles) {
+          boat.obj.position.y = boat.baseY;
+          boat.obj.rotation.z = 0;
+        }
         motionRestored = true;
       }
     } else {
@@ -1944,11 +2492,28 @@ export function createBoardScene(
       }
     }
 
-    particles.visible = !reduced;
-    birdMesh.visible = !reduced;
+    particles.visible = !reduced && dynPlan.particles;
+    const birdsVisible = !reduced;
+    birdBodyMesh.visible = birdsVisible;
+    birdWingRMesh.visible = birdsVisible;
+    birdWingLMesh.visible = birdsVisible;
+    birdTailMesh.visible = birdsVisible;
+    for (const cloud of clouds) cloud.group.visible = !reduced && dynPlan.clouds;
+    steamMesh.visible = !reduced && dynPlan.steam;
     if (!reduced) {
-      updateParticles(t);
+      if (dynPlan.particles) updateParticles(t);
       updateBirds(t);
+      updateAmbientMotion(t);
+    }
+
+    // 格磚主題模型動態：風機旋轉、卡牌／水晶／火箭浮動、尾焰抖動、微光脈動；
+    // 減少動態或 low 分級（dynPlan.tileMotion 關）時停在起始姿態。
+    const tileMotionFrozen = reduced || !dynPlan.tileMotion;
+    for (const part of tileMotionParts) {
+      if (part.rotor) part.rotor.rotation.z = tileMotionFrozen ? 0 : (t * 0.0012) % (Math.PI * 2);
+      if (part.floater) part.floater.position.y = part.baseY + (tileMotionFrozen ? 0 : floatingBob(t, part.phase));
+      if (part.flame) part.flame.scale.setScalar(tileMotionFrozen ? 0.001 : 0.85 + 0.3 * Math.sin(t * 0.02 + part.phase * 7));
+      if (part.pulsing) part.pulsing.emissiveIntensity = tileMotionFrozen ? 0.6 : 0.65 + 0.45 * Math.sin(t * 0.004 + part.phase * 3);
     }
 
     // 光暈脈動：落點保持全亮，其餘依亮起順序錯相位。
@@ -2003,6 +2568,7 @@ export function createBoardScene(
     }
     lastFrameNow = now;
     for (const label of landmarkLabels) label.quaternion.copy(camera.quaternion);
+    for (const badge of pieceBadges) badge.quaternion.copy(camera.quaternion);
     applyEnvironmentMotion(now);
     if (diceAnim) {
       const elapsed = now - diceAnim.started;
@@ -2130,6 +2696,27 @@ export function createBoardScene(
       if (nextPlan === plan) return;
       const shadowsChanged = nextPlan.shadows !== plan.shadows;
       plan = nextPlan;
+      dynPlan = dynamicsPlanForQuality(tier);
+      lodPlan = lodPlanForQuality(tier);
+      for (const obj of minorScatterObjects) obj.visible = lodPlan.minorScatter;
+      for (const obj of ornamentObjects) obj.visible = lodPlan.tileOrnaments;
+      // 已建立材質的貼圖各向異性同步到新分級（新載入者建立時已依 lodPlan，舊者就地更新）。
+      {
+        const cap = Math.min(lodPlan.textureAnisotropy, renderer.capabilities.getMaxAnisotropy());
+        scene.traverse((node) => {
+          const mesh = node as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          for (const material of meshMaterials(mesh)) {
+            for (const value of Object.values(material as unknown as Record<string, unknown>)) {
+              const tex = value as THREE.Texture;
+              if (tex && tex.isTexture && tex.anisotropy !== cap) {
+                tex.anisotropy = cap;
+                tex.needsUpdate = true;
+              }
+            }
+          }
+        });
+      }
       envIntensity = envIntensityForQuality(tier);
       applyEnvIntensity();
       renderer.shadowMap.enabled = nextPlan.shadows;

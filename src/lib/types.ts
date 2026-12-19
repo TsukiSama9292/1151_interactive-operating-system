@@ -10,31 +10,72 @@ export interface Tile {
   knowledge?: string;
 }
 
+export interface QuestionOption {
+  id: string;
+  label: string;
+}
+
 export interface Question {
   id: string;
+  kind: "choice";
   text: string;
-  answers: string[];
+  options: QuestionOption[];
+  correctOptionId: string;
   level: number;
   topic: string;
+  /** 作答前可展開的文字提示；搭配 videoId 觀看教學影片後使用。 */
+  hint: string;
   explanation: string;
   sdg?: string;
+  /** 對應 videos.json 的教學影片 id。 */
+  videoId: string;
+  source?: { name: string; url: string };
+}
+
+export interface Video {
+  id: string;
+  topic: string;
+  title: string;
+  description: string;
+  youtubeId: string;
+  startSeconds: number;
+  endSeconds: number;
+  timeRange: string;
+  url: string;
+}
+
+/** 固定效果卡：只有 GPU 一項效果（值域由 config.cardGpuMin～cardGpuMax 約束）。 */
+export interface CardEffect {
+  gpu: number;
 }
 
 export interface Card {
   id: string;
-  title: string;
-  meme: string;
-  knowledge: string;
   deck: "chance" | "fate";
-  effect?: { gpu?: number; move?: number; skip?: number; reroll?: boolean };
+  status: "active";
+  topic: string;
+  title: string;
+  effect: CardEffect;
+  explanation: string;
+  imageId: string;
 }
 
 export interface QuizAttempt {
   questionId: string;
   given: string;
+  // 玩家選的選項 id；直接看答案且未作答時可省略。
+  optionId?: string;
   correct: boolean;
   // 直接看答案的共同判定：不計分，也不列入答對／答錯統計。
   revealed?: boolean;
+}
+
+// UI 送出的一次作答（含加碼選擇）；加碼是結算參數，不寫進存檔。
+export interface QuizAnswer {
+  correct: boolean;
+  given: string;
+  revealed: boolean;
+  wager: boolean;
 }
 
 export interface PlayerStats {
@@ -43,6 +84,7 @@ export interface PlayerStats {
   topics: Record<string, number>;
   wrongIds: string[];
   attempts: QuizAttempt[];
+  wagers: { double: number; correct: number; wrong: number };
 }
 
 export interface Player {
@@ -55,7 +97,7 @@ export interface Player {
 }
 
 export type Pending =
-  | { kind: "quiz"; question: Question; tileIndex?: number }
+  | { kind: "quiz"; question: Question; tileIndex?: number; hintUsed?: boolean }
   | { kind: "card"; card: Card; deck: string }
   | null;
 
@@ -78,7 +120,6 @@ export interface GameState {
   banner: string | null;
   log: string[];
   winnerIds: string[];
-  rerolledThisTurn: boolean;
   boardSize: number;
   rngSeed: number;
   rngIndex: number;
@@ -98,6 +139,9 @@ export interface GameConfig {
   undoDepth: number;
   diceRollMs: number;
   walkStepMs: number;
+  wagerMultiplier: number;
+  cardGpuMin: number;
+  cardGpuMax: number;
 }
 
 export interface GameContext {

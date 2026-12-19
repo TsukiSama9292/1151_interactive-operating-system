@@ -4,6 +4,9 @@
 // 流程：WAIT_ROLL → MOVING → TRIGGER_TILE →（QUIZ／CARD 為其子狀態）
 // → settle() 完成 SETTLE 並換手 → WAIT_ROLL；破產 → GAME_OVER。
 // QUIZ/CARD 是 TRIGGER_TILE 等待玩家輸入的細分，不是獨立的合法轉移起點。
+import { correctAnswerText, isCorrectAnswer } from "./ui";
+import type { QuizAttempt } from "./types";
+
 export const PHASE = {
   WAIT_ROLL: "WAIT_ROLL",
   MOVING: "MOVING",
@@ -107,7 +110,14 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
       gpu: config.initialGPU,
       position: 0,
       skipTurns: 0,
-      stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] },
+      stats: {
+        correct: 0,
+        wrong: 0,
+        topics: {},
+        wrongIds: [],
+        attempts: [],
+        wagers: { double: 0, correct: 0, wrong: 0 },
+      },
     })),
     bank,
     turnIndex: startIndex,
@@ -121,12 +131,11 @@ export function createGame({ players, config, board, cards, seed = 12345 }: any)
     banner: null,       // 全桌橫幅
     log: [],
     winnerIds: [],
-    rerolledThisTurn: false,
     boardSize: board.tiles.length,
   };
   state.deckState = {
-    chance: shuffle(state, cards.cards.filter((c: any) => c.deck === "chance").map((c: any) => c.id)),
-    fate: shuffle(state, cards.cards.filter((c: any) => c.deck === "fate").map((c: any) => c.id)),
+    chance: shuffle(state, cards.cards.filter((c: any) => c.deck === "chance" && c.status === "active").map((c: any) => c.id)),
+    fate: shuffle(state, cards.cards.filter((c: any) => c.deck === "fate" && c.status === "active").map((c: any) => c.id)),
   };
   return state;
 }
@@ -206,7 +215,7 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
     if (typeof tile.level !== "number") throw new Error(`quiz tile ${tile.index} missing level`);
     const q = drawQuestion(next, questions, tile.level);
     if (!q) {
-      next.log.push("題庫已用盡，跳過填空題");
+      next.log.push("題庫已用盡，跳過題目");
       return settle(next, config);
     }
     next.pending = { kind: "quiz", question: q, tileIndex: tile.index };
@@ -218,7 +227,9 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
     const deckName = tile.type;
     const deck = next.deckState[deckName];
     if (deck.length === 0) {
-      deck.push(...shuffle(next, cards.cards.filter((c: any) => c.deck === deckName).map((c: any) => c.id)));
+      deck.push(...shuffle(next, cards.cards
+        .filter((c: any) => c.deck === deckName && c.status === "active")
+        .map((c: any) => c.id)));
     }
     const cardId = deck.shift();
     const card = cards.cards.find((c: any) => c.id === cardId);
@@ -232,82 +243,129 @@ export function triggerTile(state: any, { board, questions, cards, config }: any
 
 // ---------- 事件結算 ----------
 
-// 答對獎勵的唯一計算入口（UI 顯示與結算共用，不重複公式）；缺 reward 欄位視為資料錯誤。
-export function quizReward(question: any, config: any) {
-  const reward = config.questionReward[String(question.level)];
-  if (typeof reward !== "number") throw new Error(`missing questionReward for level ${question.level}`);
-  return reward;
+// 觀看影片提示後的獎勵折半規則：四捨五入；UI 與核心共用同一個函式。
+export function hintedReward(amount: number) {
+  return Math.round(amount / 2);
 }
 
-export function resolveQuiz(state: any, { correct, given, config, revealed }: any) {
+// 答對獎勵的唯一計算入口（UI 顯示與結算共用，不重複公式）；缺 reward 欄位視為資料錯誤。
+// 已看影片提示時，先套用加碼倍率再折半（四捨五入），與規則文件一致。
+export function quizReward(
+  question: any,
+  config: any,
+  { hinted = false, wager = false }: { hinted?: boolean; wager?: boolean } = {},
+) {
+  const base = config.questionReward[String(question.level)];
+  if (typeof base !== "number") throw new Error(`missing questionReward for level ${question.level}`);
+  const multiplier = wager ? config.wagerMultiplier : 1;
+  if (wager && (!Number.isInteger(multiplier) || multiplier < 2)) {
+    throw new Error(`invalid wagerMultiplier: ${config.wagerMultiplier}`);
+  }
+  const full = wager ? base * multiplier : base;
+  return hinted ? hintedReward(full) : full;
+}
+
+export function resolveQuiz(state: any, { given, config, revealed, wager = false }: any) {
   if (state.phase !== PHASE.QUIZ) throw new Error(`illegal transition: cannot resolve quiz in ${state.phase}`);
+  // 答案一律由核心以共用判定函式重算；呼叫端不得只傳 correct 繞過判定。
+  if (typeof given !== "string") throw new Error("quiz answer must be provided as a string");
   const next = clone(state);
   const p = current(next);
   const q = next.pending.question;
 
   // 共同判定：直接看答案只公布正解與解析，不給分、不扣分、也不記為答錯。
   if (revealed) {
-    p.stats.attempts.push({ questionId: q.id, given: given ?? "", correct: false, revealed: true });
-    next.banner = `📖 ${p.name} 直接看答案（不計分）：${q.answers.join("、")}。${q.explanation}`;
+    p.stats.attempts.push({ questionId: q.id, given, correct: false, revealed: true });
+    next.banner = `📖 ${p.name} 直接看答案（不計分）：${correctAnswerText(q)}。${q.explanation}`;
     next.log.push(`${p.name} 直接看答案「${q.text.slice(0, 16)}…」不計分`);
     return settle(next, config);
   }
 
-  if (correct) {
-    const reward = quizReward(q, config);
+  // 加碼倍率只從 config 讀；設定壞掉就丟例外，不用預設值靜默吞掉。
+  const multiplier = wager ? config.wagerMultiplier : 1;
+  if (wager && (!Number.isInteger(multiplier) || multiplier < 2)) {
+    throw new Error(`invalid wagerMultiplier: ${config.wagerMultiplier}`);
+  }
+
+  const judged = isCorrectAnswer(q, given);
+
+  // 影片提示狀態寫在 pending（存檔可驗證），不信任 UI 傳入的旗標。
+  const hinted = next.pending?.hintUsed === true;
+
+  if (judged) {
+    const reward = quizReward(q, config, { hinted, wager });
     const payout = applyGpuDelta(next, p, reward);
     p.stats.correct += 1;
     p.stats.topics[q.topic] = (p.stats.topics[q.topic] ?? 0) + 1;
+    const label = wager ? "加碼答對" : "答對";
+    const hintNote = hinted ? "（影片提示獎勵減半）" : "";
     next.banner = payout.truncated
-      ? `✅ ${p.name} 答對 +${payout.actual} GPU（銀行 GPU 已發完）`
-      : `✅ ${p.name} 答對 +${payout.actual} GPU`;
-    next.log.push(`${p.name} 答對「${q.text.slice(0, 16)}…」＋${payout.actual} GPU`);
+      ? `✅ ${p.name} ${label} +${payout.actual} GPU${hintNote}（銀行 GPU 已發完）`
+      : `✅ ${p.name} ${label} +${payout.actual} GPU${hintNote}`;
+    next.log.push(`${p.name} ${label}「${q.text.slice(0, 16)}…」＋${payout.actual} GPU${hintNote}`);
   } else {
-    const paid = applyGpuDelta(next, p, -config.wrongPenalty);
+    const paid = applyGpuDelta(next, p, -config.wrongPenalty * multiplier);
     p.stats.wrong += 1;
     p.stats.wrongIds.push(q.id);
-    next.banner = `❌ ${p.name} 答錯 −${paid.actual} GPU：${q.explanation}`;
-    next.log.push(`${p.name} 答錯「${q.text.slice(0, 16)}…」−${paid.actual} GPU`);
+    const label = wager ? "加碼答錯" : "答錯";
+    next.banner = `❌ ${p.name} ${label} −${paid.actual} GPU：${q.explanation}`;
+    next.log.push(`${p.name} ${label}「${q.text.slice(0, 16)}…」−${paid.actual} GPU`);
   }
-  p.stats.attempts.push({ questionId: q.id, given: given ?? "", correct: !!correct });
+  // 加碼統計集中在結算尾端：次數與結果只記一次，答對／答錯分支不再各寫一份。
+  if (wager) {
+    p.stats.wagers.double += 1;
+    p.stats.wagers[judged ? "correct" : "wrong"] += 1;
+  }
+  const attempt: QuizAttempt = { questionId: q.id, given, correct: judged };
+  // 另記玩家選的 option id（統一轉大寫，與判定一致）；錯題回顧才能顯示「你選了什麼」。
+  if (given.length > 0) {
+    attempt.optionId = given.trim().toUpperCase();
+  }
+  p.stats.attempts.push(attempt);
   return settle(next, config);
 }
 
-export function resolveCard(state: any, ctx: any) {
-  const { config } = ctx;
+// 迷因效果卡：抽到即進 CARD，玩家按「套用效果」後直接套用卡片的固定 GPU 效果。
+// 效果只信 pending.card.effect.gpu（UI 不得傳入數值）；正值由銀行撥付（不足只撥剩餘），
+// 負值繳回銀行最多扣到 0。結算交給 settle：歸零立即 GAME_OVER，否則直接換手。
+export function resolveCard(state: any, { config }: any) {
   if (state.phase !== PHASE.CARD) throw new Error(`illegal transition: cannot resolve card in ${state.phase}`);
   const next = clone(state);
   const p = current(next);
-  const { card } = next.pending;
-  const e = card.effect ?? {};
-
-  let gpuText = "";
-  if (typeof e.gpu === "number" && e.gpu !== 0) {
-    gpuText = applyGpuDelta(next, p, e.gpu).text;
+  const card = next.pending?.card;
+  const gpu = card?.effect?.gpu;
+  if (!card || !Number.isInteger(gpu)) {
+    throw new Error(`invalid card effect gpu for card ${card?.id ?? "?"}`);
   }
-  if (typeof e.move === "number") {
-    const size = next.boardSize; // 由 board.json 的格數推得，不硬編
-    p.position = (p.position + e.move + size) % size;
+  if (
+    typeof config?.cardGpuMin === "number" && typeof config?.cardGpuMax === "number" &&
+    (gpu < config.cardGpuMin || gpu > config.cardGpuMax)
+  ) {
+    throw new Error(`card effect gpu out of range for card ${card.id}: ${gpu}`);
   }
-  if (e.skip) p.skipTurns = Math.max(p.skipTurns, e.skip);
-  next.banner = `${p.name} 抽到「${card.title}」${gpuText ? `：${gpuText}` : ""}`;
-  next.log.push(`${p.name} 抽到「${card.title}」：${card.knowledge}${gpuText ? `（${gpuText}）` : ""}`);
-
-  // 再擲一次：本回合尚未用過才生效；生效時同一玩家重新 WAIT_ROLL，新落點正常觸發。
-  // 但若同卡也扣 GPU 至歸零，破產優先（每次 GPU 變動後立即檢查）。
-  if (e.reroll && !next.rerolledThisTurn) {
-    if (p.gpu <= 0) return settle(next, config);
-    next.pending = null;
-    next.phase = PHASE.WAIT_ROLL;
-    next.rerolledThisTurn = true;
-    next.banner = `${p.name} 再擲一次`;
-    return next;
+  const payout = gpu !== 0 ? applyGpuDelta(next, p, gpu) : null;
+  const gpuText = payout ? payout.text : "±0 GPU";
+  const truncatedNote = payout?.truncated ? `（銀行 GPU 已發完，實得 ${payout.actual}/${gpu}）` : "";
+  next.banner = `${p.name} 抽到「${card.title}」：${gpuText}${truncatedNote}。${card.explanation ?? ""}`;
+  next.log.push(`${p.name} 抽到「${card.title}」套用固定效果（${gpuText}${truncatedNote}）`);
+  // 破產時橫幅不被 settle 的固定訊息覆寫：保留效果資訊再宣告破產（aria-live 可讀全貌）。
+  if (p.gpu <= 0) {
+    p.gpu = 0;
+    return endGame(next, `${next.banner} ${p.name} 破產，遊戲結束`);
   }
-
   return settle(next, config);
 }
 
 // ---------- 結算與勝負 ----------
+
+// 破產結束：立即 GAME_OVER，依 GPU → 答對題數排名；待處理事件清空。
+function endGame(next: any, message: string) {
+  next.phase = PHASE.OVER;
+  next.pending = null;
+  next.banner = message;
+  next.winnerIds = rankPlayers(next)[0].ids;
+  return next;
+}
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function settle(state: any, config: any) {
@@ -320,12 +378,7 @@ export function settle(state: any, config: any) {
   // 破產：GPU 歸零立即結束，GPU 最多者勝（同分比答對數，再同比並列）
   if (p.gpu <= 0) {
     p.gpu = 0;
-    next.phase = PHASE.OVER;
-    next.banner = `${p.name} 破產，遊戲結束`;
-    next.winnerIds = rankPlayers(next)[0].ids;
-    next.pending = null;
-    next.rerolledThisTurn = false;
-    return next;
+    return endGame(next, `${p.name} 破產，遊戲結束`);
   }
 
   return advanceTurn(next);
@@ -360,7 +413,6 @@ function advanceTurn(state: any) {
   next.turnSeq += 1;
   next.phase = PHASE.WAIT_ROLL;
   next.pending = null;
-  next.rerolledThisTurn = false;
   return next;
 }
 

@@ -1,164 +1,256 @@
 {
   "cards": [
     {
-      "id": "c-ch-01",
+      "id": "card-meme-01",
       "deck": "chance",
-      "title": "靈感湧現",
-      "meme": "小算：想通了！這題我會！",
+      "status": "active",
+      "topic": "governance",
+      "title": "三巨頭放話抵制中國模型？",
       "effect": {
         "gpu": 2
       },
-      "knowledge": "把模糊的問題拆成小步驟，再逐一驗證，是使用 AI 工具的基本功。"
+      "explanation": "圖裡三位執行長的對話泡泡寫著「去他的中國模型（F**k Chinese models）」，其實是網路改圖拼貼，不是三人在同一場合真的這樣說。中美 AI 競爭常被做成激烈口號迷因，看到名人語錄圖要先找原始訪談與上下文，不要把改圖當新聞。",
+      "imageId": "card-meme-01"
     },
     {
-      "id": "c-ch-02",
+      "id": "card-meme-02",
       "deck": "chance",
-      "title": "開源模型",
-      "meme": "全員：下載完成，本機也能跑！",
+      "status": "active",
+      "topic": "culture",
+      "title": "黃仁勳街頭回頭一看",
       "effect": {
         "gpu": 1
       },
-      "knowledge": "開源模型可離線使用、檢查偏見與漏洞，是負責任 AI 的一條路。"
+      "explanation": "近年網路常把名人回頭看的畫面配上八卦情境做梗，這張就是拿街頭照片改成偷看迷因。提醒肖像與私領域邊界：把路人與名人畫面斷章取義剪成笑話，很容易變成誤傳。",
+      "imageId": "card-meme-02"
     },
     {
-      "id": "c-ch-03",
+      "id": "card-meme-03",
       "deck": "chance",
-      "title": "算力補助",
-      "meme": "學校核准：這批 GPU 給你用！",
-      "effect": {
-        "gpu": 3
-      },
-      "knowledge": "算力是有限資源，申請補助前應先說明用途與預期產出。"
-    },
-    {
-      "id": "c-ch-04",
-      "deck": "chance",
-      "title": "資料整理",
-      "meme": "全員：亂檔終於排整齊了",
-      "effect": {
-        "gpu": 1
-      },
-      "knowledge": "訓練前先整理資料、去重複與標註錯誤，模型品質會明顯更好。"
-    },
-    {
-      "id": "c-ch-05",
-      "deck": "chance",
-      "title": "順風一程",
-      "meme": "全員：直覺告訴我往前走",
-      "effect": {
-        "move": 2
-      },
-      "knowledge": "移動卡只換位置、不觸發新格；選步數時先看前面幾格再決定。"
-    },
-    {
-      "id": "c-ch-06",
-      "deck": "chance",
-      "title": "大步向前",
-      "meme": "全員：衝就對了！",
-      "effect": {
-        "move": 3
-      },
-      "knowledge": "前進前先觀察目的地：可能是題目格，也可能是事件格。"
-    },
-    {
-      "id": "c-ch-07",
-      "deck": "chance",
-      "title": "再擲一次",
-      "meme": "小算：手氣正熱，再來一擲！",
-      "effect": {
-        "reroll": true
-      },
-      "knowledge": "再擲一次是完整的新回合，新落點會正常觸發；每回合最多一次。"
-    },
-    {
-      "id": "c-ch-08",
-      "deck": "chance",
-      "title": "協作共創",
-      "meme": "四人合力：1+1>2！",
+      "status": "active",
+      "topic": "culture",
+      "title": "仁勳傳：勳妃回宮",
       "effect": {
         "gpu": 2
       },
-      "knowledge": "與他人協作驗證答案，能補足單一模型與單一個人的盲點。"
+      "explanation": "黃仁勳穿上清宮戲服的改圖配字「仁勳傳、勳妃回宮」，是把年度 AI 熱潮人物放進宮廷劇梗裡。AI 換臉與拼貼能一秒做成戲劇海報，辨識真假要看影像來源、配件穿幫與原始活動照片。",
+      "imageId": "card-meme-03"
     },
     {
-      "id": "c-fa-01",
-      "deck": "fate",
-      "title": "模型幻覺",
-      "meme": "它把法條編出來了……真的假的？",
+      "id": "card-meme-04",
+      "deck": "chance",
+      "status": "active",
+      "topic": "culture",
+      "title": "「Ram」Altman 改名梗",
+      "effect": {
+        "gpu": 1
+      },
+      "explanation": "網友在 Sam Altman 貼文下要他把名字改成「Ram Altman」，他回「好啊」(ok yeah)，圖片還把臉接上記憶體條。英文 ram 是記憶體，梗是在自嘲 AI 需求把記憶體推成搶手貨；社群截圖也可能被改字，引用前要開原貼文確認。",
+      "imageId": "card-meme-04"
+    },
+    {
+      "id": "card-meme-05",
+      "deck": "chance",
+      "status": "active",
+      "topic": "sustainability",
+      "title": "他正盯著你的電腦記憶體",
       "effect": {
         "gpu": -1
       },
-      "knowledge": "生成式 AI 可能一本正經說出錯誤資訊（幻覺），使用時必須查證來源。"
+      "explanation": "英文寫「Sam Altman 正看著你用你那台電腦上的記憶體（watching you use the RAM on your PC）」，諷刺 AI 伺服器搶記憶體讓價格與缺貨變嚴重。算力不是憑空出現，顯示卡、記憶體與機房供給都會受 AI 需求排擠。",
+      "imageId": "card-meme-05"
     },
     {
-      "id": "c-fa-02",
-      "deck": "fate",
-      "title": "資料外洩",
-      "meme": "個資怎麼跑到訓練集裡了！",
+      "id": "card-meme-06",
+      "deck": "chance",
+      "status": "active",
+      "topic": "sustainability",
+      "title": "你有空聊聊你的 32GB 嗎？",
       "effect": {
-        "gpu": -2
+        "gpu": 2
       },
-      "knowledge": "訓練資料若處理不當可能洩漏個資，應做去識別化與最小化收集。"
+      "explanation": "英文是「你有半分鐘聊聊你那幾乎沒用上的 32GB 記憶體嗎（Do you have a moment to speak about your barely used 32GB of RAM?）」，把他畫成上門推銷的人。AI 正在把消費級記憶體往伺服器吸，升級或出售閒置硬體成了小財路。",
+      "imageId": "card-meme-06"
     },
     {
-      "id": "c-fa-03",
+      "id": "card-meme-07",
       "deck": "fate",
-      "title": "偏見放大",
-      "meme": "模型：學會了我們的偏見",
+      "status": "active",
+      "topic": "labor",
+      "title": "用 AI 把工作做得更好",
       "effect": {
-        "gpu": -2
+        "gpu": 2
       },
-      "knowledge": "偏見多來自訓練資料，應以不同群體的表現評估公平性並持續修正。"
+      "explanation": "英文寫「不被 AI 搶走工作的唯一方法，就是用 AI 把自己的工作做得更好（Only way to keep AI from taking your job is to use AI to do your job better）」。重點不是躲開工具，而是學會查證、改寫與驗收結果，讓 AI 成為生產力而不是代寫機。",
+      "imageId": "card-meme-07"
     },
     {
-      "id": "c-fa-04",
+      "id": "card-meme-08",
       "deck": "fate",
-      "title": "侵權爭議",
-      "meme": "這首歌AI寫的？原作者表示……",
+      "status": "active",
+      "topic": "copyright",
+      "title": "「AI 藝術不是真藝術」",
       "effect": {
         "gpu": -1
       },
-      "knowledge": "使用 AI 產物前應確認來源與授權，合理使用也有比例與目的限制。"
+      "explanation": "漫畫裡有人對機器人畫家說「AI 藝術不是真藝術（AI art isn't true art）」，機器人露出生氣表情。爭議核心在訓練資料授權、風格模仿與創作者權益：生成圖能不能商用、要不要標示，遠比畫面漂不漂亮複雜。",
+      "imageId": "card-meme-08"
     },
     {
-      "id": "c-fa-05",
+      "id": "card-meme-09",
       "deck": "fate",
-      "title": "原地踩煞車",
-      "meme": "小算：前面塞車，退後一點",
+      "status": "active",
+      "topic": "education",
+      "title": "不用了，我現在有 ChatGPT",
       "effect": {
-        "move": -2
+        "gpu": -2
       },
-      "knowledge": "後退卡只移動位置、不觸發新格；別忘了你仍在同一局的回合流程中。"
+      "explanation": "圖裡有人遞上一顆大腦，他揮手說「不用了，我現在有 ChatGPT 了（No thanks, I have ChatGPT now）」。方便和依賴只差一線：每次都直接問 AI、跳過查證與練習，長期會削弱記憶、判斷與表達能力。",
+      "imageId": "card-meme-09"
     },
     {
-      "id": "c-fa-06",
+      "id": "card-meme-10",
       "deck": "fate",
-      "title": "倒退三步",
-      "meme": "全員：版本回滾中……",
+      "status": "active",
+      "topic": "education",
+      "title": "再用一次破折號試試看",
       "effect": {
-        "move": -3
+        "gpu": -1
       },
-      "knowledge": "模型出錯時回滾到上一個穩定版本，是工程上常見的止損作法。"
+      "explanation": "英文寫「再用一次破折號，我看你敢不敢（Use a dash one more time. I dare you.）」，拿黑幫電影凝視梗諷刺 AI 文章最愛用長破折號。破折號本身不是罪證，但範文腔、過度對稱句型很容易讓讀者一眼看出是 AI 代筆。",
+      "imageId": "card-meme-10"
     },
     {
-      "id": "c-fa-07",
+      "id": "card-meme-11",
       "deck": "fate",
-      "title": "停機維護",
-      "meme": "系統更新中，請稍候……",
+      "status": "active",
+      "topic": "misinformation",
+      "title": "跟 AI 吵到它同意為止",
       "effect": {
-        "skip": 1
+        "gpu": -1
       },
-      "knowledge": "主動停機維護能避免小問題擴大成大故障，暫停一回合也是一種保護。"
+      "explanation": "左邊老人說「我來 Google 就好（I'll Google it）」，右邊改成「我們現在會跟 AI 吵到它同意你為止（We now argue with AI until it agrees with you）」。AI 常順著你的立場回答，不反駁不代表你對；重要問題要找原始來源與反方證據。",
+      "imageId": "card-meme-11"
     },
     {
-      "id": "c-fa-08",
+      "id": "card-meme-12",
       "deck": "fate",
-      "title": "算力超支",
-      "meme": "雲端帳單：本月已爆表💸",
+      "status": "active",
+      "topic": "genai",
+      "title": "距離每週額度重置還有 20 小時",
       "effect": {
-        "gpu": -3
+        "gpu": -2
       },
-      "knowledge": "大模型推論有真實能源與金錢成本；先估算用量、善用快取與小模型。"
+      "explanation": "圖把藥罐標成「用量上限重置（Usage Limit Reset）」，角色旁寫「距離每週重置還有 20 小時」。訂閱制常有用量上限、排隊與降速，作業截止前把額度用完只能等重置，先規劃用量與備援工具。",
+      "imageId": "card-meme-12"
+    },
+    {
+      "id": "card-meme-13",
+      "deck": "chance",
+      "status": "active",
+      "topic": "governance",
+      "title": "AI 競賽：歐洲醒了嗎？",
+      "effect": {
+        "gpu": 1
+      },
+      "explanation": "英文寫「AI 競賽：歐洲，你醒了嗎？（Europe, are you awake?）」，圖中中美巨人對決、歐洲角色在旁哭泣觀望。歐洲並非沒有 AI，而是強在法規、產業應用與主權算力投資；地緣競爭促使各國加碼補貼與基礎建設。",
+      "imageId": "card-meme-13"
+    },
+    {
+      "id": "card-meme-14",
+      "deck": "fate",
+      "status": "active",
+      "topic": "security",
+      "title": "氛圍編程＝漏洞即服務",
+      "effect": {
+        "gpu": -2
+      },
+      "explanation": "蜘蛛人戴上眼鏡前後對照寫「Vibe coding（氛圍編程）→ Vulnerability as a Service（漏洞即服務）」，諷刺只憑感覺讓 AI 寫程式、不看內容。沒測試、沒審查的生成程式常藏資安與維護漏洞，交付前一定要閱讀、測試與權限檢查。",
+      "imageId": "card-meme-14"
+    },
+    {
+      "id": "card-meme-15",
+      "deck": "chance",
+      "status": "active",
+      "topic": "culture",
+      "title": "不再是 FAANG，是 GAYMAN",
+      "effect": {
+        "gpu": 2
+      },
+      "explanation": "英文寫「不再是 FAANG，是 GAYMAN」，用 Google、Amazon、微軟系、Meta、Apple、NVIDIA 六家 logo 排成雙關字。FAANG 是舊時代五大科技股的合稱，如今 NVIDIA 靠 AI 晶片入列，顯示產業權力重心從社群平台轉向算力。",
+      "imageId": "card-meme-15"
+    },
+    {
+      "id": "card-meme-16",
+      "deck": "chance",
+      "status": "active",
+      "topic": "genai",
+      "title": "四條龍：新模型接連出擊",
+      "effect": {
+        "gpu": 2
+      },
+      "explanation": "圖把 Fable 5、GPT 5.6、Grok 4.5、Gemini 畫成同體四頭龍，中間那張龍頭最兇。模型迭代快、多強並立是常態，選工具不要只追最新名號，要看任務需求、價格、隱私與能否穩定使用。",
+      "imageId": "card-meme-16"
+    },
+    {
+      "id": "card-meme-17",
+      "deck": "fate",
+      "status": "active",
+      "topic": "labor",
+      "title": "寫程式時很嗨，除錯時很崩",
+      "effect": {
+        "gpu": -1
+      },
+      "explanation": "上格笑著寫「氛圍編程（Vibe coding）」，下格變恐怖臉寫「氛圍除錯（Vibe debugging）」。AI 讓初稿變快，但錯誤不會自己消失；需求沒寫清、程式沒看懂時，最後還是要花更多時間修復與驗證。",
+      "imageId": "card-meme-17"
+    },
+    {
+      "id": "card-meme-18",
+      "deck": "fate",
+      "status": "active",
+      "topic": "education",
+      "title": "ChatGPT 對上 DeepSeek：考場風雲",
+      "effect": {
+        "gpu": -1
+      },
+      "explanation": "把 ChatGPT 與 DeepSeek 兩個標籤貼在考場人物的劇照上，一邊埋頭苦寫、一邊像在偷看答案。本課堂反對用 AI 代考：考試比較的是理解與判斷，作弊代答短期看很爽，被抓包的學術誠信代價卻很高。",
+      "imageId": "card-meme-18"
+    },
+    {
+      "id": "card-meme-19",
+      "deck": "fate",
+      "status": "active",
+      "topic": "copyright",
+      "title": "到底誰在釣「偷來的資料」？",
+      "effect": {
+        "gpu": -2
+      },
+      "explanation": "三隻貓分別代表 ChatGPT、Claude 與中國模型，在河邊釣起寫著「真正的偷來資料（Real stolen data）」的桶子。梗在諷刺各家模型訓練資料來源爭議，你我上傳的文字與圖片都可能成為訓練或爭議素材，送出前先想清楚授權。",
+      "imageId": "card-meme-19"
+    },
+    {
+      "id": "card-meme-20",
+      "deck": "chance",
+      "status": "active",
+      "topic": "governance",
+      "title": "美中歐三條龍爭霸 AI",
+      "effect": {
+        "gpu": 1
+      },
+      "explanation": "美國龍掛 OpenAI、xAI、Meta AI 標誌，中國龍掛 DeepSeek，歐洲龍則舉著打開的寶特瓶像在喝水。梗想表達歐洲在基礎模型競賽中相對缺席；實際競爭也不只比誰的模型最強，還包含法規、能源、晶片與人才。",
+      "imageId": "card-meme-20"
+    },
+    {
+      "id": "card-meme-21",
+      "deck": "fate",
+      "status": "active",
+      "topic": "research",
+      "title": "搜尋資訊，誰贏了？",
+      "effect": {
+        "gpu": -1
+      },
+      "explanation": "上格寫找資訊的人轉向 LLM 聊天與 Reddit，下格水底只剩維基百科骨架，標題在問「誰贏了（WHO WINS?）」。AI 摘要雖然方便，但原始百科與社群經驗仍是查證源頭；只讀摘要容易失去出處與脈絡。",
+      "imageId": "card-meme-21"
     }
   ]
 }

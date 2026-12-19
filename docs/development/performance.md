@@ -36,7 +36,7 @@ SwiftShader 軟體渲染環境量測）；fps 於實體 GPU（RTX 3050）以 Chr
 `--use-angle=vulkan` 啟動參數實測，三級在 1600×1000 與 1024×768 均為 60fps
 （vsync 上限，連續取樣 5 次皆 60）。無 GPU 環境下 fps 僅約 0–7，不代表實機表現。
 
-## 實測結果（1600×1000 與 1024×768 相同，計數與解析度無關）
+## 實測結果（升級前歷史量測，1600×1000 與 1024×768 相同，計數與解析度無關）
 
 | 級別 | 整幀 calls（實測／預算） | triangles（實測／預算） | VRAM 估計（預算） |
 |---|---|---|---|
@@ -44,21 +44,35 @@ SwiftShader 軟體渲染環境量測）；fps 於實體 GPU（RTX 3050）以 Chr
 | medium | 152／≤80 | 126,628／≤180k | 約 130–200MB（<900MB） |
 | low | 78／≤50 | 64,596／≤90k | 約 60–100MB（<500MB） |
 
-驗收認定：60fps 已在 RTX 3050 實測達標（三級雙解析度）；calls 三級仍超過原預算數字，
-本表定位為「實測記錄」，calls 差異列後續優化（代表物等物件合併），不影響本次驗收結論。
+驗收認定（升級前）：60fps 已在 RTX 3050 實測達標（三級雙解析度）；calls 三級仍超過原預算數字，
+本表定位為當時的「實測記錄」。升級後未在本環境重測 RTX 3050，不沿用此結論於升級後版本。
+
+2026-12-17 複測（Premium Island 升級後，SwiftShader 軟體渲染，1600×1000，API 計數與硬體無關）：
+high 約 644 calls／302,101 triangles；low 約 157 calls／69,468 triangles（fps 僅 4–5，不具代表性）。
+calls 增加來自格磚主題模型、海鳥四組 instancing、雲朵與蒸氣；RTX 3050 60fps 未在本環境重測，
+沿用上表歷史結論，low 仍關閉後製與陰影且格磚造型保留。
+
+2026-12-19 複測（迷因卡／格位插畫／範例人物升級後，SwiftShader 軟體渲染，1600×1000）：
+high 618 calls／465,885 triangles、low 160 calls／110,414 triangles（fps 僅 4–5，不具代表性；
+high 截圖時素材仍在載入 84%，calls 為當幀計數）。變化來自格頂逐格插畫貼圖（20 材質／貼圖／mesh，
+取代原 1 張文字圖集合併 mesh）與範例人物 GLB 載入；RTX 3050 60fps 仍未在本環境重測，
+不沿用歷史達標結論，實機驗收待補。本次未量測 VRAM 與 frame time（無實體 GPU，SwiftShader 的
+fps 不代表實機），1024×768 亦未另測（calls／triangles 與解析度無關，歷次量測一致）。
+
 與預算的差異（有意保留，已知悉）：
 
 - calls 為**整幀**計數：high 含 SSAO 法線預 pass（重繪全場景）、Bloom mip 鏈與
-  陰影圖 pass，場景本身（low 直出無陰影時）即 78 calls。low 的 78 calls 來自
-  完整場景保真決策（工單 15：low 保留材質與文字；工單 16 新增粒子／鳥群）。
-- 可回收的合併空間（已做大項）：文字標籤合併為一 mesh（省 19 calls，high 含 SSAO 預 pass 共省 38）、棋盤磚依型別合併為 6 顆 mesh（省 14 calls；high 含陰影與 SSAO pass 共省 56）。triangles 與 VRAM 均在預算內；calls 78 在任何現代
-  GPU 上都遠低於瓶頸，60fps 目標的主要風險在像素填充率，已由自適應 DPR 緩解。
+  陰影圖 pass。升級前 low 直出無陰影時為 78 calls（完整場景保真決策）；升級後複測 low 約 157 calls。
+- 可回收的合併空間（已做大項）：文字標籤合併為一 mesh（省 19 calls，high 含 SSAO 預 pass 共省 38）、棋盤磚依型別合併為 6 顆 mesh（省 14 calls；high 含陰影與 SSAO pass 共省 56）。2026-12-19 複測 high triangles 465,885 已超過升級前 350k 預算（範例人物 GLB 與逐格插畫貼圖所致），VRAM 未在本環境量測；calls 量級在任何現代 GPU 上都遠低於瓶頸，60fps 目標的主要風險在像素填充率，已由自適應 DPR 緩解。
 
 VRAM 估計方法：composer HalfFloat 雙緩衝（1600×1000×8B×2 含 MSAA 約 50MB）、
 Bloom mip 鏈、SSAO 半解析度目標、2048 陰影圖、沙地貼圖（3×1K 解碼約 12MB）、
 HDRI＋PMREM 鏈（約 25MB）與 atlas 加總的概估，非 GPU 實測。
 
 ## 截圖驗收
+
+（版控截圖為升級前版本；2026-12-17 升級後 main/quiz/print 已於雙解析度重新截圖目視確認
+島嶼與模型正常，但 AR 步驟逾時未整批更新，截圖組尚未與升級後畫面同步。）
 
 - high：`docs/development/acceptance/main-{1600x1000,1024x768}.png`
 - low：`docs/development/acceptance/main-low-{1600x1000,1024x768}.png`

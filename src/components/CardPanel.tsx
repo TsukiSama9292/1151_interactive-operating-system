@@ -1,40 +1,84 @@
 "use client";
 
+import { useState } from "react";
 import type { Card } from "../lib/types";
+import { cardArt } from "../lib/card-assets";
 import { useDialogFocus } from "./useDialogFocus";
 
 interface CardPanelProps {
   card: Card;
   deck: string;
-  onOk: () => void;
+  onApply: () => void;
 }
 
-function effectText(card: Card): string {
-  const e = card.effect ?? {};
-  const parts: string[] = [];
-  if (typeof e.gpu === "number") parts.push(`${e.gpu > 0 ? "+" : ""}${e.gpu} GPU`);
-  if (typeof e.move === "number") parts.push(`移動 ${e.move} 格`);
-  if (e.skip) parts.push(`暫停 ${e.skip} 回合`);
-  if (e.reroll) parts.push("再擲一次");
-  return parts.join("・") || "無";
+const DECK_UI: Record<string, { badge: string; label: string }> = {
+  chance: { badge: "機", label: "機會卡" },
+  fate: { badge: "命", label: "命運卡" },
+};
+
+/** 固定效果文字：與卡面烘焙文字一致（正值加號、負值減號）。 */
+function fixedEffectText(gpu: number): string {
+  if (gpu > 0) return `固定效果：+${gpu} GPU`;
+  if (gpu < 0) return `固定效果：−${Math.abs(gpu)} GPU`;
+  return "固定效果：0 GPU";
 }
 
-// 抽卡面板：卡面、效果與知識補充三段清楚分層，關閉後才交給核心結算。
-export default function CardPanel({ card, deck, onOk }: CardPanelProps) {
+// 迷因效果卡：卡圖（文字已烘焙，直式 928×1200）＋真實文字並陳，唯一操作是「套用效果」。
+// 卡圖載入失敗時只隱藏圖片，文字與按鈕仍完整可用。
+const CARD_ART_WIDTH = 928;
+const CARD_ART_HEIGHT = 1200;
+export default function CardPanel({ card, deck, onApply }: CardPanelProps) {
   const dialog = useDialogFocus();
+  const [artFailed, setArtFailed] = useState(false);
+  const art = cardArt(card);
+  const deckUi = DECK_UI[deck] ?? DECK_UI.fate;
+  const badge = deckUi.badge;
+  const deckLabel = deckUi.label;
+
   return (
     <div className="modal">
-      <div className={`modal-card card-face${deck === "fate" ? " fate" : ""}`} role="dialog" aria-modal="true" aria-labelledby="card-title" ref={dialog}>
-        <p className="card-deck">{deck === "chance" ? "機會卡" : "命運卡"}</p>
+      <div
+        className={`modal-card card-face${deck === "fate" ? " fate" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="card-title"
+        ref={dialog}
+      >
+        <p className="sr-only" role="status" aria-live="polite">
+          {`${deckLabel}「${card.title}」。${fixedEffectText(card.effect.gpu)}。${card.explanation}`}
+        </p>
+
+        <p className="card-deck">
+          <span className="card-badge" aria-hidden="true">{badge}</span>
+          {deckLabel}
+        </p>
         <h2 id="card-title">{card.title}</h2>
-        <p className="card-meme">「{card.meme}」</p>
-        <p className="card-effect">效果：{effectText(card)}</p>
-        <div className="card-knowledge">
-          <h3>知識補充</h3>
-          <p>{card.knowledge}</p>
-        </div>
+
+        {art && !artFailed && (
+          <div className="card-art">
+            {/* 卡牌圖是執行期由 card-assets.json 查找的教材素材，尺寸不固定，用原生 img 保留比例。 */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={art.path}
+              alt={art.alt}
+              width={CARD_ART_WIDTH}
+              height={CARD_ART_HEIGHT}
+              loading="eager"
+              onError={() => setArtFailed(true)}
+            />
+            <p className="card-credit">圖：{art.credit}（課堂使用）</p>
+          </div>
+        )}
+
+        <p className="card-scenario">
+          <strong>{fixedEffectText(card.effect.gpu)}</strong>
+        </p>
+        <p className="card-scenario">{card.explanation}</p>
+
         <div className="modal-actions">
-          <button className="btn primary" type="button" onClick={onOk}>知道了</button>
+          <button className="btn primary" type="button" onClick={onApply} autoFocus>
+            套用效果
+          </button>
         </div>
       </div>
     </div>

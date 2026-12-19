@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import Minimap from "../components/Minimap";
 import { board, cards, config } from "../lib/data";
 import { attachBoard, createGame } from "../lib/core";
-import { TILE_ICONS } from "../lib/ui";
 
 function state() {
   const game = attachBoard(createGame({ players: ["玩家 1", "玩家 2"], config, board, cards, seed: 7 }), board);
@@ -36,11 +35,14 @@ test("小地圖顯示全部 20 格、格位名稱與所有代表物編號", () =
   expect(container.querySelectorAll(".mini-piece.current")).toHaveLength(1);
   expect(screen.getByText("小地圖")).toBeTruthy();
 
-  // 型別同時以圖示傳達，不讓色盲玩家只能靠顏色辨識。
-  expect(container.querySelectorAll(".mini-icon")).toHaveLength(board.tiles.length);
+  // 每格以登記插畫覆蓋格面（型別由插畫本身與 aria-label 傳達）；圖示僅在插畫缺失時退回。
+  expect(container.querySelectorAll(".mini-icon")).toHaveLength(0);
   for (const tile of board.tiles) {
     const cell = screen.getByRole("button", { name: new RegExp(`格位 ${tile.index}(，|$)`) });
-    expect(within(cell).getByText(TILE_ICONS[tile.type])).toBeTruthy();
+    expect(cell.querySelector(".tile-art-img")?.getAttribute("src"), `格 ${tile.index} 插畫`).toBe(
+      `/assets/tiles/tile-${String(tile.index).padStart(2, "0")}.webp`,
+    );
+    expect(within(cell).getByText(String(tile.index))).toBeTruthy();
   }
 });
 

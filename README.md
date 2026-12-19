@@ -36,8 +36,8 @@ pnpm run dev                 # http://localhost:3100
 pnpm run dev:restart         # 停止既有 dev server 後重新啟動
 pnpm run dev:stop            # 只停止 dev server
 pnpm run build && pnpm start # http://localhost:3100
-pnpm run test                # Vitest（254 項）
-pnpm run e2e                 # Playwright（28 情境；首次先 pnpm exec playwright install chromium）
+pnpm run test                # Vitest（371 項）
+pnpm run e2e                 # Playwright（30 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 pre-commit run --all-files
@@ -60,6 +60,13 @@ pre-commit run --all-files
 棋盤列印檔為 `src/assets/board-layout.svg`／`.pdf`（50×50 cm，格距約 65.7 mm）；
 尺寸與列印樣式集中在 `src/lib/printables.ts`，規則說明見
 [docs/gameplay/rules.md](docs/gameplay/rules.md)。
+SVG 由 `scripts/gen_board_assets.py` 依棋盤資料與格位插畫登記產生（每格嵌入列印插畫），
+PDF 以 LibreOffice 轉檔重產：
+
+```bash
+python3 scripts/gen_board_assets.py
+soffice --headless --norestore --convert-to pdf --outdir src/assets src/assets/board-layout.svg
+```
 
 ## Docker 啟動（正式版）
 
@@ -89,7 +96,7 @@ HOST_PORT=48081 docker compose up -d
 
 ## 驗證與已知限制
 
-`pnpm run test`（254 項 Vitest）、`pnpm run e2e`（28 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
+`pnpm run test`（371 項 Vitest）、`pnpm run e2e`（30 情境）、`pnpm run build` 與全量閘門皆為必要檢查。
 E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、撤回、小地圖檢視、2D 降級、
 假 CV 全流程與落點不一致手動覆蓋、相機 AR 開關與權限失敗指引、列印素材頁、
 暫停與入監、2 人與 4 人破產結算（含勝者與錯題四欄斷言）與離線操作；
@@ -104,8 +111,13 @@ E2E 涵蓋 3D 主視角、擲骰動畫與自動走格、跳過／減少動態、
 仍需真人與器材實測；虛擬驗證只證明程式管線正確，不代表實體環境可用。
 兩個解析度的驗收截圖在 [docs/development/acceptance/](docs/development/acceptance/)：
 1600×1000 與 1024×768 各涵蓋 3D 主視角、答題面板、相機 AR（虛擬攝影機、四角 4/4）
-與列印素材頁，皆無橫向溢出。投影 2 公尺可讀性、50 cm 實際印製與摺紙、
+與列印素材頁，皆無橫向溢出（截圖組為升級前版本，升級後 AR 截圖步驟逾時尚未整批更新，見效能文件）。
+投影 2 公尺可讀性、50 cm 實際印製與摺紙、
 2 人／4 人真人實玩節奏尚未實測，屬待補手動驗收。
+
+玩家 1–4 的 3D 代表物使用「範例人物」GLB（`AR_quartet.zip`：黃仁勳、Elon Musk、Sam Altman、
+Dario Amodei），四支模型隨 repo 存在於 `public/assets/models/ar-characters/`，場景會自動以範例人物取代程序化探險員，
+缺檔時沿用程序化探險員，遊戲不受影響（授權註記見 `docs/legal/asset-licenses.md`）。
 
 ## 品質閘門（每個 clone 裝一次）
 

@@ -19,7 +19,7 @@ const GPU_TOTAL = JSON.parse(readFileSync("src/data/config.json", "utf8")).gpuTo
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const OUT = "docs/development/acceptance";
-const KEY = "monopoly-ai-save-v2";
+const KEY = "monopoly-ai-save-v3";
 const CAMERA_FILE = join(process.cwd(), "scripts/cv-demo/out/origin.y4m");
 const EXPECTED_SUMMARY = "棋盤四角 4/4 · 代表物 3";
 const VIEWPORTS = [
@@ -34,7 +34,7 @@ function player(id, name, gpu, position) {
     gpu,
     position,
     skipTurns: 0,
-    stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [] },
+    stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
   };
 }
 
@@ -61,7 +61,7 @@ function seedState(phase, dice) {
     banner: null,
     log: [],
     winnerIds: [],
-    rerolledThisTurn: false,
+    sharedRisk: 0,
     boardSize: 20,
     savedAt: Date.now(),
   };

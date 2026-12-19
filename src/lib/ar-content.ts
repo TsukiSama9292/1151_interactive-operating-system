@@ -3,6 +3,7 @@
 // 只做當前格光環、GPU 數值牌、當前玩家提示三種，不做整張 3D 棋盤或 20 格 3D 模型。
 
 import { tileScreenCenter, mapImageToDisplay } from "./ar-render";
+import { ringCell } from "./ui";
 
 const ICONS = { start: "▶", quiz: "?", event: "⚡", chance: "✦", fate: "☁", jail: "⛓" };
 const LABELS: Record<string, string> = {
@@ -33,6 +34,54 @@ export function tileIndicatorSpecs(board: any, project: any, refs: any, viewport
     label: t.name ?? (LABELS as any)[t.type] ?? t.type,
     position: positionOf(t.index, project, refs, viewport),
   }));
+}
+
+/**
+ * 透視格框（工單 13）：每格四角在棋盤座標 → 投影 → contain 顯示盒映射。
+ * 角點順序固定為左上、右上、右下、左下（棋盤座標系）；投影失敗的角點為 null，渲染層跳過整格。
+ */
+export function tileFrameSpecs(board: any, project: any, refs: any, viewport: any = null) {
+  if (!project || !Array.isArray(board?.tiles)) return [];
+  const size: number = refs?.size ?? 6;
+  const origin: number[] = refs?.boardOrigin ?? [0, 0];
+  const cell: number = refs?.cell ?? 130;
+  return board.tiles.map((t: any) => {
+    const { row, col } = ringCell(t.index, size);
+    const corners = [
+      [origin[0] + col * cell, origin[1] + row * cell],
+      [origin[0] + (col + 1) * cell, origin[1] + row * cell],
+      [origin[0] + (col + 1) * cell, origin[1] + (row + 1) * cell],
+      [origin[0] + col * cell, origin[1] + (row + 1) * cell],
+    ].map((point) => {
+      const projected = project(point[0], point[1]);
+      return projected ? mapImageToDisplay(projected, viewport) : null;
+    });
+    return { tile: t.index, kind: t.type, corners };
+  });
+}
+
+/**
+ * 當前格全息規格（工單 14）：只有當前玩家所在格一筆，錨定格中央；
+ * 無投影／狀態不完整時回 null，渲染層只剩既有光環（投影缺失時無從定位任何疊層），不拋例外。
+ */
+export function hologramSpec(state: any, board: any, project: any, refs: any, viewport: any = null, { reducedMotion = false }: { reducedMotion?: boolean } = {}) {
+  if (!project || !state || !Array.isArray(state.players) || state.players.length === 0) return null;
+  const current = state.players[state.turnIndex];
+  if (!current || typeof current.position !== "number" || !Array.isArray(board?.tiles)) return null;
+  const tile = board.tiles.find((t: any) => t.index === current.position);
+  if (!tile) return null;
+  const position = positionOf(current.position, project, refs, viewport);
+  if (!position) return null;
+  const scale = viewport?.srcWidth ? Math.min(viewport.width / (viewport.srcWidth || 1280), viewport.height / (viewport.srcHeight || 1040)) : 1;
+  return {
+    tile: current.position,
+    kind: tile.type,
+    icon: (ICONS as any)[tile.type] ?? "·",
+    label: tile.name ?? (LABELS as any)[tile.type] ?? tile.type,
+    position,
+    size: (refs?.cell ?? 130) * 0.34 * scale,
+    animated: !reducedMotion,
+  };
 }
 
 // 簡化疊合規格：當前格光環 + GPU 數值牌 + 當前玩家提示（皆為資料，不含模型載入）。

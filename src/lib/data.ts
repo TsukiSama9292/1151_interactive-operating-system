@@ -3,12 +3,13 @@
 import configJson from "../data/config.json";
 import boardJson from "../data/board.json";
 import questionsJson from "../data/questions.json";
+import videosJson from "../data/videos.json";
 import cardsJson from "../data/cards.json";
 import visionJson from "../data/vision.json";
 import fixtureJson from "../data/fixture.json";
 import fixtureDetectionJson from "../data/fixture-detection.json";
 import arucoMarkersJson from "../data/aruco-markers.json";
-import type { Card, Question, Tile } from "./types";
+import type { Card, Question, Tile, Video } from "./types";
 
 // JSON 推導出的字面型別沒有字串索引簽章；在此補上資料契約允許的索引。
 export const config = configJson as typeof configJson & { questionReward: Record<string, number> };
@@ -18,6 +19,7 @@ export const arucoMarkers = arucoMarkersJson as typeof arucoMarkersJson & {
 
 export const board = boardJson as unknown as { size: number; tiles: Tile[] };
 export const questions = questionsJson as unknown as { questions: Question[] };
+export const videos = videosJson as unknown as { videos: Video[] };
 export const cards = cardsJson as unknown as { cards: Card[] };
 export const vision = visionJson;
 export const fixture = fixtureJson;

@@ -1,6 +1,7 @@
 "use client";
 
 import { rankPlayers } from "../lib/core";
+import { correctAnswerText, optionLabel } from "../lib/ui";
 import type { GameState, Question } from "../lib/types";
 import GpuChip from "./GpuChip";
 import { useDialogFocus } from "./useDialogFocus";
@@ -15,6 +16,7 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
   const ranking = rankPlayers(state);
   const dialog = useDialogFocus();
   const byId = new Map(questions.map((q) => [q.id, q]));
+  const totalWagers = state.players.reduce((sum, player) => sum + (player.stats.wagers?.double ?? 0), 0);
   // 直接看答案（revealed）只留作答歷史，不列入錯題（不給分也不扣分）。
   const mistakes = state.players.flatMap((player) =>
     player.stats.attempts
@@ -39,6 +41,19 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
             );
           })}
         </ol>
+
+        <h3>作答加碼</h3>
+        {totalWagers === 0 ? (
+          <p className="card-knowledge">本局沒有人使用算力加碼。</p>
+        ) : (
+          <ul className="log">
+            {state.players.map((player) => (
+              <li key={player.id}>
+                {player.name}：加碼 {player.stats.wagers?.double ?? 0} 次・加碼答對 {player.stats.wagers?.correct ?? 0} 次・加碼答錯 {player.stats.wagers?.wrong ?? 0} 次
+              </li>
+            ))}
+          </ul>
+        )}
 
         <h3>各主題表現（答對／總數）</h3>
         <ul className="log">
@@ -70,10 +85,15 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
           <ul className="log">
             {mistakes.map((m, i) => {
               const q = byId.get(m.questionId);
+              // 選擇題記錄 option id，回顧時換成「A．選項文字」。
+              const optionId = m.optionId ?? m.given;
+              const given = q && optionId
+                ? `${optionId}．${optionLabel(q, optionId)}`
+                : m.given || "（空白）";
               return (
                 <li key={`${m.player}-${m.questionId}-${i}`}>
                   {m.player}｜{q ? q.text : m.questionId}
-                  <br />你的答案：{m.given || "（空白）"}｜正解：{q ? q.answers[0] : "—"}
+                  <br />你的答案：{given}｜正解：{q ? correctAnswerText(q) : "—"}
                   {q ? <><br />解析：{q.explanation}</> : null}
                 </li>
               );

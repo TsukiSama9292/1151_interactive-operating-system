@@ -159,3 +159,42 @@ export function hopPose(elapsedMs: number, durationMs: number): HopPose {
 export function glowPulseOpacity(tMs: number, order: number): number {
   return 0.62 + 0.28 * Math.sin(tMs * 0.004 - order * 0.9);
 }
+
+export interface BirdWingPose {
+  /** 翅膀繞飛行方向軸的角度（弧度）：正值上揚、負值下壓。 */
+  wingAngle: number;
+  gliding: boolean;
+}
+
+const WING_CYCLE_MS = 6000;
+
+/**
+ * 海鳥拍翅／滑翔交替（工單 11）：每 6 秒循環，前 40% 為滑翔（翅膀固定微上揚），
+ * 其餘拍翅（正弦擺動）；每隻鳥相位由索引雜湊錯開，姿勢完全由時間決定。
+ */
+export function birdWingPose(tMs: number, bird: number): BirdWingPose {
+  const phase = hash01(bird, 91) * WING_CYCLE_MS;
+  const local = positiveModulo(tMs + phase, WING_CYCLE_MS);
+  const p = local / WING_CYCLE_MS;
+  if (p < 0.4) return { wingAngle: 0.22, gliding: true };
+  const flapT = (local - WING_CYCLE_MS * 0.4) / (WING_CYCLE_MS * 0.6);
+  // 基準 0.22 與滑翔角相同、整圈相位使起訖 sin 皆為 0：段界不跳變。
+  return { wingAngle: Math.sin(flapT * Math.PI * 2 * 3) * 0.68 + 0.22, gliding: false };
+}
+
+export interface SteamPuffPose {
+  /** 自排氣口上升的高度（世界單位，0–1.4）。 */
+  rise: number;
+  /** 蒸氣球縮放（隨上升膨脹）。 */
+  scale: number;
+}
+
+const STEAM_CYCLE_MS = 6000;
+
+/** 資料中心蒸氣循環（工單 11）：6 秒上升一輪，各 seed 相位錯開；回到起點與 t=0 一致；尾段縮小避免重置跳變。 */
+export function steamPuffPose(tMs: number, seed: number): SteamPuffPose {
+  const phase = hash01(seed, 77);
+  const p = positiveModulo(tMs / STEAM_CYCLE_MS + phase, 1);
+  const tailShrink = p > 0.9 ? 1 - (p - 0.9) * 5 : 1;
+  return { rise: p * 1.4, scale: (0.5 + p * 1.3) * tailShrink };
+}

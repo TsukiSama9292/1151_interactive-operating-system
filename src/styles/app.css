@@ -40,10 +40,10 @@
   max-height: min(70vh, 560px);
   overflow-y: auto;
   padding: var(--sp-3);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
-  backdrop-filter: blur(var(--blur-glass));
+
 }
 .tile-nav button {
   flex: 1 1 132px;
@@ -82,11 +82,59 @@ html, body {
   padding: var(--sp-2) var(--sp-5);
   background: var(--c-surface);
   border-bottom: 1px solid var(--c-border);
-  box-shadow: var(--shadow-1);
 }
 .topbar h1 { font-size: var(--fs-lg); margin: 0; }
 .topbar .accent { color: var(--c-accent); }
-.topbar-actions { display: flex; gap: var(--sp-2); align-items: center; }
+
+/* 齒輪設定：次要設定與存檔操作都收在同一個下拉面板，平時只留一顆按鈕。 */
+.settings-menu { position: relative; }
+.settings-toggle { display: inline-flex; align-items: center; gap: var(--sp-1); white-space: nowrap; }
+.settings-icon { font-size: var(--fs-md); line-height: 1; }
+.settings-panel {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(280px, calc(100dvw - var(--sp-4)));
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.settings-panel .btn,
+.settings-link { justify-content: flex-start; width: 100%; }
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.settings-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+.settings-divider { height: 1px; background: var(--c-border); }
+
+/* AR 精簡模式（工單 15）：HUD 緊湊膠囊列，中央棋盤區不被面板壓住。 */
+.app-shell.ar-mode .topbar { padding-block: var(--sp-1); }
+.app-shell.ar-mode .hud { gap: var(--sp-2); }
+.app-shell.ar-mode .players { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.app-shell.ar-mode .player { padding: var(--sp-1) var(--sp-2); }
+.app-shell.ar-mode .turn-banner { padding: var(--sp-1) var(--sp-3); }
+/* 抽屜內小地圖改靜態流動並允許面板捲動，避免被裁切或脫出面板。 */
+.app-shell.ar-mode .log-panel { overflow-y: auto; }
+.app-shell.ar-mode .log-panel .minimap { position: static; width: 100%; margin-top: var(--sp-2); }
 
 /* ---------- 全幅舞台：3D 鋪滿視窗，HUD 浮層 ---------- */
 .app-shell {
@@ -133,21 +181,20 @@ html, body {
   justify-content: center;
   gap: 2px;
   padding: var(--sp-2) var(--sp-4);
-  background: var(--c-glass);
+  background: var(--c-surface);
   color: var(--c-text);
-  border: 1px solid var(--c-glass-border);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-1);
+
 }
 .turn-seq {
-  color: var(--c-muted);
+  color: var(--c-text);
   font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 .turn-player { font-size: var(--fs-num); line-height: 1.25; color: var(--c-accent-strong); }
-.turn-next { color: var(--c-muted); font-size: var(--fs-sm); }
+.turn-next { color: var(--c-text); font-size: var(--fs-sm); font-weight: 600; }
 
 .game-body {
   position: absolute;
@@ -170,17 +217,17 @@ html, body {
   padding: var(--sp-3);
   overflow: hidden;
   z-index: 4;
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-1);
+
 }
 .log-panel[hidden] { display: none; }
 .log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .log-head h2 { margin: 0; font-size: var(--fs-md); }
 .log-panel .log { max-height: 100%; overflow-y: auto; }
-.log-empty { margin: 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.log-empty { margin: 0; color: var(--c-text); font-size: var(--fs-sm); }
 
 /* ---------- 按鈕 ---------- */
 .btn {
@@ -188,12 +235,16 @@ html, body {
   padding: var(--sp-2) var(--sp-4);
   min-height: 44px;
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   background: var(--c-surface);
   color: var(--c-text);
   cursor: pointer;
+  transition: transform 120ms ease;
 }
 .btn:hover:not(:disabled) { border-color: var(--c-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+}
 .btn:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.primary {
@@ -223,20 +274,20 @@ a.btn {
   max-width: min(320px, 30vw);
   min-height: 0;
 }
-.board-tools .btn { flex: none; background: var(--c-glass); backdrop-filter: blur(var(--blur-glass)); }
-.log-latest {
-  min-width: 0;
-  max-width: 100%;
-  padding: var(--sp-1) var(--sp-2);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  color: var(--c-muted);
-  font-size: var(--fs-sm);
-  text-overflow: ellipsis;
+.board-tools .btn { flex: none; background: var(--c-surface); box-shadow: var(--shadow-1); }
+.map-tools {
+  position: absolute;
+  right: var(--sp-3);
+  bottom: var(--overlay-bottom);
+  z-index: 4;
+}
+.map-tools .btn,
+.log-panel .map-toggle {
+  background: var(--c-surface);
+  box-shadow: var(--shadow-1);
   white-space: nowrap;
 }
+.log-panel .map-toggle { align-self: flex-start; }
 .camera-stage {
   position: absolute;
   inset: 0;
@@ -253,7 +304,8 @@ a.btn {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* contain：相機畫面完整置中不裁邊（四角 ArUco 必見），周圍是深色霧面底（--c-video-bg）。 */
+  object-fit: contain;
 }
 .ar-canvas {
   position: absolute;
@@ -277,6 +329,38 @@ a.btn {
   font-size: var(--fs-sm);
   font-weight: 700;
 }
+/* 四角偵測取景引導（工單 13）：對齊 contain 後的實際影像矩形（由 Game 傳入 style），定位完成時淡出。 */
+.camera-guide {
+  position: absolute;
+  inset: 12% 10%;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.camera-guide.is-done { opacity: 0; }
+.camera-guide-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: var(--c-surface);
+  border-style: solid;
+  border-width: 0;
+}
+.camera-guide-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; }
+.camera-guide-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; }
+.camera-guide-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; }
+.camera-guide-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; }
+.camera-guide-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--sp-2);
+  margin: 0;
+  text-align: center;
+  color: var(--c-surface);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
 .camera-status {
   position: absolute;
   inset: auto 0 0;
@@ -296,6 +380,15 @@ a.btn {
   color: color-mix(in srgb, var(--c-surface) 82%, transparent);
   font-size: var(--fs-xs);
 }
+.camera-device {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.camera-device select { min-height: 44px; }
 .board-stage {
   position: absolute;
   inset: 0;
@@ -323,8 +416,8 @@ a.btn {
   top: var(--overlay-top);
   right: var(--sp-3);
   z-index: 6;
-  background: var(--c-glass);
-  backdrop-filter: blur(var(--blur-glass));
+  background: var(--c-surface);
+
 }
 .minimap {
   position: absolute;
@@ -334,17 +427,21 @@ a.btn {
   width: 240px;
   max-width: none;
   padding: var(--sp-2);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-1);
+
 }
-.minimap-title {
-  margin: 0 0 var(--sp-1);
-  font-size: var(--fs-sm);
-  font-weight: 700;
+.minimap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
 }
+.minimap-title { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
+.minimap-close { min-height: 44px; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
 .minimap-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -424,12 +521,12 @@ a.btn {
   margin: 0;
   padding: var(--sp-1) var(--sp-3);
   color: var(--c-text);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  border-radius: 999px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(var(--blur-glass));
+
 }
 .perf-overlay {
   position: absolute;
@@ -439,12 +536,12 @@ a.btn {
   margin: 0;
   padding: var(--sp-1) var(--sp-3);
   color: var(--c-text);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  border-radius: 999px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(var(--blur-glass));
+
 }
 .board-assets.is-warning {
   color: var(--c-danger);
@@ -458,12 +555,12 @@ a.btn {
   z-index: 4;
   margin: 0;
   padding: var(--sp-1) var(--sp-3);
-  background: var(--c-glass);
+  background: var(--c-surface);
   border-radius: var(--r-sm);
   color: var(--c-muted);
   text-align: center;
   font-size: var(--fs-sm);
-  backdrop-filter: blur(var(--blur-glass));
+
 }
 
 .board {
@@ -478,7 +575,7 @@ a.btn {
   padding: var(--sp-2);
   border-radius: var(--r-lg);
   border: 2px solid var(--c-border);
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--shadow-1);
 }
 .cell {
   background: var(--c-surface);
@@ -502,6 +599,44 @@ a.btn {
 .tile .label { font-weight: 600; }
 .tile .sub { color: var(--c-gold); font-variant-numeric: tabular-nums; font-size: 0.9em; }
 .tile-icon { font-size: 1.1em; line-height: 1; }
+/* 格位插畫覆蓋整格（裝飾圖，名稱由 sr-only 與 aria-label 保留）；副標與棋子浮在圖上。 */
+.tile-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tile.has-art .sub {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-1);
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--sp-1));
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-accent-strong);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+.tile.has-art .pieces {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  max-width: calc(100% - var(--sp-2));
+  overflow: hidden;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+}
+/* 小地圖格面同樣以插畫覆蓋；編號與棋子在DOM順序上浮於圖上。 */
+.mini-cell .tile-art-img { border-radius: inherit; }
 
 .tile-start    { border-color: var(--tile-start);    background: color-mix(in srgb, var(--tile-start) 12%, var(--c-surface)); }
 .tile-quiz     { border-color: var(--tile-quiz);     background: color-mix(in srgb, var(--tile-quiz) 12%, var(--c-surface)); }
@@ -533,15 +668,15 @@ a.btn {
   justify-content: center;
   gap: var(--sp-3);
   flex-wrap: wrap;
-  padding: var(--sp-1) var(--sp-3);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--r-lg);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
   box-shadow: var(--shadow-2);
-  backdrop-filter: blur(var(--blur-glass));
+
 }
 .action-reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-4); }
-.action-reason { margin: 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.action-reason { margin: 0; color: var(--c-text); font-size: var(--fs-sm); font-weight: 600; }
 .dice {
   width: 64px; height: 64px;
   background: var(--c-surface);
@@ -554,7 +689,8 @@ a.btn {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.hint-line { color: var(--c-muted); margin: 0; }
+.hint-line { color: var(--c-text); margin: 0; }
+.hint-line[role="status"] { font-weight: 600; }
 
 /* ---------- 橫幅 ---------- */
 .banner {
@@ -567,7 +703,7 @@ a.btn {
   background: var(--c-accent-strong);
   color: var(--c-on-accent);
   padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   font-weight: 600;
   margin: 0;
   box-shadow: var(--shadow-2);
@@ -575,13 +711,24 @@ a.btn {
 
 /* ---------- 玩家 HUD ---------- */
 .player-hud { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.player-hud-row { display: flex; align-items: flex-start; gap: var(--sp-2); min-width: 0; }
 .players {
+  flex: 1 1 auto;
+  min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--sp-2);
+}
+.btn.hud-details-toggle {
+  flex: none;
+  min-width: 44px;
+  padding: var(--sp-1) var(--sp-2);
+  background: var(--c-surface);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-1);
 }
 .player {
   display: grid;
@@ -590,12 +737,12 @@ a.btn {
   align-items: center;
   column-gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  border-radius: var(--r-md);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
   border-left: 5px solid var(--piece-1);
   box-shadow: var(--shadow-2);
-  backdrop-filter: blur(var(--blur-glass));
+
 }
 .player-p1 { border-left-color: var(--piece-1); }
 .player-p2 { border-left-color: var(--piece-2); }
@@ -619,7 +766,7 @@ a.btn {
   margin-left: var(--sp-1);
   padding: 0 var(--sp-1);
   background: color-mix(in srgb, var(--c-accent) 12%, var(--c-surface));
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: var(--c-accent);
   font-size: var(--fs-xs);
   font-weight: 700;
@@ -634,16 +781,16 @@ a.btn {
   text-align: right;
   white-space: nowrap;
 }
-.pstat { grid-column: 2 / -1; color: var(--c-muted); font-size: var(--fs-sm); }
+.pstat { grid-column: 2 / -1; color: var(--c-text); font-size: var(--fs-sm); }
 .bank-line {
   margin: 0;
-  color: var(--c-muted);
+  color: var(--c-text);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-muted); max-height: 260px; overflow-y: auto; }
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-text); max-height: 260px; overflow-y: auto; }
 .log li { padding-left: var(--sp-3); border-left: 2px solid var(--c-border); }
 
 .fx-label {
@@ -663,11 +810,11 @@ a.btn {
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-1) var(--sp-2);
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-1);
+
 }
 
 /* ---------- 模態 ---------- */
@@ -694,28 +841,84 @@ a.btn {
 .modal-card h2 { margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-lg); line-height: 1.4; }
 .modal-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
 
-/* 答題面板：玻璃白面板，難度／獎勵同屏；結果以圖示＋文字＋顏色三重表達。 */
+/* 答題面板：實色面板，難度／獎勵同屏；結果以圖示＋文字＋顏色三重表達。 */
 .quiz-card {
   width: min(620px, 100%);
-  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-surface) 70%, var(--c-border));
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-top: 6px solid var(--c-accent);
-  backdrop-filter: blur(10px);
+
 }
 .quiz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin: 0; font-size: var(--fs-sm); }
 .quiz-meta span {
   padding: 0 var(--sp-2);
   background: var(--c-bg);
-  border-radius: 999px;
-  color: var(--c-muted);
+  border-radius: var(--r-pill);
+  color: var(--c-text);
   font-weight: 600;
 }
 .quiz-meta .quiz-level { background: var(--c-accent-strong); color: var(--c-on-accent); }
 .quiz-meta .quiz-reward { color: var(--c-success); background: color-mix(in srgb, var(--c-success) 12%, var(--c-surface)); }
 .quiz-meta .quiz-penalty { color: var(--c-danger); background: color-mix(in srgb, var(--c-danger) 12%, var(--c-surface)); }
 .quiz-hint { background: color-mix(in srgb, var(--c-gold) 14%, var(--c-surface)); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+/* 教學影片提示與複習：按鈕列＋16:9 嵌入播放器，提示與折半規則都以文字明示。 */
+.quiz-hint-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.quiz-hint-note { font-size: var(--fs-sm); color: var(--c-muted); }
+.quiz-hint-note.used { color: var(--c-text); font-weight: 600; }
+.quiz-review-controls { margin-top: var(--sp-3); }
+.quiz-video {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+.quiz-video .quiz-hint { margin: 0; }
+.quiz-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: var(--sp-2);
+  background: var(--c-video-bg);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.quiz-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.quiz-video-meta { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--c-text); }
+.quiz-video-meta a { color: var(--c-accent-strong); overflow-wrap: anywhere; }
+/* 作答策略：預設穩健；加倍數字以文字明示，不只靠顏色。 */
+.quiz-strategy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+.quiz-strategy legend { padding: 0; margin-bottom: var(--sp-1); font-size: var(--fs-sm); font-weight: 700; }
+.quiz-strategy-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 44px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.quiz-strategy-option input { margin: 0; accent-color: var(--c-accent); }
+.quiz-strategy-option:focus-within { outline: 3px solid var(--c-accent); outline-offset: 1px; }
+.quiz-strategy-name { font-weight: 700; }
+.quiz-strategy-effect { grid-column: 1 / -1; font-size: var(--fs-sm); }
 .field { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-3); }
-.field span { font-size: var(--fs-sm); color: var(--c-muted); }
+.field span { font-size: var(--fs-sm); font-weight: 600; }
 .field input {
   font: inherit;
   padding: var(--sp-2) var(--sp-3);
@@ -727,7 +930,7 @@ a.btn {
 .field input[aria-invalid="true"] { border-color: var(--c-danger); }
 .quiz-feedback { min-height: 1.4em; margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }
 .quiz-feedback.wrong { color: var(--c-danger); }
-.quiz-feedback.neutral { color: var(--c-muted); }
+.quiz-feedback.neutral { color: var(--c-text); }
 
 .quiz-result {
   margin-top: var(--sp-3);
@@ -742,39 +945,95 @@ a.btn {
 .quiz-result-headline { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); font-weight: 700; }
 .quiz-answer { margin: 0; font-weight: 600; }
 .quiz-explanation { margin: var(--sp-1) 0 0; line-height: 1.55; }
-.quiz-note { margin: var(--sp-2) 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.quiz-explanation a { color: var(--c-accent-strong); overflow-wrap: anywhere; }
+.quiz-note { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); font-weight: 600; }
 
 /* 抽卡面板：卡面、效果、知識補充三段，顏色只用在卡種與效果。 */
 .card-face {
   width: min(560px, 100%);
-  background: color-mix(in srgb, var(--c-surface) 95%, transparent);
+  background: var(--c-surface);
   border-top: 6px solid var(--tile-chance);
-  backdrop-filter: blur(10px);
+
 }
 .card-deck {
   display: inline-block;
   margin: 0;
   padding: 0 var(--sp-3);
   background: color-mix(in srgb, var(--tile-chance) 16%, var(--c-surface));
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: var(--c-accent-strong);
   font-size: var(--fs-sm);
   font-weight: 700;
 }
 .card-face.fate .card-deck { background: color-mix(in srgb, var(--tile-fate) 14%, var(--c-surface)); }
-.card-meme { font-size: var(--fs-lg); color: var(--c-muted); font-style: italic; }
-.card-effect {
-  margin: var(--sp-2) 0;
-  padding: var(--sp-2) var(--sp-3);
-  background: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface));
-  border-left: 4px solid var(--c-accent);
-  border-radius: var(--r-sm);
-  font-weight: 700;
-  color: var(--c-accent-strong);
+/* 迷因卡徽章：圓形「機」／「命」，機會紫、命運紅，與卡面烘焙徽章同色。 */
+.card-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: var(--sp-2);
+  border-radius: 50%;
+  background: var(--tile-chance);
+  color: var(--c-surface);
+  font-weight: 800;
+  vertical-align: middle;
 }
+.card-face.fate .card-badge { background: var(--tile-fate); }
 .card-knowledge { background: var(--c-bg); padding: var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); }
-.card-knowledge h3 { margin: 0 0 var(--sp-1); color: var(--c-muted); font-size: var(--fs-sm); }
+.card-knowledge h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 700; }
 .card-knowledge p { margin: 0; line-height: 1.55; }
+
+/* 迷因卡：直式卡面圖佔位不跳版、圖片完整呈現；選項樣式同時供題目面板共用。 */
+.card-art {
+  position: relative;
+  width: min(400px, 44vh, 100%);
+  aspect-ratio: 928 / 1200;
+  margin: var(--sp-3) auto;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-bg) 70%, var(--c-surface));
+  box-shadow: var(--shadow-1);
+}
+.card-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.card-credit {
+  position: absolute;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  bottom: var(--sp-2);
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  border-radius: var(--r-sm);
+}
+.card-scenario { line-height: 1.6; }
+.card-options { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
+.card-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 2px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.card-option:hover { border-color: var(--c-accent); }
+.card-option:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.card-option-label { font-weight: 700; }
+.quiz-options .card-option.selected,
+.quiz-strategy-option.selected { border-color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.quiz-options .card-option.selected .card-option-label::after { content: " ✓"; color: var(--c-accent-strong); }
 
 /* ---------- 響應式 ---------- */
 @media (max-width: 1100px) {
@@ -783,9 +1042,11 @@ a.btn {
   /* 收斂浮層高度，讓 1024×768 的中央 60% 完整留給棋盤；關鍵數字仍維持 24px。 */
   .turn-banner { flex-basis: 238px; padding: var(--sp-1) var(--sp-3); }
   .turn-player { line-height: 1.1; }
-  .players { grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); }
+  .players { grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); }
   .player { padding: var(--sp-1) var(--sp-2); }
-  .player .pstat { display: none; }
+  /* 窄版以左色條表示玩家色，圓點徽章與名稱重複，隱藏以保名稱可讀。 */
+  .player .piece-dot { display: none; }
+  .player .pstat { grid-column: 1 / -1; }
   /* 1024 寬度下以顏色框與 aria-current 表示當前回合，避免名稱換行擠壓 GPU。 */
   .turn-tag { display: none; }
   .log-panel { width: 184px; }
@@ -798,7 +1059,7 @@ a.btn {
   .topbar { flex-wrap: wrap; }
   .turn-banner { flex: 1 1 100%; }
   .players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .minimap { display: none; }
+  .minimap, .map-tools, .log-panel .map-toggle { display: none; }
   .log-panel { top: auto; bottom: var(--overlay-bottom); max-height: 220px; }
   .action-zone { width: calc(100dvw - 2 * var(--sp-3)); }
   .board { width: min(calc(100dvh - 320px), calc(100dvw - 2 * var(--sp-3))); }
@@ -808,12 +1069,7 @@ a.btn {
   .tile:hover { transform: none; }
 }
 
-/* 工單 03：人數選擇、暫停列、卡牌插圖 */
-.player-count, .quality-count { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
-.player-count select, .quality-count select {
-  font: inherit; min-height: 44px; padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface);
-}
+/* 工單 03：暫停列、卡牌插圖 */
 .skip-row {
   position: absolute;
   left: 50%;

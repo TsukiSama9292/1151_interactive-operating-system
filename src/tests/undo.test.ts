@@ -78,6 +78,9 @@ test("撤回後重擲／重抽由快照種子重現相同結果", () => {
   assert.equal(again.dice, rolled.dice);
   assert.equal(again.rngIndex, rolled.rngIndex);
 
+  // 把代表物起點對齊題目格，讓重抽固定走題目路徑；本測試只驗證種子重現。
+  const quizTile = board.tiles.find((tile) => tile.type === "quiz")!.index;
+  rolled.players[rolled.turnIndex].position = (quizTile - rolled.dice + board.tiles.length) % board.tiles.length;
   const atTrigger = movePlayer(rolled, config);
   const asked = triggerTile(atTrigger, { board, questions, cards, config });
   assert.equal(asked.phase, PHASE.QUIZ);
@@ -104,7 +107,7 @@ test("破產結束可撤回最後一步，回到結算前並保持總量 30", ()
   s = triggerTile(s, { board, questions, cards, config });
   s = setGpu(s, 0, 1);
   const beforeAnswer = snapshotOf(s);
-  const done = resolveQuiz(s, { correct: false, config });
+  const done = resolveQuiz(s, { given: "一定不對的答案", config });
   assert.equal(done.phase, PHASE.OVER);
   const { state: restored } = popSnapshot([beforeAnswer]);
   assert.equal(restored.phase, PHASE.QUIZ);
@@ -113,7 +116,7 @@ test("破產結束可撤回最後一步，回到結算前並保持總量 30", ()
   assert.equal(gpuCensus(restored).total, config.gpuTotal);
 });
 
-test("撤回可用範圍：特效中、空堆疊、失效回合都禁用並顯示原因", () => {
+test("撤回可用範圍：特效中禁用不顯示原因；空堆疊、失效回合顯示原因", () => {
   const s = newGame();
   const empty = undoStatus([], s, false);
   assert.equal(empty.canUndo, false);
@@ -121,7 +124,7 @@ test("撤回可用範圍：特效中、空堆疊、失效回合都禁用並顯�
 
   const animating = undoStatus([snapshotOf(s)], s, true);
   assert.equal(animating.canUndo, false);
-  assert.match(animating.reason, /特效/);
+  assert.equal(animating.reason, "");
 
   const stale = undoStatus([snapshotOf({ ...s, turnSeq: 0 })], { ...s, turnSeq: 3 }, false);
   assert.equal(stale.canUndo, false);

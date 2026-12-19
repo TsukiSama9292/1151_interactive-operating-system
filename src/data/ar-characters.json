@@ -1,0 +1,28 @@
+{
+  "characters": [
+    {
+      "playerIndex": 0,
+      "name": "黃仁勳",
+      "path": "public/assets/models/ar-characters/jensen_huang.glb",
+      "fit": 0.52
+    },
+    {
+      "playerIndex": 1,
+      "name": "Elon Musk",
+      "path": "public/assets/models/ar-characters/elon_musk.glb",
+      "fit": 0.52
+    },
+    {
+      "playerIndex": 2,
+      "name": "Sam Altman",
+      "path": "public/assets/models/ar-characters/sam_altman.glb",
+      "fit": 0.52
+    },
+    {
+      "playerIndex": 3,
+      "name": "Dario Amodei",
+      "path": "public/assets/models/ar-characters/dario_amodei.glb",
+      "fit": 0.52
+    }
+  ]
+}
