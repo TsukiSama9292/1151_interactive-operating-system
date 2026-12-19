@@ -80,7 +80,7 @@ test("questions 100 題全為選擇題，level/topic 矩陣、來源與基本完
   expect(qs.filter((q) => q.level === 2), "level 2 總題數").toHaveLength(40);
   expect(qs.filter((q) => q.level === 3), "level 3 總題數").toHaveLength(24);
 
-  // 六主題 × 三難度矩陣（基礎／進階／挑戰）——依 100.json 題目內容分類。
+  // 六主題 × 三難度矩陣（基礎／進階／挑戰）。
   const matrix: Record<string, [number, number, number]> = {
     "ai-basics": [9, 7, 3],
     genai: [5, 7, 4],

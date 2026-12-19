@@ -36,3 +36,5 @@ __pycache__/
 # 原始素材 zip（不進版控；卡圖與插畫由腳本從本機 zip 重建）
 finish.zip
 地圖.zip
+100.json
+ai_education_videos.json
