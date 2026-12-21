@@ -216,6 +216,37 @@ test("動畫播放期間其他行動禁用且不顯示動畫提示；無相機�
   expect(screen.getByRole("button", { name: "跳過動畫" })).toBeTruthy();
 });
 
+test("AR 模式：擲骰後不自動移動，必須手動確認才觸發題目／卡片", async () => {
+  const { container } = render(<Game />);
+  await screen.findByRole("button", { name: "開啟相機" });
+  fireEvent.click(screen.getByRole("button", { name: "開啟相機" }));
+  // 相機權限失敗（jsdom 無相機）時改用示範模式開啟，仍走 AR 手動路徑。
+  if (!document.querySelector(".camera-stage:not([hidden])")) {
+    window.history.replaceState({}, "", "/?fakeCv=1");
+    fireEvent.click(screen.getByRole("button", { name: "開啟相機" }));
+  }
+  await screen.findByRole("button", { name: "關閉相機" });
+
+  fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
+  // AR：不演走路動畫、不出現跳過；代表物尚未移動，不應放出題目／卡片面板。
+  await waitFor(() => {
+    expect(container.querySelector(".dice")).toBeTruthy();
+  });
+  expect(screen.queryByRole("button", { name: "跳過動畫" })).toBeNull();
+  expect(container.querySelector(".quiz-panel, .card-panel")).toBeNull();
+  expect(screen.getByText(/把代表物放到骰子落點/)).toBeTruthy();
+
+  // 按手動確認（示範模式自動給落點）後才進入題目／卡片（容許任一面板出現）。
+  fireEvent.click(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" }));
+  await waitFor(() => {
+    expect(
+      container.querySelector(".quiz-panel, .card-panel") ??
+        container.querySelector(".turn-banner")?.textContent?.includes("下一步"),
+    ).toBeTruthy();
+  });
+  window.history.replaceState({}, "", "/");
+});
+
 test("相機全幅視圖：點擊後才開啟、aria-pressed 同步、關閉後隱藏", async () => {
   window.history.replaceState({}, "", "/?fakeCv=1");
   try {

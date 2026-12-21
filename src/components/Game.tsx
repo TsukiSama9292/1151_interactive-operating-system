@@ -292,6 +292,11 @@ export default function Game() {
       index: 0,
       timer: null,
     };
+    // AR 模式（相機或示範模式）：不自動演走路動畫，必須等玩家手動把實體代表物
+    // 移到骰子落點（辨識穩定或按「手動確認」）才套用移動並放出題目／卡片。
+    if (cameraOnRef.current || fakeCvEnabled()) {
+      return;
+    }
     if (prefersReducedMotion()) {
       finishMove();
       return;
@@ -301,6 +306,8 @@ export default function Game() {
   }
 
   function skipAnimation() {
+    // AR 模式不演走路動畫，也沒有可跳過的動畫：此時只能手動移動，切勿以跳過代勞。
+    if (cameraOnRef.current || fakeCvEnabled()) return;
     setMotionSnapSeq((seq) => seq + 1);
     finishMove();
   }
