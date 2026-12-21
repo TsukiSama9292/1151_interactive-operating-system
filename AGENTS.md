@@ -138,6 +138,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | `src/data/videos.json` | 教學影片 13 支：id（v01–v13）、topic、title、description、youtubeId、startSeconds、endSeconds、timeRange、url（經 `src/lib/videos.ts` 查詢、`videoEmbedUrl` 組出 YouTube 嵌入網址） |
 | `src/data/cards.json` | 機會／命運迷因效果卡 21 張：id（`card-meme-01`～`21`）、deck（chance 10／fate 11）、status（一律 active，無備用卡）、topic、title、effect（只有 `gpu` 固定整數，值域 `config.cardGpuMin`～`cardGpuMax`）、explanation（繁中、先翻迷因再講素養）、imageId |
 | `src/data/card-assets.json` | 卡牌圖片清單：id、cardId、path（WebP）、kind（meme）、title、credit、sourceNote（可代替 sourceUrl，不得捏造 URL）、rights（classroom-use）、alt、bytes（與 3D 素材 manifest 分離；經 `src/lib/card-assets.ts` 查詢，缺圖時面板以真實文字完成套用） |
+| `src/data/board-map.json` | 整張棋盤地圖登記：webPath、printPath、webBytes、printBytes、boardRect（原圖 px 外框）、gridX/gridY、cellRects（逐格矩形）、tiles（20 格縮圖路徑與 bytes）（經 `src/lib/board-map.ts` 查詢，供 2D 整圖背景、列印鋪圖與小地圖縮圖；原圖 `board-map.jpg` 不進版控,由 `scripts/convert_board_map.py` 轉檔） |
 | `src/data/tile-art.json` | 格位插畫登記 20 張：tileIndex、id、sourceFile（地圖.zip 原檔名）、path（runtime WebP）、printPath（列印 JPEG）、kind（tile-art）、credit、sourceNote、rights（original，專案原創）、alt、bytes、printBytes（經 `src/lib/tile-art.ts` 查詢，供 2D／3D／列印共用） |
 | `src/data/board.json` | 棋盤 20 格：index、type、level（題目格）、effect/knowledge（事件格） |
 | `src/data/config.json` | 遊戲常數：initialGPU=3、questionReward、wrongPenalty … |

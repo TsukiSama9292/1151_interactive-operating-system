@@ -40,7 +40,7 @@ test("小地圖顯示全部 20 格、格位名稱與所有代表物編號", () =
   for (const tile of board.tiles) {
     const cell = screen.getByRole("button", { name: new RegExp(`格位 ${tile.index}(，|$)`) });
     expect(cell.querySelector(".tile-art-img")?.getAttribute("src"), `格 ${tile.index} 插畫`).toBe(
-      `/assets/tiles/tile-${String(tile.index).padStart(2, "0")}.webp`,
+      `/assets/tiles/board-tile-${String(tile.index).padStart(2, "0")}.webp`,
     );
     expect(within(cell).getByText(String(tile.index))).toBeTruthy();
   }

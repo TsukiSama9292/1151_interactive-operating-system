@@ -5,7 +5,7 @@ import { createBoardSpace, minimapLayout, type MinimapCell } from "../lib/board-
 import { PIECE_SPECS } from "../lib/player-piece";
 import { TILE_ICONS } from "../lib/ui";
 import type { GameContext, GameState } from "../lib/types";
-import { tileArtFor } from "../lib/tile-art";
+import { boardTileThumbSrc } from "../lib/board-map";
 
 interface MinimapProps {
   board: GameContext["board"];
@@ -59,7 +59,8 @@ function MiniCell({
   onFocus: () => void;
   onClick: () => void;
 }) {
-  const art = tileArtFor(cell.index);
+  const thumbSrc = boardTileThumbSrc(cell.index);
+  const art = thumbSrc ? { path: thumbSrc } : null;
   const [artFailed, setArtFailed] = useState(false);
   const showArt = art !== null && !artFailed;
   const names = here.map((player) => player.name).join("、");

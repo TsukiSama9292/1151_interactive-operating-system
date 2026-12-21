@@ -59,30 +59,27 @@ test("列印棋盤同步 13 款格磚主題：每格 data-theme 與 3D 主題規
   assert.equal(new Set(found.map(([, t]) => t)).size, 13, "13 款主題齊備");
 });
 
-test("列印棋盤每格嵌入格位插畫：20 格各一張 data-URI JPEG 且圓角裁切齊備", () => {
+test("列印棋盤整圖鋪滿：單一 data-URI 整圖 + 逐格屬性與副標 chip", () => {
   const svg = read("assets/board-layout.svg");
-  const groups = [...svg.matchAll(/data-tile-index="(\d+)"[\s\S]*?(?=<g data-tile-index=|<g data-marker-id=)/g)];
-  assert.equal(groups.length, 20, "20 格群組");
-  for (const group of groups) {
-    const index = group[1];
-    assert.match(group[0], /<image[^>]*href="data:image\/jpeg;base64,/, `格 ${index} 缺內嵌插畫`);
-    assert.match(group[0], new RegExp(`clip-path="url\\(#tileclip-${index}\\)"`), `格 ${index} 缺圓角裁切`);
-    // 內嵌圖應為列印解析度（768px 等比），解碼後量測 JPEG 長邊核對。
-    const b64 = group[0].match(/data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/)?.[1] ?? "";
-    const buf = Buffer.from(b64, "base64");
-    let longEdge = 0;
-    for (let i = 2; i < buf.length - 9;) {
-      if (buf[i] !== 0xff) { i += 1; continue; }
-      const marker = buf[i + 1];
-      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
-        longEdge = Math.max(buf.readUInt16BE(i + 5), buf.readUInt16BE(i + 7));
-        break;
-      }
-      i += 2 + buf.readUInt16BE(i + 2);
+  // 整圖：恰好一張 data-board-map-image，長邊為列印整圖解析度（縮放至 2048）。
+  const imgs = [...svg.matchAll(/<image[^>]*href="data:image\/jpeg;base64,([^"]+)"[^>]*data-board-map-image="true"/g)];
+  assert.equal(imgs.length, 1, "應恰好嵌入一張整圖");
+  const buf = Buffer.from(imgs[0][1], "base64");
+  let longEdge = 0;
+  for (let i = 2; i < buf.length - 9;) {
+    if (buf[i] !== 0xff) { i += 1; continue; }
+    const marker = buf[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      longEdge = Math.max(buf.readUInt16BE(i + 5), buf.readUInt16BE(i + 7));
+      break;
     }
-    assert.equal(longEdge, 768, `格 ${index} 內嵌插畫長邊`);
+    i += 2 + buf.readUInt16BE(i + 2);
   }
-  assert.equal((svg.match(/<clipPath id="tileclip-\d+"/g) ?? []).length, 20, "裁切定義 20 份");
+  assert.equal(longEdge, 2048, "整圖長邊");
+  // 逐格屬性仍齊備（副標 chip 內容由 data-contract 與渲染圖驗證）。
+  for (let i = 0; i < 20; i++) {
+    assert.match(svg, new RegExp(`data-tile-index="${i}"`), `缺少格位 ${i}`);
+  }
 });
 
 test("四張代表物貼紙：唯一 ID、頂面落在摺線內、側面含玩家編號", () => {

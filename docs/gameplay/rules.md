@@ -127,8 +127,8 @@ WAIT_ROLL（擲骰）→ MOVING（走格）→ TRIGGER_TILE（答題／抽卡／
 - **GPU 紙片整版**：30 張 30×30 mm 晶片紙片，A4 一版 5×6（190×260 mm），
   1 張 ＝ 1 GPU，與銀行制總量一致；沿虛線剪下，建議護貝後重複使用。
 - **棋盤**：`src/assets/board-layout.svg`（50×50 cm）與 `board-layout.pdf`，
-  由 `scripts/gen_board_assets.py` 依 `vision.json`／`board.json` 與格位插畫登記重產；
-  每格嵌入對應的原創格位插畫（圓角裁切）並保留副標，缺圖時退回 13 款格磚主題小圖
+  由 `scripts/gen_board_assets.py` 依 `vision.json`／`board.json` 與整張棋盤地圖登記重產；
+  整圖鋪滿棋盤區並疊加四角 ArUco 與逐格副標 chip，缺圖時退回逐格向量版（13 款格磚主題小圖
   （`data-theme`，主題對應與 3D 模型共用 `src/lib/tile-models.ts` 規格，契約測試核對），
   實體尺寸與組裝方式不變（6×6 外圈 20 格、格距約 65.7 mm、四角 ArUco 0–3）。
   PDF 以 LibreOffice 轉檔重產（指令見 README「實體配件與列印素材」）。

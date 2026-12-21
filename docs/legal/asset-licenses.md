@@ -109,9 +109,14 @@ Sam Altman、Dario Amodei 造型），規格在 `src/data/ar-characters.json`，
 
 棋盤 20 格的原創插畫由使用者提供的 `地圖.zip` 轉檔產生（`scripts/convert_tile_art.py`），
 登記在 `src/data/tile-art.json`（`kind: "tile-art"`、`rights: "original"`），
-runtime WebP 與列印 JPEG 隨 repo 存在，供 2D 棋盤、3D 格頂與列印稿共用；
+runtime WebP 與列印 JPEG 隨 repo 存在，供 3D 格頂與列印稿共用；
 不屬於 CC0 的 3D manifest。每筆登記原檔名（`sourceNote`）、格名 `alt` 與檔案大小，
 契約測試核對 20 格覆蓋、檔案存在與預算。原始 `地圖.zip` 不進版控（`.gitignore`）。
+
+另有使用者提供的整張棋盤地圖 `board-map.jpg`（原圖不進版控），由
+`scripts/convert_board_map.py` 轉成 2D 整圖背景（WebP）、列印整圖（JPEG）與
+20 格小地圖縮圖，登記在 `src/data/board-map.json`；同為專案原創素材，
+不列入 CC0 manifest。
 
 ## 卡牌圖片（課堂使用）
 

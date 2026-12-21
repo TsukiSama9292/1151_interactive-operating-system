@@ -60,7 +60,7 @@ pre-commit run --all-files
 棋盤列印檔為 `src/assets/board-layout.svg`／`.pdf`（50×50 cm，格距約 65.7 mm）；
 尺寸與列印樣式集中在 `src/lib/printables.ts`，規則說明見
 [docs/gameplay/rules.md](docs/gameplay/rules.md)。
-SVG 由 `scripts/gen_board_assets.py` 依棋盤資料與格位插畫登記產生（每格嵌入列印插畫），
+SVG 由 `scripts/gen_board_assets.py` 依棋盤資料與整張地圖登記產生（整圖鋪滿棋盤區＋ArUco 疊加），
 PDF 以 LibreOffice 轉檔重產：
 
 ```bash

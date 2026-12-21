@@ -1,0 +1,275 @@
+{
+  "sourceNote": "使用者提供 board-map.jpg（整張棋盤地圖原圖，不進版控）",
+  "webPath": "/assets/board-map.webp",
+  "printPath": "/assets/board-map-print.jpg",
+  "webBytes": 375576,
+  "printBytes": 813209,
+  "boardRect": [
+    84,
+    57,
+    2446,
+    2416
+  ],
+  "gridX": [
+    84,
+    470,
+    888,
+    1284,
+    1740,
+    2030,
+    2446
+  ],
+  "gridY": [
+    57,
+    472,
+    860,
+    1242,
+    1522,
+    2014,
+    2416
+  ],
+  "cellRects": {
+    "0": [
+      2030,
+      2014,
+      2446,
+      2416
+    ],
+    "1": [
+      1740,
+      2014,
+      2030,
+      2416
+    ],
+    "2": [
+      1284,
+      2014,
+      1740,
+      2416
+    ],
+    "3": [
+      888,
+      2014,
+      1284,
+      2416
+    ],
+    "4": [
+      470,
+      2014,
+      888,
+      2416
+    ],
+    "5": [
+      84,
+      2014,
+      470,
+      2416
+    ],
+    "6": [
+      84,
+      1522,
+      470,
+      2014
+    ],
+    "7": [
+      84,
+      1242,
+      470,
+      1522
+    ],
+    "8": [
+      84,
+      860,
+      470,
+      1242
+    ],
+    "9": [
+      84,
+      472,
+      470,
+      860
+    ],
+    "10": [
+      84,
+      57,
+      470,
+      472
+    ],
+    "11": [
+      470,
+      57,
+      888,
+      472
+    ],
+    "12": [
+      888,
+      57,
+      1284,
+      472
+    ],
+    "13": [
+      1284,
+      57,
+      1740,
+      472
+    ],
+    "14": [
+      1740,
+      57,
+      2030,
+      472
+    ],
+    "15": [
+      2030,
+      57,
+      2446,
+      472
+    ],
+    "16": [
+      2030,
+      472,
+      2446,
+      860
+    ],
+    "17": [
+      2030,
+      860,
+      2446,
+      1242
+    ],
+    "18": [
+      2030,
+      1242,
+      2446,
+      1522
+    ],
+    "19": [
+      2030,
+      1522,
+      2446,
+      2014
+    ]
+  },
+  "tiles": [
+    {
+      "tileIndex": 0,
+      "id": "board-tile-00",
+      "path": "/assets/tiles/board-tile-00.webp",
+      "bytes": 11006
+    },
+    {
+      "tileIndex": 1,
+      "id": "board-tile-01",
+      "path": "/assets/tiles/board-tile-01.webp",
+      "bytes": 6238
+    },
+    {
+      "tileIndex": 2,
+      "id": "board-tile-02",
+      "path": "/assets/tiles/board-tile-02.webp",
+      "bytes": 7142
+    },
+    {
+      "tileIndex": 3,
+      "id": "board-tile-03",
+      "path": "/assets/tiles/board-tile-03.webp",
+      "bytes": 6792
+    },
+    {
+      "tileIndex": 4,
+      "id": "board-tile-04",
+      "path": "/assets/tiles/board-tile-04.webp",
+      "bytes": 10304
+    },
+    {
+      "tileIndex": 5,
+      "id": "board-tile-05",
+      "path": "/assets/tiles/board-tile-05.webp",
+      "bytes": 5782
+    },
+    {
+      "tileIndex": 6,
+      "id": "board-tile-06",
+      "path": "/assets/tiles/board-tile-06.webp",
+      "bytes": 8958
+    },
+    {
+      "tileIndex": 7,
+      "id": "board-tile-07",
+      "path": "/assets/tiles/board-tile-07.webp",
+      "bytes": 8070
+    },
+    {
+      "tileIndex": 8,
+      "id": "board-tile-08",
+      "path": "/assets/tiles/board-tile-08.webp",
+      "bytes": 8694
+    },
+    {
+      "tileIndex": 9,
+      "id": "board-tile-09",
+      "path": "/assets/tiles/board-tile-09.webp",
+      "bytes": 9914
+    },
+    {
+      "tileIndex": 10,
+      "id": "board-tile-10",
+      "path": "/assets/tiles/board-tile-10.webp",
+      "bytes": 8652
+    },
+    {
+      "tileIndex": 11,
+      "id": "board-tile-11",
+      "path": "/assets/tiles/board-tile-11.webp",
+      "bytes": 12708
+    },
+    {
+      "tileIndex": 12,
+      "id": "board-tile-12",
+      "path": "/assets/tiles/board-tile-12.webp",
+      "bytes": 9322
+    },
+    {
+      "tileIndex": 13,
+      "id": "board-tile-13",
+      "path": "/assets/tiles/board-tile-13.webp",
+      "bytes": 9708
+    },
+    {
+      "tileIndex": 14,
+      "id": "board-tile-14",
+      "path": "/assets/tiles/board-tile-14.webp",
+      "bytes": 7620
+    },
+    {
+      "tileIndex": 15,
+      "id": "board-tile-15",
+      "path": "/assets/tiles/board-tile-15.webp",
+      "bytes": 6774
+    },
+    {
+      "tileIndex": 16,
+      "id": "board-tile-16",
+      "path": "/assets/tiles/board-tile-16.webp",
+      "bytes": 8746
+    },
+    {
+      "tileIndex": 17,
+      "id": "board-tile-17",
+      "path": "/assets/tiles/board-tile-17.webp",
+      "bytes": 9060
+    },
+    {
+      "tileIndex": 18,
+      "id": "board-tile-18",
+      "path": "/assets/tiles/board-tile-18.webp",
+      "bytes": 6408
+    },
+    {
+      "tileIndex": 19,
+      "id": "board-tile-19",
+      "path": "/assets/tiles/board-tile-19.webp",
+      "bytes": 8934
+    }
+  ]
+}

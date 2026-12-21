@@ -564,12 +564,14 @@ a.btn {
 }
 
 .board {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--board-side, 6), 1fr);
   gap: var(--sp-1);
-  /* 2D 降級：扣掉頂部列與底部行動列的高度，棋盤不會被浮層蓋住。 */
+  /* 2D 降級：扣掉頂部列與底部行動列的高度，棋盤不會被浮層蓋住。
+     整圖模式依原圖比例（2366x2371）收縮，避免正方形容器擠壓格線。 */
   width: min(calc(100dvh - 340px), calc(100dvw - 2 * var(--sp-3)));
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 2362 / 2359;
   margin: 0;
   background: var(--c-paper);
   padding: var(--sp-2);
@@ -577,6 +579,24 @@ a.btn {
   border: 2px solid var(--c-border);
   box-shadow: var(--shadow-1);
 }
+/* 整張棋盤地圖作為 2D 底圖：絕對定位覆蓋格網區，格子本身透明只負責熱區與覆蓋層。
+   熱區以 inline 比例定位（原圖格矩形換算），故背景模式下停用等寬格網排版。 */
+.board-map-img {
+  position: absolute;
+  inset: var(--sp-2);
+  width: calc(100% - 2 * var(--sp-2));
+  height: calc(100% - 2 * var(--sp-2));
+  object-fit: fill;
+  border-radius: var(--r-sm);
+  pointer-events: none;
+}
+.board .cell { z-index: 1; }
+.board .cell.center { background: transparent; }
+.board-map-bg { display: block; }
+.board-map-bg .cell { position: absolute; }
+.board-map-bg .cell.center { display: none; }
+.board-map-bg .tile { background: transparent; border-color: transparent; }
+.board-map-bg .tile:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
 .cell {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
@@ -614,7 +634,11 @@ a.btn {
   left: 50%;
   bottom: var(--sp-1);
   transform: translateX(-50%);
-  max-width: calc(100% - var(--sp-1));
+  /* 不換行、寬度跟隨內容但上限為格寬（小格時以 ellipsis 收尾，避免跨格溢出）。 */
+  max-width: calc(100% - var(--sp-2));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0 var(--sp-1);
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--c-surface) 88%, transparent);
@@ -623,7 +647,6 @@ a.btn {
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
-  white-space: normal;
 }
 .tile.has-art .pieces {
   position: absolute;

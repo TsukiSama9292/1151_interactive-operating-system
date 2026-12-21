@@ -60,15 +60,15 @@ describe("介面純函式", () => {
 });
 
 describe("棋盤元件", () => {
-  test("格位有角色與可讀標籤，點擊呼叫手動選格；中央為晶片島", () => {
+  test("格位有角色與可讀標籤，點擊呼叫手動選格；中央由整張地圖背景呈現", () => {
     const onSelect = vi.fn();
-    render(<Board board={board} players={[]} enabled onSelect={onSelect} />);
+    const { container } = render(<Board board={board} players={[]} enabled onSelect={onSelect} />);
     const tile = screen.getByRole("button", { name: /移動到題目・基礎，格位 1，/ });
     expect(tile.getAttribute("aria-disabled")).toBe("false");
     fireEvent.click(tile);
     expect(onSelect).toHaveBeenCalledWith(1);
-    expect(screen.getByLabelText("AI 晶片島")).toBeTruthy();
-    expect(screen.queryByText(/AI通識/)).toBeNull();
+    expect(container.querySelector(".board-map-img")?.getAttribute("src")).toBe("/assets/board-map.webp");
+    expect(screen.getByLabelText("AI 通識教育棋盤中央")).toBeTruthy();
   });
 
   test("disabled 時點擊不觸發選格", () => {
@@ -78,39 +78,37 @@ describe("棋盤元件", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  test("20 格以登記插畫為底：每格一張、路徑對應 index，副標與棋子仍在，名稱保留 sr-only", () => {
+  test("20 格以整張地圖為底：單一背景圖、副標與棋子仍在，名稱保留 sr-only 與 aria-label", () => {
     const players = [{ id: "p1", name: "玩家 1", gpu: 3, position: 1, skipTurns: 0 }] as never;
     const { container } = render(
       <Board board={board} players={players} enabled onSelect={vi.fn()} questionReward={{ "1": 1, "2": 2, "3": 3 }} />,
     );
-    const imgs = [...container.querySelectorAll<HTMLImageElement>(".tile-art-img")];
-    expect(imgs).toHaveLength(20);
-    for (let i = 0; i < 20; i++) {
-      const cell = container.querySelector(`.tile[data-index="${i}"]`);
-      expect(cell?.querySelector(".tile-art-img")?.getAttribute("src"), `格 ${i} 插畫`).toBe(
-        `/assets/tiles/tile-${String(i).padStart(2, "0")}.webp`,
-      );
-    }
+    const bg = container.querySelector<HTMLImageElement>(".board-map-img");
+    expect(bg?.getAttribute("src")).toBe("/assets/board-map.webp");
+    expect(bg?.getAttribute("alt")).toBe("");
     const tile1 = screen.getByRole("button", { name: /移動到題目・基礎，格位 1，\+1 GPU/ });
-    expect(tile1.querySelector(".tile-art-img")?.getAttribute("src")).toBe("/assets/tiles/tile-01.webp");
+    expect(tile1.querySelector(".tile-art-img")).toBeNull();
     expect(tile1.querySelector(".sub")?.textContent).toBe("+1 GPU");
     expect(tile1.querySelector(".label.sr-only")?.textContent).toBe("題目・基礎");
     expect(tile1.querySelector(".piece-dot")?.textContent).toBe("1");
+    // 每格熱區仍可定位（data-index 0..19 齊備）
+    for (let i = 0; i < 20; i++) {
+      expect(container.querySelector(`.tile[data-index="${i}"]`), `格 ${i} 熱區`).toBeTruthy();
+    }
   });
 
-  test("插畫載入失敗時退回圖示與可見名稱，該格不空白", () => {
+  test("整圖載入失敗時退回圖示與可見名稱與中央晶片島，棋盤不空白", () => {
     const { container } = render(<Board board={board} players={[]} enabled onSelect={vi.fn()} />);
+    const bg = container.querySelector(".board-map-img");
+    expect(bg).toBeTruthy();
+    fireEvent.error(bg as Element);
+    expect(container.querySelector(".board-map-img")).toBeNull();
     const tile2 = screen.getByRole("button", { name: /移動到算力補給，格位 2/ });
-    const img = tile2.querySelector(".tile-art-img");
-    expect(img).toBeTruthy();
-    fireEvent.error(img as Element);
-    expect(tile2.querySelector(".tile-art-img")).toBeNull();
     expect(tile2.classList.contains("has-art")).toBe(false);
     expect(tile2.querySelector(".label")?.textContent).toBe("算力補給");
     expect(tile2.querySelector(".label")?.classList.contains("sr-only")).toBe(false);
     expect(tile2.querySelector(".tile-icon")).toBeTruthy();
-    // 其他格不受單張失敗影響
-    expect(container.querySelectorAll(".tile-art-img")).toHaveLength(19);
+    expect(screen.getByAltText("AI 晶片島：資料中心、綠能、圖書館與六大 AI 主題")).toBeTruthy();
   });
 
   test("方向鍵以螢幕方向巡覽，Enter 選格（下邊向左，故向左鍵前往下一格）", () => {

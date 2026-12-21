@@ -195,6 +195,16 @@ if _registry_path.exists():
         _tile_art_registry[int(_entry["tileIndex"])] = _entry.get("printPath", "")
 
 
+# 整圖格界（原圖 px）真實來源：src/data/board-map.json（轉檔腳本維護）。
+BOARD_MAP_RECT = (84, 57, 2450, 2428)
+CELL_RECTS: dict[int, tuple[int, int, int, int]] = {}
+_board_map_path = ROOT / "src/data" / "board-map.json"
+if _board_map_path.exists():
+    _bm = json.loads(_board_map_path.read_text(encoding="utf-8"))
+    BOARD_MAP_RECT = tuple(_bm.get("boardRect", BOARD_MAP_RECT))
+    CELL_RECTS = {int(k): tuple(v) for k, v in _bm.get("cellRects", {}).items()}
+
+
 def tile_art_data_uri(idx: int):
     """列印插畫 data URI：依登記表讀列印 JPEG，縮到 768px（約 300dpi@65mm 格寬）再 base64。
     缺圖回 None，呼叫端退回向量 motif＋標籤。"""
@@ -210,6 +220,24 @@ def tile_art_data_uri(idx: int):
 
         img = Image.open(src).convert("RGB")
         img.thumbnail((768, 768), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return None
+
+
+def board_map_data_uri():
+    """整張棋盤地圖 data URI：讀轉檔產出的列印整圖並縮到長邊 2048（約 104dpi@500mm 棋盤區，
+    與逐格 768px@65mm 的 300dpi 對齊）；缺圖回 None，呼叫端退回逐格向量版。"""
+    src = ROOT / "public" / "assets" / "board-map-print.jpg"
+    if not src.exists():
+        return None
+    try:
+        from PIL import Image
+
+        img = Image.open(src).convert("RGB")
+        img.thumbnail((2048, 2048), Image.LANCZOS)
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=85)
         return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
@@ -252,74 +280,117 @@ def build_board_svg() -> str:
         parts.append(f".tile-{typ} rect {{ fill: {fill}; stroke: {stroke}; }}")
     parts.append("</style>")
     parts.append(f'<rect width="{BOARD}" height="{BOARD}" fill="#fff"/>')
-    # 中央 AI 晶片島（簡化向量：晶片 + 六主題字）
+    board_map_uri = board_map_data_uri()
+    # 中央 AI 晶片島（簡化向量：晶片 + 六主題字）——僅整圖缺失時使用，整圖已含中央畫面與標題。
     cx, cy = ORIGIN + CELL, ORIGIN + CELL
     cw = CELL * (SIZE - 2)
-    parts.append(
-        f'<g data-center="chip-island">'
-        f'<rect x="{cx}" y="{cy}" width="{cw}" height="{cw}" rx="18" fill="#dcebf5" stroke="#1f3a5f" stroke-width="4"/>'
-        f'<rect x="{cx + cw/2 - 90}" y="{cy + cw/2 - 90}" width="180" height="180" rx="24" fill="#1f3a5f"/>'
-        f'<rect x="{cx + cw/2 - 48}" y="{cy + cw/2 - 48}" width="96" height="96" rx="14" fill="#b8823c"/>'
-        f'<circle cx="{cx + cw/2}" cy="{cy + cw/2}" r="24" fill="#f4f6f8"/>'
-        f'<text x="{cx + cw/2}" y="{cy + 70}" text-anchor="middle" font-size="44" font-weight="700" fill="#1f3a5f" font-family="sans-serif">AI 晶片島</text>'
-        f'<text x="{cx + cw/2}" y="{cy + cw - 36}" text-anchor="middle" font-size="24" fill="#24313a" font-family="sans-serif">生成式・隱私・偏見・著作權・永續・基礎</text>'
-        f"</g>"
-    )
+    if not board_map_uri:
+        parts.append(
+            f'<g data-center="chip-island">'
+            f'<rect x="{cx}" y="{cy}" width="{cw}" height="{cw}" rx="18" fill="#dcebf5" stroke="#1f3a5f" stroke-width="4"/>'
+            f'<rect x="{cx + cw/2 - 90}" y="{cy + cw/2 - 90}" width="180" height="180" rx="24" fill="#1f3a5f"/>'
+            f'<rect x="{cx + cw/2 - 48}" y="{cy + cw/2 - 48}" width="96" height="96" rx="14" fill="#b8823c"/>'
+            f'<circle cx="{cx + cw/2}" cy="{cy + cw/2}" r="24" fill="#f4f6f8"/>'
+            f'<text x="{cx + cw/2}" y="{cy + 70}" text-anchor="middle" font-size="44" font-weight="700" fill="#1f3a5f" font-family="sans-serif">AI 晶片島</text>'
+            f'<text x="{cx + cw/2}" y="{cy + cw - 36}" text-anchor="middle" font-size="24" fill="#24313a" font-family="sans-serif">生成式・隱私・偏見・著作權・永續・基礎</text>'
+            f"</g>"
+        )
     # 格位（依 index 順序輸出，data-tile-index 穩定可查）
-    art_uris = {idx: tile_art_data_uri(idx) for idx in range(20)}
-    # 圓角裁切定義（逐格磚面 rect）：插畫以 data URI 嵌入，缺圖退回 motif＋標籤。
-    clip_defs: list[str] = []
-    for idx in range(20):
-        if art_uris[idx]:
-            _row, _col = ring_cell(idx)
-            _x = ORIGIN + _col * CELL + 3
-            _y = ORIGIN + _row * CELL + 3
-            clip_defs.append(
-                f'<clipPath id="tileclip-{idx}"><rect x="{_x}" y="{_y}" width="{CELL - 6}" height="{CELL - 6}" rx="10"/></clipPath>'
+    if board_map_uri:
+        # 整圖鋪滿棋盤區（ORIGIN..ORIGIN+6*CELL）：列印所見即 2D 地圖；格屬性仍逐格輸出供契約核對，
+        # 副標 chip 疊在格下緣。四角 ArUco 維持在棋盤外框（見下方）。
+        parts.append(f'<g data-board-map="full">')
+        parts.append(
+            f'<image x="{ORIGIN}" y="{ORIGIN}" width="{CELL * SIZE}" height="{CELL * SIZE}" '
+            f'href="{board_map_uri}" preserveAspectRatio="none" data-board-map-image="true"/>'
+        )
+        # chip 位置依原圖逐格矩形比例換算到 SVG 座標（原圖格寬不一，勿用等距格位）。
+        _bmx0, _bmy0, _bmx1, _bmy1 = BOARD_MAP_RECT
+        _bw, _bh = _bmx1 - _bmx0, _bmy1 - _bmy0
+        def _map_rect(rect):
+            mx0, my0, mx1, my1 = rect
+            return (
+                ORIGIN + (mx0 - _bmx0) / _bw * (CELL * SIZE),
+                ORIGIN + (my0 - _bmy0) / _bh * (CELL * SIZE),
+                (mx1 - mx0) / _bw * (CELL * SIZE),
+                (my1 - my0) / _bh * (CELL * SIZE),
             )
-    if clip_defs:
-        parts.append("<defs>" + "".join(clip_defs) + "</defs>")
-    for idx in range(20):
-        tile = tiles[idx]
-        row, col = ring_cell(idx)
-        x = ORIGIN + col * CELL + 3
-        y = ORIGIN + row * CELL + 3
-        w = CELL - 6
-        label = TYPE_LABEL.get(tile["type"], tile["name"])
-        sub = sub_label(tile)
-        theme_id = theme_for_tile(tile)
-        stroke_color = TYPE_FILL[tile["type"]][1]
-        parts.append(f'<g data-tile-index="{idx}" data-theme="{theme_id}" class="tile tile-{tile["type"]}">')
-        parts.append(f"<title>{tile['name']}{f'，{sub}' if sub else ''}（格位 {idx}）</title>")
-        parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{w}" rx="10"/>')
-        if art_uris[idx]:
-            parts.append(
-                f'<image x="{x}" y="{y}" width="{w}" height="{w}" href="{art_uris[idx]}" '
-                f'preserveAspectRatio="xMidYMid slice" clip-path="url(#tileclip-{idx})"/>'
-            )
-            parts.append(f'<rect class="tile-frame" x="{x}" y="{y}" width="{w}" height="{w}" rx="10" stroke="{stroke_color}"/>')
+        for idx in range(20):
+            tile = tiles[idx]
+            sub = sub_label(tile)
+            theme_id = theme_for_tile(tile)
+            x, y, w, h = _map_rect(CELL_RECTS[idx])
+            parts.append(f'<g data-tile-index="{idx}" data-theme="{theme_id}" class="tile tile-{tile["type"]}">')
+            parts.append(f"<title>{tile['name']}{f'，{sub}' if sub else ''}（格位 {idx}）</title>")
             if sub:
-                # 副標以實心白 chip 承載（LibreOffice 匯出 PDF 不支援 paint-order 光暈，須避免）。
+                # 副標以實心白 chip 疊在該格下緣（LibreOffice 匯出 PDF 不支援 paint-order 光暈，須避免）。
                 font_size = 26
                 while font_size > 14 and _text_width(sub, font_size) > w - 24:
                     font_size -= 2
                 chip_w = min(w - 8, _text_width(sub, font_size) + 28)
                 chip_x = x + w / 2 - chip_w / 2
-                chip_y = y + w - 48
+                chip_y = y + h - 48
                 parts.append(f'<rect x="{chip_x:.0f}" y="{chip_y:.0f}" width="{chip_w:.0f}" height="38" rx="10" fill="#ffffff" fill-opacity="0.92"/>')
                 parts.append(
                     f'<text x="{x + w/2:.0f}" y="{chip_y + 28:.0f}" text-anchor="middle" font-size="{font_size}">{sub}</text>'
                 )
-        else:
-            parts.append(theme_motif(theme_id, x + w / 2, y + 34, stroke_color))
-            parts.append(
-                f'<text x="{x + w/2:.0f}" y="{y + w/2 + 14:.0f}" text-anchor="middle" font-size="30">{label}</text>'
-            )
-            if sub:
-                parts.append(
-                    f'<text x="{x + w/2:.0f}" y="{y + w/2 + 46:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
-                )
+            parts.append("</g>")
         parts.append("</g>")
+    if not board_map_uri:
+        art_uris = {} if board_map_uri else {idx: tile_art_data_uri(idx) for idx in range(20)}
+        # 圓角裁切定義（逐格磚面 rect）：插畫以 data URI 嵌入，缺圖退回 motif＋標籤。
+        clip_defs: list[str] = []
+        for idx in range(20):
+            if art_uris[idx]:
+                _row, _col = ring_cell(idx)
+                _x = ORIGIN + _col * CELL + 3
+                _y = ORIGIN + _row * CELL + 3
+                clip_defs.append(
+                    f'<clipPath id="tileclip-{idx}"><rect x="{_x}" y="{_y}" width="{CELL - 6}" height="{CELL - 6}" rx="10"/></clipPath>'
+                )
+        if clip_defs:
+            parts.append("<defs>" + "".join(clip_defs) + "</defs>")
+        for idx in range(20):
+            tile = tiles[idx]
+            row, col = ring_cell(idx)
+            x = ORIGIN + col * CELL + 3
+            y = ORIGIN + row * CELL + 3
+            w = CELL - 6
+            label = TYPE_LABEL.get(tile["type"], tile["name"])
+            sub = sub_label(tile)
+            theme_id = theme_for_tile(tile)
+            stroke_color = TYPE_FILL[tile["type"]][1]
+            parts.append(f'<g data-tile-index="{idx}" data-theme="{theme_id}" class="tile tile-{tile["type"]}">')
+            parts.append(f"<title>{tile['name']}{f'，{sub}' if sub else ''}（格位 {idx}）</title>")
+            parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{w}" rx="10"/>')
+            if art_uris[idx]:
+                parts.append(
+                    f'<image x="{x}" y="{y}" width="{w}" height="{w}" href="{art_uris[idx]}" '
+                    f'preserveAspectRatio="xMidYMid slice" clip-path="url(#tileclip-{idx})"/>'
+                )
+                parts.append(f'<rect class="tile-frame" x="{x}" y="{y}" width="{w}" height="{w}" rx="10" stroke="{stroke_color}"/>')
+                if sub:
+                    # 副標以實心白 chip 承載（LibreOffice 匯出 PDF 不支援 paint-order 光暈，須避免）。
+                    font_size = 26
+                    while font_size > 14 and _text_width(sub, font_size) > w - 24:
+                        font_size -= 2
+                    chip_w = min(w - 8, _text_width(sub, font_size) + 28)
+                    chip_x = x + w / 2 - chip_w / 2
+                    chip_y = y + w - 48
+                    parts.append(f'<rect x="{chip_x:.0f}" y="{chip_y:.0f}" width="{chip_w:.0f}" height="38" rx="10" fill="#ffffff" fill-opacity="0.92"/>')
+                    parts.append(
+                        f'<text x="{x + w/2:.0f}" y="{chip_y + 28:.0f}" text-anchor="middle" font-size="{font_size}">{sub}</text>'
+                    )
+            else:
+                parts.append(theme_motif(theme_id, x + w / 2, y + 34, stroke_color))
+                parts.append(
+                    f'<text x="{x + w/2:.0f}" y="{y + w/2 + 14:.0f}" text-anchor="middle" font-size="30">{label}</text>'
+                )
+                if sub:
+                    parts.append(
+                        f'<text x="{x + w/2:.0f}" y="{y + w/2 + 46:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
+                    )
+            parts.append("</g>")
     # 四角 ArUco（外框外側，中心 (60,60)/(930,60)/(930,930)/(60,930)）
     for mid, (x, y) in zip([0, 1, 2, 3], corner_xy):
         parts.append(marker_group(mid, x, y, 80))
