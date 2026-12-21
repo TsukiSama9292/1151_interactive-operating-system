@@ -53,10 +53,12 @@ pre-commit run --all-files
 
 主畫面右上角「列印素材」連到 `/print`，可一次印出：
 
-- 四張玩家代表物展開圖：40 mm 立方體、黏合舌 7 mm，頂面 ArUco 10–13、側面顏色＋編號；
+- A4 彩色棋盤地圖（194mm 滿寬，1 頁）與 50cm 大圖 `board-layout` 擇一；
+- 四張玩家代表物展開圖：40 mm 立方體、黏合舌 7 mm，兩張一頁，頂面 ArUco 10–13、側面顏色＋編號；
 - 30 張 GPU 紙片整版：每張 30×30 mm，A4 5×6 排列，1 張 ＝ 1 GPU。
 
-請用 A4、180–200 g/m² 卡紙，列印時選「實際大小（100%）」。
+合計 4 頁 A4。請用 A4、180–200 g/m² 卡紙，彩色列印（勿選灰階）並選「實際大小（100%）」；
+紙面只印圖形與沿邊虛線，說明文字僅顯示於螢幕。
 棋盤列印檔為 `src/assets/board-layout.svg`／`.pdf`（50×50 cm，格距約 65.7 mm）；
 尺寸與列印樣式集中在 `src/lib/printables.ts`，規則說明見
 [docs/gameplay/rules.md](docs/gameplay/rules.md)。

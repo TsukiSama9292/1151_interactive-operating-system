@@ -18,6 +18,10 @@ export const BOARD_CELL_PITCH_MM = unitsToMm(vision.cell);
 /** 格位磚面邊長 124 單位 ≈ 62.6mm。 */
 export const BOARD_TILE_MM = unitsToMm(BOARD_TILE_UNITS);
 
+/** 列印頁 A4 彩色棋盤：滿版寬 194mm（210−8×2 邊界），格距隨比例縮放；50cm 大圖以 board-layout 為準。 */
+export const BOARD_PRINT_A4_MM = 194;
+export const BOARD_PRINT_CELL_MM = Math.round((BOARD_PRINT_A4_MM / 6) * 10) / 10;
+
 // 玩家代表物：40mm 立方體，7mm 黏合舌；展開圖 174×134mm。
 export const PIECE_EDGE_MM = 40;
 export const PIECE_TAB_MM = 7;

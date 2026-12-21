@@ -1184,6 +1184,9 @@ a.btn {
 .print-sheet h3 { margin: 0 0 2px; font-size: var(--fs-md); }
 .print-sheet p { margin: 0 0 var(--sp-2); color: var(--c-muted); font-size: var(--fs-sm); }
 .print-sheet svg { display: block; height: auto; max-width: 100%; margin: 0 auto; }
+.print-board-map { display: block; width: 100%; height: auto; }
+.print-sheet--board { padding: 0; }
+.print-sheet-grid--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* 展開圖：實線剪裁、虛線摺線；顏色只來自 tokens。 */
 .piece-net .net-tabs polygon { fill: var(--c-print-paper); stroke: var(--c-print-ink); stroke-width: 0.5; }
@@ -1222,19 +1225,18 @@ a.btn {
   .print-header { display: block; margin: 0 0 4mm; }
   .print-header h1 { margin: 0 0 1.5mm; font-size: 14pt; }
   .print-header p { max-width: none; font-size: 9pt; line-height: 1.5; }
-  .print-specs {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2mm 4mm;
-    margin: 3mm 0 0;
-    padding: 2mm 3mm;
-    border: 0.3mm solid var(--c-border);
-    border-radius: 0;
-  }
-  .print-specs dt { font-size: 7.5pt; }
-  .print-specs dd { font-size: 8.5pt; }
+  /* 紙面不印任何說明文字：頁首、規格表、區段標題/說明、素材標題/說明、
+     GPU 版面標題/註字、展開圖側面編號文字皆隱藏，只留圖形本體與沿邊虛線剪裁界。
+     棋盤地圖本身的圖內文字（如「AI 通識教育」與各格名）屬圖面內容，不在此列。 */
+  .print-header, .print-specs, .print-section > h2, .print-section > p,
+  .print-sheet h3, .print-sheet p,
+  .gpu-sheet-title, .gpu-sheet-note, .gpu-serial, .gpu-label,
+  .piece-net .net-labels { display: none !important; }
   .print-section { margin: 0; }
-  .print-section > h2, .print-section > p { display: none; }
   .print-sheet-grid { display: block; margin: 0; }
+  .print-sheet-grid--pair { display: block; }
+  .print-sheet--board { break-after: page; page-break-after: always; }
+  .print-board-map { width: 192mm; max-height: 279mm; margin: 0 auto; object-fit: contain; outline: 0.4mm dashed var(--c-print-ink); outline-offset: 1mm; }
   .print-sheet {
     padding: 0;
     border: 0;
@@ -1243,13 +1245,15 @@ a.btn {
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  .print-sheet-grid > .print-sheet {
-    break-after: page;
-    page-break-after: always;
-  }
+  /* 省紙：展開圖兩張一頁（174x134mm 兩張並排 174mm 高），頁尾才分頁。 */
+  .print-sheet-grid--pair > .print-sheet { break-inside: avoid; page-break-inside: avoid; }
+  .print-sheet-grid--pair > .print-sheet:nth-child(2n) { break-after: page; page-break-after: always; }
   .print-sheet--gpu { break-after: auto; page-break-after: auto; }
-  .print-sheet h3 { margin: 0 0 1.5mm; font-size: 9pt; }
-  .print-sheet p { margin: 0 0 1.5mm; font-size: 8pt; }
-  .print-sheet svg { max-width: 100%; }
+  /* SVG 維持屬性 mm 尺寸：僅限制最大寬不溢出可印區，但不縮小（95% 上限由可印寬 194mm 控制）。 */
+  .print-sheet svg { max-width: 100%; height: auto; }
+  .piece-net { width: 180mm; }
+  .gpu-sheet { width: 190mm; }
+  .piece-net .net-face, .gpu-body { stroke-dasharray: 1.6 1.2; }
+  .piece-net .net-tabs polygon { stroke-dasharray: 1.6 1.2; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

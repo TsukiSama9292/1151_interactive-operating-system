@@ -120,6 +120,7 @@ test("實體尺寸定案：方塊 40mm、GPU 30mm，整版符合 A4 8mm 邊界�
   expect(text).toContain(`${GPU_CHIP_MM} × ${GPU_CHIP_MM} mm`);
   expect(text).toContain("5×6＝30 張");
   expect(text).toContain(`格距約 ${BOARD_CELL_PITCH_MM} mm`);
+  expect(container.querySelector(".print-board-map")?.getAttribute("src")).toBe("/assets/board-map-print.jpg");
 });
 
 test("列印頁可回到遊戲，列印按鈕與操作列標記為不列印", () => {
@@ -131,13 +132,15 @@ test("列印頁可回到遊戲，列印按鈕與操作列標記為不列印", ()
   expect(actions?.classList.contains("no-print")).toBe(true);
 });
 
-test("列印樣式只留素材：A4、隱藏操作、每張展開圖分頁", () => {
+test("列印樣式省紙彩色：A4、地圖滿版、展開圖兩張一頁、紙面不印說明文字", () => {
   const css = readFileSync("src/styles/app.css", "utf8");
   expect(css).toMatch(/@page\s*\{[^}]*size:\s*A4 portrait[^}]*margin:\s*8mm/);
   expect(css).toContain("@media print");
   expect(css).toContain(".no-print { display: none !important; }");
-  expect(css).toContain(".print-sheet-grid > .print-sheet");
+  expect(css).toContain(".print-sheet-grid--pair");
   expect(css).toContain("page-break-after: always");
+  expect(css).toContain(".print-header, .print-specs");
+  expect(css).toContain(".print-board-map");
   expect(css).toContain("print-color-adjust: exact");
   expect(css).toContain(".gpu-cut");
 });

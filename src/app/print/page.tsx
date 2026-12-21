@@ -5,8 +5,11 @@ import PieceNet from "../../components/PieceNet";
 import PrintButton from "../../components/PrintButton";
 import { arucoMarkers, config } from "../../lib/data";
 import { PIECE_SPECS } from "../../lib/player-piece";
+import { BOARD_MAP } from "../../lib/board-map";
 import {
   BOARD_CELL_PITCH_MM,
+  BOARD_PRINT_A4_MM,
+  BOARD_PRINT_CELL_MM,
   BOARD_TILE_MM,
   GPU_CHIP_MM,
   GPU_SHEET_COLUMNS,
@@ -22,11 +25,11 @@ import {
 
 export const metadata: Metadata = {
   title: "列印素材｜大富翁 AI 通識教育",
-  description: "玩家代表物展開圖與 GPU 紙片整版：A4 可直接列印、剪下組裝。",
+  description: "彩色棋盤地圖、玩家代表物展開圖與 GPU 紙片：A4 彩色列印、沿虛線剪下組裝。",
 };
 
-// 列印素材頁：四張代表物展開圖（ArUco 10–13）＋ 30 張 GPU 紙片整版。
-// 尺寸依 50cm 棋盤（990 單位、格距 65.7mm、格面 62.6mm）定案；只依賴 data 與 printables 常數。
+// 列印素材頁：A4 彩色棋盤地圖（整圖）＋四張代表物展開圖（ArUco 10–13，兩張一頁）＋ 30 張 GPU 紙片整版。
+// 紙面只印圖形與虛線剪裁邊界，不印說明文字；螢幕說明保留於頁首與各區標題（列印時隱藏）。
 export default function PrintPage() {
   return (
     <main className="print-page">
@@ -34,8 +37,8 @@ export default function PrintPage() {
         <div>
           <h1>列印素材</h1>
           <p>
-            把這一局的實體配件一次印齊：四顆玩家代表物方塊，加上全場共用的 {GPU_SHEET_COUNT} 張 GPU 紙片。
-            請用 A4、180–200 g/m² 卡紙，列印時選「實際大小（100%）」，不要勾選「符合頁面」。
+            把這一局的實體配件一次印齊：A4 彩色棋盤地圖、四顆玩家代表物方塊，加上全場共用的 {GPU_SHEET_COUNT} 張 GPU 紙片。
+            請用 A4、180–200 g/m² 卡紙，彩色列印並選「實際大小（100%）」，不要勾選「符合頁面」；紙面只留圖形與虛線邊界，沿虛線剪下即可。
           </p>
         </div>
         <div className="print-actions no-print">
@@ -64,18 +67,31 @@ export default function PrintPage() {
           </dd>
         </div>
         <div>
+          <dt>棋盤地圖（A4 彩色）</dt>
+          <dd>{BOARD_PRINT_A4_MM} mm 滿寬（格距約 {BOARD_PRINT_CELL_MM} mm）</dd>
+        </div>
+        <div>
           <dt>棋盤格距</dt>
           <dd>約 {BOARD_CELL_PITCH_MM} mm（格面 {BOARD_TILE_MM} mm），方塊可站穩在格內</dd>
         </div>
       </dl>
 
+      <section className="print-section" aria-labelledby="board-map-title">
+        <h2 id="board-map-title">棋盤地圖（A4 彩色，1 頁）</h2>
+        <p>整張 2D 地圖彩色列印，沿外框虛線剪下即可使用；50cm 大圖另見 board-layout 檔案。</p>
+        <div className="print-sheet print-sheet--board">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="print-board-map" src={BOARD_MAP.printPath} alt="" aria-hidden="true" />
+        </div>
+      </section>
+
       <section className="print-section" aria-labelledby="piece-nets-title">
         <h2 id="piece-nets-title">玩家代表物展開圖（4 張）</h2>
         <p>
-          沿實線剪下、沿虛線摺起，黏合舌塗膠收成方塊；每張展開圖各佔一頁。
+          沿虛線剪下、摺線摺起，黏合舌塗膠收成方塊；兩張展開圖共用一頁以省紙。
           頂面 ArUco {arucoMarkers.players.join("、")} 對應玩家 1–4，頂面保持平整、不反光，相機才辨識得穩。
         </p>
-        <ul className="print-sheet-grid">
+        <ul className="print-sheet-grid print-sheet-grid--pair">
           {PIECE_SPECS.map((spec) => {
             const markerId = arucoMarkers.players[spec.index];
             return (
