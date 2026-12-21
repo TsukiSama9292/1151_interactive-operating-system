@@ -6,10 +6,13 @@ import PrintButton from "../../components/PrintButton";
 import { arucoMarkers, config } from "../../lib/data";
 import { PIECE_SPECS } from "../../lib/player-piece";
 import { BOARD_MAP } from "../../lib/board-map";
+import BoardDirectionArrows from "../../components/BoardDirectionArrows";
 import {
   BOARD_CELL_PITCH_MM,
+  BOARD_CORNER_MARKER_MM,
   BOARD_PRINT_A4_MM,
   BOARD_PRINT_CELL_MM,
+  BOARD_PRINT_INNER_MM,
   BOARD_TILE_MM,
   GPU_CHIP_MM,
   GPU_SHEET_COLUMNS,
@@ -68,7 +71,7 @@ export default function PrintPage() {
         </div>
         <div>
           <dt>棋盤地圖（A4 彩色）</dt>
-          <dd>{BOARD_PRINT_A4_MM} mm 滿寬（格距約 {BOARD_PRINT_CELL_MM} mm）</dd>
+          <dd>含四角定位點 {BOARD_PRINT_A4_MM} mm（棋盤 {BOARD_PRINT_INNER_MM} mm，格距約 {BOARD_PRINT_CELL_MM} mm）</dd>
         </div>
         <div>
           <dt>棋盤格距</dt>
@@ -78,17 +81,43 @@ export default function PrintPage() {
 
       <section className="print-section" aria-labelledby="board-map-title">
         <h2 id="board-map-title">棋盤地圖（A4 彩色，1 頁）</h2>
-        <p>整張 2D 地圖彩色列印，沿外框虛線剪下即可使用；50cm 大圖另見 board-layout 檔案。</p>
+        <p>整張 2D 地圖彩色列印（含四角 ArUco 定位點；起點下方有一個向左箭頭），沿外框虛線剪下即可使用；50cm 大圖另見 board-layout 檔案。</p>
         <div className="print-sheet print-sheet--board">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="print-board-map" src={BOARD_MAP.printPath} alt="" aria-hidden="true" />
+          <div className="print-board-frame">
+            <div className="print-board-imgwrap">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="print-board-map" src={BOARD_MAP.printPath} alt="" aria-hidden="true" />
+              <BoardDirectionArrows className="board-direction print-board-direction" />
+            </div>
+            {arucoMarkers.corners.map((markerId, i) => {
+              const pattern = arucoMarkers.patterns[String(markerId)];
+              const pos = ["tl", "tr", "br", "bl"][i];
+              return (
+                <svg
+                  key={markerId}
+                  className={`print-corner-marker print-corner-${pos}`}
+                  viewBox="0 0 6 6"
+                  width={`${BOARD_CORNER_MARKER_MM}mm`}
+                  height={`${BOARD_CORNER_MARKER_MM}mm`}
+                  data-corner-marker={markerId}
+                  aria-hidden="true"
+                >
+                  {pattern.map((row, r) =>
+                    row.map((bit, c) => (
+                      <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} className={bit ? "corner-bit-on" : "corner-bit"} />
+                    )),
+                  )}
+                </svg>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       <section className="print-section" aria-labelledby="piece-nets-title">
         <h2 id="piece-nets-title">玩家代表物展開圖（4 張）</h2>
         <p>
-          沿虛線剪下、摺線摺起，黏合舌塗膠收成方塊；兩張展開圖共用一頁以省紙。
+          沿虛線剪下、摺線摺起，黏合舌塗膠收成方塊；四張展開圖同印一頁以省紙。
           頂面 ArUco {arucoMarkers.players.join("、")} 對應玩家 1–4，頂面保持平整、不反光，相機才辨識得穩。
         </p>
         <ul className="print-sheet-grid print-sheet-grid--pair">

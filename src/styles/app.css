@@ -1185,6 +1185,23 @@ a.btn {
 .print-sheet p { margin: 0 0 var(--sp-2); color: var(--c-muted); font-size: var(--fs-sm); }
 .print-sheet svg { display: block; height: auto; max-width: 100%; margin: 0 auto; }
 .print-board-map { display: block; width: 100%; height: auto; }
+.print-board-frame { position: relative; width: 194mm; margin: 0 auto; padding: 14mm; box-sizing: border-box; }
+.print-board-imgwrap { position: relative; }
+/* 四角定位點 10mm 完全落在 14mm 留白帶內（距邊 2mm、距地圖 2mm），不遮任何格位。 */
+.print-corner-marker { background: var(--c-print-paper); }
+.print-corner-marker { position: absolute; }
+.print-corner-tl { top: 2mm; left: 2mm; }
+.print-corner-tr { top: 2mm; right: 2mm; }
+.print-corner-br { bottom: 2mm; right: 2mm; }
+.print-corner-bl { bottom: 2mm; left: 2mm; }
+.corner-bit { fill: var(--c-print-paper); }
+.corner-bit-on { fill: var(--c-print-ink); }
+/* 起點下方小箭頭：只有一個，指向左邊（從起點沿底邊往左走）。 */
+.board-direction { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.board-map-direction { inset: var(--sp-2); width: calc(100% - 2 * var(--sp-2)); height: calc(100% - 2 * var(--sp-2)); z-index: 2; }
+.print-board-direction { z-index: 1; }
+.dir-start-arrow-halo { fill: none; stroke: var(--c-print-paper); stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
+.dir-start-arrow { fill: none; stroke: var(--c-accent-strong); stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
 .print-sheet--board { padding: 0; }
 .print-sheet-grid--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -1239,7 +1256,8 @@ a.btn {
   .print-sheet-grid { display: block; margin: 0; }
   .print-sheet-grid--pair { display: block; }
   .print-sheet--board { break-after: page; page-break-after: always; }
-  .print-board-map { width: 192mm; max-height: 279mm; margin: 0 auto; object-fit: contain; outline: 0.4mm dashed var(--c-print-ink); outline-offset: 1mm; }
+  .print-board-frame { width: 194mm; margin: 0 auto; padding: 14mm; box-sizing: border-box; outline: 0.4mm dashed var(--c-print-ink); outline-offset: 1mm; }
+  .print-board-map { width: 166mm; max-height: 265mm; margin: 0 auto; object-fit: contain; }
   .print-sheet {
     padding: 0;
     border: 0;
@@ -1248,14 +1266,12 @@ a.btn {
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  /* 省紙：展開圖兩張一頁（174x134mm 兩張並排 174mm 高），頁尾才分頁。 */
+  /* 省紙：四張展開圖 2x2 同印一頁（每張 53x41mm），整區一頁。 */
+  .print-sheet-grid--pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
   .print-sheet-grid--pair > .print-sheet { break-inside: avoid; page-break-inside: avoid; }
-  .print-sheet-grid--pair > .print-sheet:nth-child(2n) { break-after: page; page-break-after: always; }
+  .print-section:has(> .print-sheet-grid--pair) { break-after: page; page-break-after: always; }
   .print-sheet--gpu { break-after: auto; page-break-after: auto; }
-  /* SVG 維持屬性 mm 尺寸：僅限制最大寬不溢出可印區，但不縮小（95% 上限由可印寬 194mm 控制）。 */
-  .print-sheet svg { max-width: 100%; height: auto; }
-  .piece-net { width: 180mm; }
-  .gpu-sheet { width: 190mm; }
+  .print-sheet svg { max-width: none; }
   .piece-net .net-face, .gpu-body { stroke-dasharray: 1.6 1.2; }
   .piece-net .net-tabs polygon { stroke-dasharray: 1.6 1.2; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

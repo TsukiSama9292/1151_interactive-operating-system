@@ -79,16 +79,16 @@ export default function PieceNet({ spec }: PieceNetProps) {
         <text x={e * 3.5} y={e * 1.5 + 2} transform={`rotate(-90 ${e * 3.5} ${e * 1.5})`}>{label}</text>
       </g>
 
-      {/* ArUco：頂面中央 30mm，四周留 5mm 安靜區。 */}
-      <g data-marker-grid={markerId} transform={`translate(${e + 5} ${e + 5})`}>
+      {/* ArUco：頂面中央比例標記（邊長 2/3），四周留安靜區。 */}
+      <g data-marker-grid={markerId} transform={`translate(${e + e / 6} ${e + e / 6})`}>
         {pattern.map((row, r) =>
           row.map((bit, c) => (
             <rect
               key={`${r}-${c}`}
-              x={(c * 30) / 6}
-              y={(r * 30) / 6}
-              width={30 / 6}
-              height={30 / 6}
+              x={(c * ((e * 2) / 3)) / 6}
+              y={(r * ((e * 2) / 3)) / 6}
+              width={((e * 2) / 3) / 6}
+              height={((e * 2) / 3) / 6}
               className={bit ? "net-marker-bit net-marker-bit--on" : "net-marker-bit"}
             />
           ))

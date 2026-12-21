@@ -9,6 +9,8 @@ import { arucoMarkers, config, vision } from "../lib/data";
 import { PIECE_SPECS } from "../lib/player-piece";
 import {
   BOARD_CELL_PITCH_MM,
+  BOARD_CORNER_MARKER_MM,
+  BOARD_PRINT_CELL_MM,
   BOARD_TILE_MM,
   GPU_CHIP_MM,
   GPU_SHEET_COLUMNS,
@@ -95,12 +97,12 @@ test("GPU 整版為 5×6＝30 格，每格 30mm、編號連續且都在版內", 
   }
 });
 
-test("實體尺寸定案：方塊 40mm、GPU 30mm，整版符合 A4 8mm 邊界與棋盤格距", () => {
+test("實體尺寸定案：A4 方塊 15mm 可四人同格並列、GPU 30mm，整版符合 A4 8mm 邊界", () => {
   const { container } = render(<PrintPage />);
   const text = container.textContent ?? "";
 
-  expect(PIECE_EDGE_MM).toBe(40);
-  expect(PIECE_TAB_MM).toBe(7);
+  expect(PIECE_EDGE_MM).toBe(12);
+  expect(PIECE_TAB_MM).toBe(2.5);
   expect(PIECE_NET_WIDTH_MM).toBe(PIECE_EDGE_MM * 4 + PIECE_TAB_MM * 2);
   expect(PIECE_NET_HEIGHT_MM).toBe(PIECE_EDGE_MM * 3 + PIECE_TAB_MM * 2);
   expect(GPU_CHIP_MM).toBe(30);
@@ -112,6 +114,15 @@ test("實體尺寸定案：方塊 40mm、GPU 30mm，整版符合 A4 8mm 邊界�
 
   // 500mm 棋盤、990 單位版面、130 單位格距、124 單位磚面。
   expect(BOARD_CELL_PITCH_MM).toBe(65.7);
+  expect(BOARD_PRINT_CELL_MM).toBe(27.7);
+  expect(PIECE_EDGE_MM * 2).toBeLessThanOrEqual(BOARD_PRINT_CELL_MM);
+  expect(container.querySelectorAll("[data-corner-marker]")).toHaveLength(4);
+  // 定位點完整落在 14mm 留白帶內（10mm + 距邊 2mm < 14mm），不遮地圖。
+  expect(BOARD_CORNER_MARKER_MM).toBe(10);
+  // 地圖只有起點下方一個向左小箭頭（其餘格位不畫箭頭）。
+  expect(container.querySelectorAll("[data-direction-arrows]")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-direction-from]")).toHaveLength(1);
+  expect(container.querySelector("[data-direction-start='true']")).not.toBeNull();
   expect(BOARD_TILE_MM).toBe(62.6);
   expect(PIECE_EDGE_MM).toBeLessThan(BOARD_TILE_MM);
 

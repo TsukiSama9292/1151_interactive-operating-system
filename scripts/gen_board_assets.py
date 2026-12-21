@@ -245,6 +245,23 @@ def board_map_data_uri():
         return None
 
 
+def direction_arrows_group(start_xy):
+    """起點下方的小箭頭：只在起點格（index 0）正下方一點點畫一個向左箭頭
+    （從起點沿底邊往左走的第一步），其餘格位不畫箭頭（與 React 覆蓋層同一定義）。
+    start_xy 為起點格下緣中心（SVG 座標），箭頭置於其下方 12 單位處。"""
+    x, y = start_xy[0], start_xy[1] + 12
+    return (
+        '<g data-direction-arrows="true">'
+        f'<path d="M {x + 22:.0f} {y:.0f} L {x - 22:.0f} {y:.0f} '
+        f'M {x - 10:.0f} {y - 11:.0f} L {x - 23:.0f} {y:.0f} L {x - 10:.0f} {y + 11:.0f}" '
+        'fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+        f'<path d="M {x + 22:.0f} {y:.0f} L {x - 22:.0f} {y:.0f} '
+        f'M {x - 10:.0f} {y - 11:.0f} L {x - 23:.0f} {y:.0f} L {x - 10:.0f} {y + 11:.0f}" '
+        'fill="none" stroke="#1f3a5f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+        "</g>"
+    )
+
+
 def sub_label(tile) -> str:
     if tile["type"] == "quiz":
         level = tile.get("level", 1)
@@ -335,6 +352,8 @@ def build_board_svg() -> str:
                     f'<text x="{x + w/2:.0f}" y="{chip_y + 28:.0f}" text-anchor="middle" font-size="{font_size}">{sub}</text>'
                 )
             parts.append("</g>")
+        _sx, _sy, _sw, _sh = _map_rect(CELL_RECTS[0])
+        parts.append(direction_arrows_group((_sx + _sw / 2, _sy + _sh)))
         parts.append("</g>")
     if not board_map_uri:
         art_uris = {} if board_map_uri else {idx: tile_art_data_uri(idx) for idx in range(20)}
@@ -391,6 +410,9 @@ def build_board_svg() -> str:
                         f'<text x="{x + w/2:.0f}" y="{y + w/2 + 46:.0f}" text-anchor="middle" font-size="22">{sub}</text>'
                     )
             parts.append("</g>")
+        _r0, _c0 = ring_cell(0)
+        _start_xy = (ORIGIN + _c0 * CELL + CELL / 2, ORIGIN + SIZE * CELL)
+        parts.append(direction_arrows_group(_start_xy))
     # 四角 ArUco（外框外側，中心 (60,60)/(930,60)/(930,930)/(60,930)）
     for mid, (x, y) in zip([0, 1, 2, 3], corner_xy):
         parts.append(marker_group(mid, x, y, 80))

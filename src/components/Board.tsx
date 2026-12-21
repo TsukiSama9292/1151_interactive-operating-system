@@ -5,6 +5,7 @@ import type { GameContext, GameState, Tile } from "../lib/types";
 import { TILE_ICONS, playerNumber, ringCell } from "../lib/ui";
 import { chipIslandSrc } from "../lib/art";
 import { BOARD_MAP } from "../lib/board-map";
+import BoardDirectionArrows from "./BoardDirectionArrows";
 
 interface BoardProps {
   board: GameContext["board"];
@@ -139,6 +140,15 @@ export default function Board({ board, players, enabled, questionReward, onSelec
       {!bgFailed && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="board-map-img" src={BOARD_MAP.webPath} alt="" aria-hidden="true" onError={() => setBgFailed(true)} />
+      )}
+      {!bgFailed && (
+        <>
+          {/* 起點下方箭頭：唯一的箭頭，指向左邊（沿底邊往左走的第一步）。 */}
+          <BoardDirectionArrows className="board-direction board-map-direction" />
+          <span className="sr-only">
+            前進方向：從右下起點沿底邊向左，沿左側向上、頂邊向右、右側向下回到起點。
+          </span>
+        </>
       )}
       {Array.from({ length: side }, (_, row) =>
         Array.from({ length: side }, (_, col) => {

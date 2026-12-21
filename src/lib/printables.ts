@@ -18,13 +18,19 @@ export const BOARD_CELL_PITCH_MM = unitsToMm(vision.cell);
 /** 格位磚面邊長 124 單位 ≈ 62.6mm。 */
 export const BOARD_TILE_MM = unitsToMm(BOARD_TILE_UNITS);
 
-/** 列印頁 A4 彩色棋盤：滿版寬 194mm（210−8×2 邊界），格距隨比例縮放；50cm 大圖以 board-layout 為準。 */
+/** 列印頁 A4 彩色棋盤：外框 194mm（含 14mm 留白帶兩側），棋盤 166mm（194−14×2），定位點落在留白帶內；50cm 大圖以 board-layout 為準。 */
 export const BOARD_PRINT_A4_MM = 194;
-export const BOARD_PRINT_CELL_MM = Math.round((BOARD_PRINT_A4_MM / 6) * 10) / 10;
+export const BOARD_PRINT_INNER_MM = 166;
+export const BOARD_PRINT_CELL_MM = Math.round((BOARD_PRINT_INNER_MM / 6) * 10) / 10;
+/** A4 地圖四角 ArUco 定位點邊長（mm）；10mm 完整落入 14mm 留白帶（距棋盤邊 2mm），不遮地圖格位。 */
+export const BOARD_CORNER_MARKER_MM = 10;
+/** A4 外框留白帶寬（mm）：定位點垂直於棋盤邊的保留區。 */
+export const BOARD_PRINT_MARGIN_MM = (BOARD_PRINT_A4_MM - BOARD_PRINT_INNER_MM) / 2;
 
-// 玩家代表物：40mm 立方體，7mm 黏合舌；展開圖 174×134mm。
-export const PIECE_EDGE_MM = 40;
-export const PIECE_TAB_MM = 7;
+// 玩家代表物：12mm 立方體（四人同格 2×2 並列、不互遮），2.5mm 黏合舌；展開圖 53×41mm，四張可同印一頁。
+// 原 40mm 方塊僅適合 50cm 大圖（格面 62.6mm），在 A4 地圖（格距 29.2mm）會溢位，故縮小。
+export const PIECE_EDGE_MM = 12;
+export const PIECE_TAB_MM = 2.5;
 export const PIECE_NET_WIDTH_MM = PIECE_EDGE_MM * 4 + PIECE_TAB_MM * 2;
 export const PIECE_NET_HEIGHT_MM = PIECE_EDGE_MM * 3 + PIECE_TAB_MM * 2;
 
