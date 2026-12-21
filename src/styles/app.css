@@ -411,6 +411,10 @@ a.btn {
   background: var(--c-sky);
   box-shadow: none;
 }
+/* AR 疊合畫布：透明，讓相機畫面透出當現實底圖；不接受點擊（互動走代表物／手動選格）。 */
+.ar-board-stage { z-index: 1; pointer-events: none; }
+.ar-board-stage .board-3d { background: transparent; }
+.ar-board-stage .board-3d-canvas { pointer-events: none; }
 .stage-skip {
   position: absolute;
   top: var(--overlay-top);

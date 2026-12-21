@@ -56,7 +56,7 @@ export function createArScene(canvas: HTMLCanvasElement | null, { width = 320, h
   if (!canvas || !isWebGLAvailable()) return null;
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   } catch {
     return null;
   }

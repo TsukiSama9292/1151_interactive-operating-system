@@ -11,6 +11,7 @@ import { walkPlan } from "../lib/board-animation";
 import * as camera from "../lib/camera";
 import { createBlackFrameDetector } from "../lib/camera-diagnostics";
 import { createArScene, isWebGLAvailable, prefersReducedMotion } from "../lib/ar-scene";
+import { estimateArPose, isPoseUsable, poseToWorld } from "../lib/ar-pose";
 import { nowMs, trackingLost } from "../lib/ar-tracking";
 import { effectSpec } from "../lib/ar-content";
 import { config, board, questions, cards, vision } from "../lib/data";
@@ -64,6 +65,7 @@ export default function Game() {
   // 四角定位進度（工單 13）：驅動取景引導；開相機歸零，偵測迴圈更新。
   const [cornerCount, setCornerCount] = useState(0);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
+  const frameSizeRef = useRef<{ width: number; height: number } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
@@ -94,6 +96,9 @@ export default function Game() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const arSceneRef = useRef<ReturnType<typeof createArScene> | null>(null);
+  // AR 錨定場景（Board3D 內的 board-scene）：相機開啟時與 video 疊合，姿態由四角點驅動。
+  const boardSceneRef = useRef<{ boardSpace: import("./Board3D").BoardSceneHandle["boardSpace"]; setArMode: (e: boolean) => void; setArPose: (p: [number, number, number], l: [number, number, number]) => void } | null>(null);
+  const arPoseRef = useRef<ReturnType<typeof estimateArPose>>(null);
   const rafRef = useRef(0);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generation = useRef(0);
@@ -337,6 +342,7 @@ export default function Game() {
       if (!box || box.width <= 0 || box.height <= 0) return;
       arSceneRef.current?.resize(box.width, box.height);
       setFrameSize({ width: box.width, height: box.height });
+      frameSizeRef.current = { width: box.width, height: box.height };
     };
     const observer = typeof ResizeObserver === "function" && canvas ? new ResizeObserver(resize) : null;
     if (canvas) observer?.observe(canvas);
@@ -488,10 +494,42 @@ export default function Game() {
           } else if (trackingLost(nowMs(), lastSeenRef.current)) {
             setArWaiting(true);
           }
-          // 四角定位成功就先更新疊合；代表物穩定後才承認移動。
-          if (result && result.corners.length >= 4) {
-            cornersRef.current = result.corners;
-            updateAr({ corners: result.corners, tiles: result.tiles });
+          // 四角定位成功就先更新疊合（錨定 3D 場景在實體棋盤上）；代表物穩定後才承認移動。
+          // 開發驗證：?arDemo=1 時以合成四角注入姿態（假相機無棋盤可偵測），正式遊玩不走此路徑。
+          const arDemo = new URLSearchParams(window.location.search).has("arDemo");
+          const vw = videoRef.current?.videoWidth || 1280;
+          const vh = videoRef.current?.videoHeight || 720;
+          const fw = frameSizeRef.current?.width ?? vw;
+          const fh = frameSizeRef.current?.height ?? vh;
+          const effectiveCorners = arDemo
+            ? [
+                // 物理斜拍合成四角（three 垂直 FOV 42° 前向投影驗證後還原正確姿態）。
+                [vw * 0.272, vh * 0.1],
+                [vw * 0.728, vh * 0.1],
+                [vw * 0.752, vh * 0.943],
+                [vw * 0.248, vh * 0.943],
+              ]
+            : result?.corners;
+          if (effectiveCorners && effectiveCorners.length >= 4) {
+            cornersRef.current = effectiveCorners;
+            updateAr({ corners: effectiveCorners, tiles: result?.tiles ?? [] });
+            // AR 姿態：四角影像點 → 相機在棋盤座標系的位置，驅動 Board3D 錨定渲染（俯拍對齊實拍）。
+            // 棋盤座標單位 → 世界單位：vision 格網 780 單位（110..890）對應世界寬 extent*2，中心 (495,495)。
+            const pose = estimateArPose(effectiveCorners, vision.cornerReference, {
+              // three 的 fov=42 為垂直 FOV：focalPx 以畫布（容器）高換算，使投影與渲染畫布對齊；
+              // 以影片尺寸估會差一個畫布/影片高度比（實測放大 1.18 倍）。
+              focalPx: (fh / 2) / Math.tan((42 * Math.PI) / 360),
+              principalPoint: [fw / 2, fh / 2],
+            });
+            if (pose && isPoseUsable(pose)) {
+              arPoseRef.current = pose;
+              const scene = boardSceneRef.current;
+              const space = scene?.boardSpace;
+              if (scene && space) {
+                const world = poseToWorld(pose, { extent: space.extent });
+                scene.setArPose(world.position, world.lookAt);
+              }
+            }
           }
           if (result?.stable) setDetection(result.tiles);
           tiles = result?.tiles;
@@ -827,6 +865,28 @@ export default function Game() {
           />
           {!cameraOn && webgl === null && (
             <div className="board-loading-panel" role="status">載入棋盤中…</div>
+          )}
+          {cameraOn && webgl === true && (
+            <div className="board-stage ar-board-stage" aria-hidden="true">
+              {/* AR 疊合：相機畫面是現實底圖，這層 3D 錨定在實體棋盤上（姿態由四角點驅動）。 */}
+              <Board3D
+                ref={boardSceneRef}
+                board={board}
+                players={state.players}
+                turnIndex={state.turnIndex}
+                walkTile={walkView?.tile ?? null}
+                litTiles={walkView?.lit ?? undefined}
+                dice={{ value: state.dice, rolling: animation === "dice" }}
+                snapSignal={motionSnapSeq}
+                quality={qualityPreference === "auto" ? undefined : qualityPreference}
+                followIndex={null}
+                focusRequest={null}
+                enabled={false}
+                playIntro={false}
+                arAnchored
+                onSelect={() => {}}
+              />
+            </div>
           )}
           {!cameraOn && webgl === true && (
             <>

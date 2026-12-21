@@ -234,6 +234,8 @@ interface BoardSceneOptions {
   walkStepMs?: number;
   /** 素材載入進度與結果；場景其餘功能不等素材，先以替代物完整可玩。 */
   onAssets?: (state: AssetLoadState) => void;
+  /** AR 透明模式：畫布透明、無霧，讓相機畫面透出當現實底圖；3D 只畫棋盤與物件。 */
+  transparent?: boolean;
 }
 
 export interface BoardSceneUpdate {
@@ -263,6 +265,10 @@ export interface BoardScene {
   /** 切換品質級：重建後製鏈與陰影設定並釋放舊資源；同級呼叫直接略過。undefined＝自動選級。 */
   setQuality(quality?: QualityTier): void;
   pickTile(clientX: number, clientY: number): number | null;
+  /** AR 模式：true 時場景改由外部姿態（實體棋盤四角）驅動鏡頭，相機畫面當現實底圖；false 回 Orbit 單機模式。 */
+  setArMode(enabled: boolean): void;
+  /** AR 姿態更新（相機開啟且四角定位成功時由 Game 呼叫）；worldPos 為棋盤座標系相機位置，lookAt 為棋盤中心方向。 */
+  setArPose(worldPos: [number, number, number], lookAt: [number, number, number]): void;
   /** 上一幀的繪製統計（calls／triangles）與平滑 FPS，供 ?perf=1 開發 overlay 與預算量測。 */
   perfStats(): { calls: number; triangles: number; fps: number };
   render(): void;
@@ -591,13 +597,13 @@ export function createBoardScene(
   board: GameContext["board"],
   {
     width = 800, height = 600, reducedMotion = false, intro: playIntro = true,
-    quality, walkStepMs = gameConfig.walkStepMs, onAssets,
+    quality, walkStepMs = gameConfig.walkStepMs, onAssets, transparent = false,
   }: BoardSceneOptions = {}
 ): BoardScene | null {
   if (!canvas || !isWebGLAvailable()) return null;
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: transparent, powerPreference: "high-performance" });
   } catch {
     return null;
   }
@@ -637,6 +643,10 @@ export function createBoardScene(
   // 軟體渲染且未明確指定品質時跳過 HDRI：IBL 的逐像素環境採樣在軟體光柵下
   // 會把幀時間拉到秒級（實測約 1fps），改由燈光配置支撐畫面；明確指定品質不受影響。
   const skipEnvironment = quality === undefined && isSoftwareRenderer(rendererInfo);
+  if (transparent) {
+    // AR 疊合：清除色全透明、關霧（避免霧色蓋住現實畫面），棋盤之外的水面／天空不畫。
+    renderer.setClearColor(0x000000, 0);
+  }
   let plan: PostFxPlan = postFxForQuality(resolvedTier);
   let dynPlan: DynamicsPlan = dynamicsPlanForQuality(resolvedTier);
   let lodPlan: LodPlan = lodPlanForQuality(resolvedTier);
@@ -644,8 +654,10 @@ export function createBoardScene(
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  // 霧色對齊天空漸層的地平線色；密度低，遠景拉出景深但不霧掉棋盤。
-  scene.fog = new THREE.FogExp2(readCssColor("--c-water", 0xd9edf4), 0.012);
+  // 霧色對齊天空漸層的地平線色；密度低，遠景拉出景深但不霧掉棋盤。AR 透明模式關霧（霧色會蓋住現實底圖）。
+  if (!transparent) {
+    scene.fog = new THREE.FogExp2(readCssColor("--c-water", 0xd9edf4), 0.012);
+  }
   // 環境反射強度由品質級決定；HDRI 載入後寫入 scene.environment 立即生效。
   let envIntensity = envIntensityForQuality(resolvedTier);
   let viewWidth = width;
@@ -827,7 +839,14 @@ export function createBoardScene(
   const sky = new THREE.Mesh(track(new THREE.SphereGeometry(110, 32, 16)), skyMaterial);
   sky.frustumCulled = false;
   sky.renderOrder = -10;
-  scene.add(sky);
+  // AR 透明模式：天空球不畫（現實畫面透出）；水面／地形／建築等裝飾層改掛 arDecorGroup 一併隱藏。
+  // arDecorGroup 在透明模式下直接不加入場景（group.visible=false 太晚，子物件 GLTF 載入後仍會更新矩陣）；
+  // 非透明模式照常加入，行為與之前逐個 scene.add 等價。
+  if (!transparent) scene.add(sky);
+  const arDecorGroup = new THREE.Group();
+  arDecorGroup.name = "ar-decor";
+  arDecorGroup.visible = !transparent;
+  scene.add(arDecorGroup);
 
   // 島嶼底座：水面 → 沙灘圓島 → 草地 → 中央石廣場；棋盤環踩在草地上。
   // 水面雙層捲動：法線層 A 與粗糙度層 B 以不同速度／方向捲動，環境反射由 scene.environment 提供。
@@ -854,7 +873,7 @@ export function createBoardScene(
   );
   water.position.y = ISLAND.waterY;
   water.receiveShadow = true;
-  scene.add(water);
+  arDecorGroup.add(water);
 
   // 有機地形（工單 07）：程序化高度場網格，頂點色依表面分類（沙／草／岩／路／池塘），
   // 海岸不規則、沙丘與斷崖由 island-terrain 純函式定義；網格密度依品質級。
@@ -965,7 +984,7 @@ export function createBoardScene(
       sub.setIndex(new THREE.BufferAttribute(subIndex, 1));
       const part = new THREE.Mesh(sub, terrainGroupMaterials[groupName]);
       part.receiveShadow = true;
-      scene.add(part);
+      arDecorGroup.add(part);
     }
   }
 
@@ -981,7 +1000,7 @@ export function createBoardScene(
   pond.rotation.x = -Math.PI / 2;
   pond.position.set(POND_CENTER[0], terrainHeight(POND_CENTER[0], POND_CENTER[1]) + 0.055, POND_CENTER[1]);
   pond.receiveShadow = true;
-  scene.add(pond);
+  arDecorGroup.add(pond);
 
   // 觀景平台：西北沙丘頂的木平台＋圍欄（程序化替代物常駐，不依賴外部模型）。
   const lookout = new THREE.Group();
@@ -1004,7 +1023,7 @@ export function createBoardScene(
     lookout.add(post);
   }
   lookout.position.set(LOOKOUT_CENTER[0], lookoutY, LOOKOUT_CENTER[1]);
-  scene.add(lookout);
+  arDecorGroup.add(lookout);
 
   const plaza = new THREE.Mesh(
     track(new THREE.CylinderGeometry(ISLAND.plazaRadius, ISLAND.plazaRadius, 0.05, 40)),
@@ -1012,7 +1031,7 @@ export function createBoardScene(
   );
   plaza.position.y = ISLAND.plazaTop - 0.025;
   plaza.receiveShadow = true;
-  scene.add(plaza);
+  arDecorGroup.add(plaza);
 
   // 棋盤磚：共享倒角幾何＋同型別共享材質；頂點色模擬側面 AO，粗糙度與 bump 是程序化貼圖。
   const TILE_HEIGHT = 0.3;
@@ -1427,9 +1446,9 @@ export function createBoardScene(
       ISLAND.landmarkY + (landmark.kind === "library" ? 1.95 : landmark.kind === "energy" ? 1.55 : 1.28),
       landmark.position[2] + (landmark.kind === "energy" ? 1.3 : 0)
     );
-    scene.add(label);
+    arDecorGroup.add(label);
     landmarkLabels.push(label);
-    scene.add(group);
+    arDecorGroup.add(group);
     landmarkFallbacks.set(landmark.kind, group);
 
     // 石質基座：讓地標有落地重量，也統一三座地標的視覺高度。
@@ -1440,7 +1459,7 @@ export function createBoardScene(
     plinth.position.set(landmark.position[0], ISLAND.landmarkY - 0.06, landmark.position[2]);
     plinth.castShadow = true;
     plinth.receiveShadow = true;
-    scene.add(plinth);
+    arDecorGroup.add(plinth);
   }
 
   // ---------- CC0 素材管線（工單 13）----------
@@ -1526,7 +1545,7 @@ export function createBoardScene(
     const group = new THREE.Group();
     group.position.set(landmark.position[0], ISLAND.landmarkY, landmark.position[2]);
     for (const root of roots) group.add(root);
-    scene.add(group);
+    arDecorGroup.add(group);
     const fallback = landmarkFallbacks.get(landmark.kind);
     if (fallback) fallback.visible = false;
   }
@@ -1618,7 +1637,7 @@ export function createBoardScene(
   const scatterFallbacks = new Map<string, THREE.Group>();
   for (const spec of SCATTER_SPECS) {
     const group = buildScatterFallback(spec);
-    scene.add(group);
+    arDecorGroup.add(group);
     scatterFallbacks.set(spec.assetId, group);
     if (spec.fallback === "tree" || spec.fallback === "palm") registerMotion(group, "sway");
     if (spec.fallback === "floating-rock") registerMotion(group, "bob");
@@ -1660,7 +1679,7 @@ export function createBoardScene(
       hull.castShadow = true;
       group.add(hull);
     }
-    scene.add(group);
+    arDecorGroup.add(group);
     singleFallbacks.set(spec.assetId, group);
     if (spec.fallback === "boat") bobbingSingles.push({ obj: group, baseY: spec.position[1], phase: 1.2 });
   }
@@ -1711,7 +1730,7 @@ export function createBoardScene(
     }))
   );
   particles.frustumCulled = false;
-  scene.add(particles);
+  arDecorGroup.add(particles);
 
   // 遠景鳥群（工單 11）：身體＋雙翼＋尾羽各一組 InstancedMesh（3 群 × 6 隻），
   // 逐幀依 birdOrbit 組合身體矩陣、依 birdWingPose 拍翅／滑翔；不再用四邊錐剪影。
@@ -1733,7 +1752,7 @@ export function createBoardScene(
   const birdTailMesh = track(new THREE.InstancedMesh(birdTailGeometry, birdMaterial, BIRD_COUNT));
   for (const mesh of [birdBodyMesh, birdWingRMesh, birdWingLMesh, birdTailMesh]) {
     mesh.frustumCulled = false;
-    scene.add(mesh);
+    arDecorGroup.add(mesh);
   }
 
   // 雲朵：3–4 球合併的低平雲，沿外圍緩漂（工單 11）；減少動態時隱藏。
@@ -1759,7 +1778,7 @@ export function createBoardScene(
     const radius = 17 + (i % 3) * 3;
     const base: [number, number, number] = [Math.cos(angle) * radius, 6.5 + (i % 3) * 1.4, Math.sin(angle) * radius];
     group.position.set(...base);
-    scene.add(group);
+    arDecorGroup.add(group);
     clouds.push({ group, base, seed: 200 + i });
   }
 
@@ -1773,7 +1792,7 @@ export function createBoardScene(
     STEAM_COUNT
   ));
   steamMesh.frustumCulled = false;
-  scene.add(steamMesh);
+  arDecorGroup.add(steamMesh);
   // 蒸氣出口由地標配置推導（資料中心位置＋冷卻部件偏移），避免兩處常數漂移。
   const datacenterSpec = islandLandmarks().find((l) => l.kind === "datacenter")!;
   const coolingPart = datacenterSpec.parts.find((p) => p.assetId === "landmark-datacenter-cooling")!;
@@ -1796,7 +1815,7 @@ export function createBoardScene(
       enableMeshShadows(gltf.scene);
       trackObject(gltf.scene);
       const scatterGroup = instanceScatter(gltf.scene, spec.placements);
-      scene.add(scatterGroup);
+      arDecorGroup.add(scatterGroup);
       if (spec.fallback === "tree" || spec.fallback === "palm") registerMotion(scatterGroup, "sway");
       if (spec.fallback === "floating-rock") registerMotion(scatterGroup, "bob");
       if (spec.fallback === "bush" || spec.fallback === "rock") {
@@ -1829,7 +1848,7 @@ export function createBoardScene(
       enableMeshShadows(gltf.scene);
       gltf.scene.position.set(...spec.position);
       trackObject(gltf.scene);
-      scene.add(gltf.scene);
+      arDecorGroup.add(gltf.scene);
       if (spec.fallback === "boat") bobbingSingles.push({ obj: gltf.scene, baseY: spec.position[1], phase: 1.2 });
       const fallback = singleFallbacks.get(spec.assetId);
       if (fallback) fallback.visible = false;
@@ -2188,6 +2207,9 @@ export function createBoardScene(
   const home = homeCamera(space);
   const introFrames: CameraKeyframe[] = introKeyframes(space);
   let intro: { started: number; duration: number } | null = null;
+  // AR 模式：開啟時鏡頭改由實體棋盤姿態驅動（setArPose），Orbit 停用；關閉時恢復單機視角。
+  let arMode = false;
+  let arPose: { pos: [number, number, number]; look: [number, number, number] } | null = null;
 
   function cameraSpec(): CameraSpec {
     const target = controls.target;
@@ -2569,7 +2591,8 @@ export function createBoardScene(
     lastFrameNow = now;
     for (const label of landmarkLabels) label.quaternion.copy(camera.quaternion);
     for (const badge of pieceBadges) badge.quaternion.copy(camera.quaternion);
-    applyEnvironmentMotion(now);
+    // AR 疊合：裝飾群組隱藏，跳過環境動畫更新（粒子／鳥／雲／蒸氣不畫也不必算）。
+    if (!arMode) applyEnvironmentMotion(now);
     if (diceAnim) {
       const elapsed = now - diceAnim.started;
       if (reduced) {
@@ -2604,6 +2627,20 @@ export function createBoardScene(
       applyCamera(sampleCameraTrack(introFrames, t));
       if (t >= 1 || reduced) finishIntro();
       drawScene();
+      return;
+    }
+    if (arMode) {
+      // AR：鏡頭由實體棋盤姿態驅動（俯拍對齊實拍），3D 錨定在現實棋盤上；無姿態時不畫。
+      if (arPose) {
+        camera.position.set(arPose.pos[0], arPose.pos[1], arPose.pos[2]);
+        // 相機上方向固定朝棋盤上緣（世界 -Z）：畫面與實拍同向（地圖上緣朝上），
+        // 避免正俯拍時 lookAt 的 up 退化翻轉（之前旋轉 90° 的原因）。
+        camera.up.set(0, 0, -1);
+        camera.lookAt(arPose.look[0], arPose.look[1], arPose.look[2]);
+        drawScene();
+      } else {
+        renderer.render(scene, camera);
+      }
       return;
     }
     controls.update();
@@ -2666,6 +2703,18 @@ export function createBoardScene(
     focusTile,
     followTile,
     restoreView,
+    setArMode(enabled) {
+      arMode = enabled;
+      controls.enabled = !enabled;
+      if (!enabled) {
+        arPose = null;
+        goal = null;
+        applyCamera(home);
+      }
+    },
+    setArPose(worldPos, lookAt) {
+      arPose = { pos: worldPos, look: lookAt };
+    },
     skipIntro() {
       if (intro) finishIntro();
     },

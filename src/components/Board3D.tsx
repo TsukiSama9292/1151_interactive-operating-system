@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { createBoardScene, type AssetLoadState, type BoardScene } from "../lib/board-scene";
 import { parseQualityTier, type QualityTier } from "../lib/board-quality";
 import { CAMERA_DEFAULTS } from "../lib/board-space";
@@ -36,13 +36,24 @@ interface Board3DProps {
   focusRequest?: { index: number; key: number } | null;
   onSelect: (index: number) => void;
   onReady?: (available: boolean) => void;
+  /** AR 疊合模式：透明畫布（相機畫面透出）＋鏡頭由實體棋盤姿態驅動；true 時 Orbit 停用。 */
+  arAnchored?: boolean;
 }
 
-export default function Board3D({
-  board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, dice = IDLE_DICE,
-  snapSignal = 0, followIndex = null, enabled, playIntro = true, quality, onIntroEnd, focusRequest = null,
-  onSelect, onReady,
-}: Board3DProps) {
+export interface BoardSceneHandle {
+  boardSpace: NonNullable<ReturnType<typeof createBoardScene>>["boardSpace"];
+  setArMode: (enabled: boolean) => void;
+  setArPose: (pos: [number, number, number], look: [number, number, number]) => void;
+}
+
+export default forwardRef<BoardSceneHandle, Board3DProps>(function Board3D(
+  {
+    board, players, turnIndex, walkTile = null, litTiles = NO_LIT_TILES, dice = IDLE_DICE,
+    snapSignal = 0, followIndex = null, enabled, playIntro = true, quality, onIntroEnd, focusRequest = null,
+    onSelect, onReady, arAnchored = false,
+  }: Board3DProps,
+  ref
+) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
@@ -52,6 +63,7 @@ export default function Board3D({
   const qualityRef = useRef(quality);
   const playIntroRef = useRef(playIntro);
   const onIntroEndRef = useRef(onIntroEnd);
+  const arAnchoredRef = useRef(arAnchored);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
   // ?perf=1 顯示效能統計 overlay（開發／預算量測用，一般玩家不顯示）。
   const [perfOn] = useState(() =>
@@ -64,7 +76,8 @@ export default function Board3D({
     playIntroRef.current = playIntro;
     qualityRef.current = quality;
     onIntroEndRef.current = onIntroEnd;
-  }, [playIntro, quality, onIntroEnd]);
+    arAnchoredRef.current = arAnchored;
+  }, [playIntro, quality, onIntroEnd, arAnchored]);
 
   const endIntro = () => {
     if (introTimer.current) clearTimeout(introTimer.current);
@@ -81,6 +94,19 @@ export default function Board3D({
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
+
+  useEffect(() => {
+    sceneRef.current?.setArMode(arAnchored);
+  }, [arAnchored]);
+
+  useImperativeHandle(ref, () => ({
+    get boardSpace() {
+      return sceneRef.current?.boardSpace as BoardSceneHandle["boardSpace"];
+    },
+    setArMode: (enabled: boolean) => sceneRef.current?.setArMode(enabled),
+    setArPose: (pos: [number, number, number], look: [number, number, number]) =>
+      sceneRef.current?.setArPose(pos, look),
+  }), []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -104,6 +130,7 @@ export default function Board3D({
         quality: qualityRef.current ?? qualityFromUrl() ?? undefined,
         walkStepMs: config.walkStepMs,
         onAssets: setAssets,
+        transparent: arAnchoredRef.current,
       });
       if (!scene) {
         setStatus("fallback");
@@ -112,6 +139,8 @@ export default function Board3D({
         return;
       }
       sceneRef.current = scene;
+      // AR 模式必須在場景建立後啟用（prop 變化 effect 可能跑在場景建立前）；否則姿態被存著但 render 不走 AR 分支。
+      if (arAnchoredRef.current) scene.setArMode(true);
       setStatus("ready");
       onReady?.(true);
 
@@ -235,4 +264,4 @@ export default function Board3D({
       )}
     </div>
   );
-}
+});
