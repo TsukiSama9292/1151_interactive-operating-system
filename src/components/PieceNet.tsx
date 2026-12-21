@@ -71,12 +71,13 @@ export default function PieceNet({ spec }: PieceNetProps) {
         <rect x={e} y={e} width={e} height={e} className="net-face--top" />
       </g>
 
-      <g data-net-labels className="net-labels" fontFamily="var(--font)" fontSize={5.5} fontWeight={700} textAnchor="middle">
-        <text x={e * 1.5} y={e / 2 + 2}>{label}</text>
-        <text x={e * 1.5} y={e * 2.5 + 2}>{label}</text>
-        <text x={e / 2} y={e * 1.5 + 2} transform={`rotate(-90 ${e / 2} ${e * 1.5})`}>{label}</text>
-        <text x={e * 2.5} y={e * 1.5 + 2} transform={`rotate(-90 ${e * 2.5} ${e * 1.5})`}>{label}</text>
-        <text x={e * 3.5} y={e * 1.5 + 2} transform={`rotate(-90 ${e * 3.5} ${e * 1.5})`}>{label}</text>
+      {/* 「玩家 N」：細體小字（邊長 24% ≈ 2.9mm），寬度約 8mm，完整落在 12mm 面內不溢出。 */}
+      <g data-net-labels className="net-labels" fontFamily="var(--font)" fontSize={e * 0.24} fontWeight={300} textAnchor="middle">
+        <text x={e * 1.5} y={e / 2} dominantBaseline="central">{label}</text>
+        <text x={e * 1.5} y={e * 2.5} dominantBaseline="central">{label}</text>
+        <text x={e / 2} y={e * 1.5} dominantBaseline="central" transform={`rotate(-90 ${e / 2} ${e * 1.5})`}>{label}</text>
+        <text x={e * 2.5} y={e * 1.5} dominantBaseline="central" transform={`rotate(-90 ${e * 2.5} ${e * 1.5})`}>{label}</text>
+        <text x={e * 3.5} y={e * 1.5} dominantBaseline="central" transform={`rotate(-90 ${e * 3.5} ${e * 1.5})`}>{label}</text>
       </g>
 
       {/* ArUco：頂面中央比例標記（邊長 2/3），四周留安靜區。 */}

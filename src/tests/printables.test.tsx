@@ -60,6 +60,10 @@ test("每張展開圖有六面、四個黏合舌、九條摺線與完整 ArUco �
     expect(net.querySelectorAll("[data-net-faces] rect")).toHaveLength(6);
     expect(net.querySelectorAll("[data-net-tabs] polygon")).toHaveLength(4);
     expect(net.querySelectorAll("[data-net-labels] text")).toHaveLength(5);
+    // 側面「玩家 N」為細體小字且完整落在面內：字高 ≤ 邊長 1/4、字重 300。
+    const labelsGroup = net.querySelector("[data-net-labels]");
+    expect(Number(labelsGroup?.getAttribute("font-size"))).toBeLessThanOrEqual(e / 4);
+    expect(labelsGroup?.getAttribute("font-weight")).toBe("300");
 
     const folds = Array.from(net.querySelectorAll("[data-net-folds] .net-fold-dash")).map((line) =>
       ["x1", "y1", "x2", "y2"].map((attribute) => Number(line.getAttribute(attribute)))
@@ -154,4 +158,7 @@ test("列印樣式省紙彩色：A4、地圖滿版、展開圖兩張一頁、紙
   expect(css).toContain(".print-board-map");
   expect(css).toContain("print-color-adjust: exact");
   expect(css).toContain(".gpu-cut");
+  // 展開圖側面「玩家 N」是成品識別文字，列印時保留印出（不得被 display:none 隱藏）。
+  expect(css).not.toContain(".piece-net .net-labels { display: none");
+  expect(css).toContain(".piece-net .net-labels { display: block !important; }");
 });

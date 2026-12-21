@@ -1243,15 +1243,16 @@ a.btn {
   .print-header h1 { margin: 0 0 1.5mm; font-size: 14pt; }
   .print-header p { max-width: none; font-size: 9pt; line-height: 1.5; }
   /* 紙面不印任何說明文字：頁首、規格表、區段標題/說明、素材標題/說明、
-     GPU 版面標題/註字與序號、展開圖側面編號文字皆隱藏，只留圖形本體與沿邊虛線剪裁界。
-     例外：GPU 紙片中央的「GPU」字樣是成品識別文字，保留印出。
+     GPU 版面標題/註字與序號皆隱藏，只留圖形本體與沿邊虛線剪裁界。
+     例外：GPU 紙片中央的「GPU」字樣與展開圖側面的「玩家 N」是成品識別文字，保留印出。
      棋盤地圖本身的圖內文字（如「AI 通識教育」與各格名）屬圖面內容，不在此列。 */
   .print-header, .print-specs, .print-section > h2, .print-section > p,
   .print-sheet h3, .print-sheet p,
   /* GPU 紙片中央的「GPU」字樣是成品識別文字，列印時保留；版面標題/註字與序號仍隱藏。 */
-  .gpu-sheet-title, .gpu-sheet-note, .gpu-serial,
-  .piece-net .net-labels { display: none !important; }
+  .gpu-sheet-title, .gpu-sheet-note, .gpu-serial { display: none !important; }
   .gpu-label { display: block !important; fill: var(--c-print-ink); font-weight: 800; }
+  /* 展開圖側面「玩家 N」是成品識別文字，列印時保留（顏色由 --piece-ink-* 提供）。 */
+  .piece-net .net-labels { display: block !important; }
   .print-section { margin: 0; }
   .print-sheet-grid { display: block; margin: 0; }
   .print-sheet-grid--pair { display: block; }
