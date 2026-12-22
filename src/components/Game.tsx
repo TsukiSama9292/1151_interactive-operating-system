@@ -67,6 +67,8 @@ export default function Game() {
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   const frameSizeRef = useRef<{ width: number; height: number } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // AR 模式小窗 3D 預覽：可開關，開啟時另建一顆 Orbit 場景（全幅 AR 疊合保留）。
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [videoDevices, setVideoDevices] = useState<camera.VideoDeviceInfo[]>([]);
@@ -892,26 +894,48 @@ export default function Game() {
             <div className="board-loading-panel" role="status">載入棋盤中…</div>
           )}
           {cameraOn && webgl === true && (
-            <div className="board-stage ar-board-stage" aria-hidden="true">
-              {/* AR 疊合：相機畫面是現實底圖，這層 3D 錨定在實體棋盤上（姿態由四角點驅動）。 */}
-              <Board3D
-                ref={boardSceneRef}
-                board={board}
-                players={state.players}
-                turnIndex={state.turnIndex}
-                walkTile={walkView?.tile ?? null}
-                litTiles={walkView?.lit ?? undefined}
-                dice={{ value: state.dice, rolling: animation === "dice" }}
-                snapSignal={motionSnapSeq}
-                quality={qualityPreference === "auto" ? undefined : qualityPreference}
-                followIndex={null}
-                focusRequest={null}
-                enabled={false}
-                playIntro={false}
-                arAnchored
-                onSelect={() => {}}
-              />
-            </div>
+            <>
+              <div className="board-stage ar-board-stage" aria-hidden="true">
+                {/* AR 疊合：相機畫面是現實底圖，這層 3D 錨定在實體棋盤上（姿態由四角點驅動）。 */}
+                <Board3D
+                  ref={boardSceneRef}
+                  board={board}
+                  players={state.players}
+                  turnIndex={state.turnIndex}
+                  walkTile={walkView?.tile ?? null}
+                  litTiles={walkView?.lit ?? undefined}
+                  dice={{ value: state.dice, rolling: animation === "dice" }}
+                  snapSignal={motionSnapSeq}
+                  quality={qualityPreference === "auto" ? undefined : qualityPreference}
+                  followIndex={null}
+                  focusRequest={null}
+                  enabled={false}
+                  playIntro={false}
+                  arAnchored
+                  onSelect={() => {}}
+                />
+              </div>
+              {/* AR 小窗預覽：一般 Orbit 3D 棋盤，可自由旋轉與點格（與全幅疊合並存）。 */}
+              {previewOpen && (
+                <div className="ar-preview-window" id="ar-preview" aria-label="3D 棋盤小窗，可拖曳旋轉、點格移動">
+                  <Board3D
+                    board={board}
+                    players={state.players}
+                    turnIndex={state.turnIndex}
+                    walkTile={walkView?.tile ?? null}
+                    litTiles={walkView?.lit ?? undefined}
+                    dice={{ value: state.dice, rolling: animation === "dice" }}
+                    snapSignal={motionSnapSeq}
+                    quality={qualityPreference === "auto" ? undefined : qualityPreference}
+                    followIndex={animation === "dice" ? current.position : walkView?.tile ?? null}
+                    focusRequest={focusRequest}
+                    enabled={state.phase === PHASE.MOVING}
+                    playIntro={false}
+                    onSelect={manualMove}
+                  />
+                </div>
+              )}
+            </>
           )}
           {!cameraOn && webgl === true && (
             <>
@@ -1029,6 +1053,17 @@ export default function Game() {
               >
                 展開事件紀錄
               </button>
+              {cameraOn && (
+                <button
+                  className="btn ghost preview-toggle"
+                  type="button"
+                  aria-pressed={previewOpen}
+                  aria-controls="ar-preview"
+                  onClick={() => setPreviewOpen((open) => !open)}
+                >
+                  {previewOpen ? "關閉 3D 小窗" : "3D 小窗"}
+                </button>
+              )}
             </div>
           )}
           {state.banner && <div className="banner" role="status" aria-live="polite">{state.banner}</div>}

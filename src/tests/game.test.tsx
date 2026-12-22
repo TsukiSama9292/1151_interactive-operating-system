@@ -227,6 +227,19 @@ test("AR 模式：擲骰後不自動移動，必須手動確認才觸發題目�
   }
   await screen.findByRole("button", { name: "關閉相機" });
 
+  // AR 小窗預覽：開啟後出現，與全幅疊合並存；可再次關閉。
+  // 小窗受 webgl 守衛：jsdom 無 WebGL 時不渲染，只驗按鈕的 pressed 同步。
+  const previewToggle = screen.getByRole("button", { name: "3D 小窗" });
+  expect(previewToggle.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(previewToggle);
+  expect(previewToggle.getAttribute("aria-pressed")).toBe("true");
+  if (document.querySelector(".ar-board-stage")) {
+    expect(document.getElementById("ar-preview")).toBeTruthy();
+  }
+  fireEvent.click(previewToggle);
+  expect(previewToggle.getAttribute("aria-pressed")).toBe("false");
+  expect(document.getElementById("ar-preview")).toBeNull();
+
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
   // AR：骰子動畫照常播放（dice 顯示、無跳過按鈕），結束後才提示手動移動；
   // 代表物尚未移動，不應放出題目／卡片面板。
