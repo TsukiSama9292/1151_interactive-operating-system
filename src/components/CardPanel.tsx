@@ -66,7 +66,6 @@ export default function CardPanel({ card, deck, onApply }: CardPanelProps) {
               loading="eager"
               onError={() => setArtFailed(true)}
             />
-            <p className="card-credit">圖：{art.credit}（課堂使用）</p>
           </div>
         )}
 

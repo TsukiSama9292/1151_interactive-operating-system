@@ -1023,20 +1023,6 @@ a.btn {
   box-shadow: var(--shadow-1);
 }
 .card-art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
-.card-credit {
-  position: absolute;
-  left: var(--sp-2);
-  right: var(--sp-2);
-  bottom: var(--sp-2);
-  overflow-wrap: anywhere;
-  margin: 0;
-  padding: var(--sp-1) var(--sp-2);
-  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
-  color: var(--c-text);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  border-radius: var(--r-sm);
-}
 .card-scenario { line-height: 1.6; }
 .card-options { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
 .card-option {

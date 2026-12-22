@@ -534,7 +534,7 @@ test("卡牌面板：卡圖、徽章、固定效果與解釋同屏，只有套�
   expect(dialog.querySelector(".card-badge")?.textContent).toBe("機");
   const art = dialog.querySelector(".card-art img");
   expect(art?.getAttribute("src")).toMatch(/^\/assets\/cards\/card-meme-\d{2}\.webp$/);
-  expect(within(dialog).getByText(/圖：使用者提供 finish\.zip 卡面模板（課堂使用）/)).toBeTruthy();
+  expect(within(dialog).queryByText(/圖：使用者提供 finish\.zip 卡面模板（課堂使用）/)).toBeNull();
   expect(within(dialog).getByText(/^固定效果：/)).toBeTruthy();
   expect(within(dialog).queryByText(/風險/)).toBeNull();
 
@@ -542,7 +542,7 @@ test("卡牌面板：卡圖、徽章、固定效果與解釋同屏，只有套�
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-test("命運卡面板：卡圖、命徽章、固定效果與 credit 都看得到，套用只呼叫一次", () => {
+test("命運卡面板：卡圖、命徽章與固定效果都看得到（無多餘 credit 文字），套用只呼叫一次", () => {
   const card = cards.cards.find((c) => c.deck === "fate" && c.status === "active") as Card;
   const onApply = vi.fn();
   render(<CardPanel card={card} deck="fate" onApply={onApply} />);
@@ -552,7 +552,7 @@ test("命運卡面板：卡圖、命徽章、固定效果與 credit 都看得到
   const img = dialog.querySelector(".card-art img");
   expect(img?.getAttribute("src")).toBe(cardArt(card)?.path);
   expect(cardArt(card)?.path).toMatch(/\.webp$/);
-  expect(within(dialog).getByText(/圖：使用者提供 finish\.zip 卡面模板（課堂使用）/)).toBeTruthy();
+  expect(within(dialog).queryByText(/圖：使用者提供 finish\.zip 卡面模板（課堂使用）/)).toBeNull();
   expect(within(dialog).getByText(card.explanation)).toBeTruthy();
   expect(within(dialog).getAllByRole("button")).toHaveLength(1);
   fireEvent.click(within(dialog).getByRole("button", { name: "套用效果" }));
@@ -583,7 +583,7 @@ test("完整流程：踩到命運格抽卡，套用效果後結算換手", async
   expect(within(dialog).getByText("命運卡")).toBeTruthy();
   const img = dialog.querySelector(".card-art img");
   expect(img?.getAttribute("src")).toMatch(/^\/assets\/cards\/card-meme-\d{2}\.webp$/);
-  expect(within(dialog).getByText(/圖：使用者提供 finish\.zip 卡面模板（課堂使用）/)).toBeTruthy();
+  expect(within(dialog).queryByText(/圖：使用者提供 finish\.zip 卡面模板（課堂使用）/)).toBeNull();
 
   fireEvent.click(within(dialog).getByRole("button", { name: "套用效果" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
