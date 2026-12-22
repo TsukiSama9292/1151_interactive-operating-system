@@ -43,7 +43,19 @@ interface Board3DProps {
 export interface BoardSceneHandle {
   boardSpace: NonNullable<ReturnType<typeof createBoardScene>>["boardSpace"];
   setArMode: (enabled: boolean) => void;
-  setArPose: (pos: [number, number, number], look: [number, number, number]) => void;
+  setArPose: (
+    pos: [number, number, number],
+    look: [number, number, number],
+    rotation: { r1: [number, number, number]; r2: [number, number, number]; r3: [number, number, number] },
+    opts: {
+      focalPx?: number;
+      videoWidth?: number;
+      videoHeight?: number;
+      principalPoint?: [number, number];
+      canvasWidth?: number;
+      canvasHeight?: number;
+    }
+  ) => void;
 }
 
 export default forwardRef<BoardSceneHandle, Board3DProps>(function Board3D(
@@ -104,8 +116,7 @@ export default forwardRef<BoardSceneHandle, Board3DProps>(function Board3D(
       return sceneRef.current?.boardSpace as BoardSceneHandle["boardSpace"];
     },
     setArMode: (enabled: boolean) => sceneRef.current?.setArMode(enabled),
-    setArPose: (pos: [number, number, number], look: [number, number, number]) =>
-      sceneRef.current?.setArPose(pos, look),
+    setArPose: (pos, look, rotation, opts) => sceneRef.current?.setArPose(pos, look, rotation, opts),
   }), []);
 
   useEffect(() => {

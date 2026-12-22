@@ -11,6 +11,13 @@ export interface ArPose {
   lookDir: [number, number, number];
   /** 四角在影像中的重投影誤差（px，平均值）；姿態不可靠時越大。 */
   reprojectionError: number;
+  /** 由單應兩欄正交條件自解出的焦距（px）；正俯拍退化時為 null。 */
+  focalPx: number | null;
+  /**
+   * 棋盤座標系在相機座標的三軸（列向量）：r1=棋盤X、r2=棋盤Y、r3=棋盤Z（平面法向）。
+   * 渲染端據此重建相機朝向，避免 lookAt+固定 up 造成旋轉 90°。
+   */
+  rotation: { r1: [number, number, number]; r2: [number, number, number]; r3: [number, number, number] };
 }
 
 const dot = (a: [number, number, number], b: [number, number, number]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -28,6 +35,8 @@ const norm = (v: [number, number, number]): [number, number, number] => {
  * 由影像四角估算姿態；角點不足或退化回 null。
  *
  * 分解（已用前向投影驗證）：H 為「棋盤平面 → 影像像素」單應。
+ * 焦距由單應兩欄正交條件自解（f² = -(a1·a2)/(h31·h32)，a_i 扣主點後的前兩列），
+ * 不假設任何 FOV；正俯拍（h31·h32≈0）退化時用呼叫端 focalPx。
  * 先以 K⁻¹ 拿掉主點與焦距：M = K⁻¹H = λ[r1 r2 t]（r1、r2 為棋盤兩軸在相機座標的方向）。
  * 兩欄正交化得 r1、r2，深度軸 r3 = r1×r2；尺度由兩欄長度平均決定，
  * 符號取「t 的 z 分量 > 0」（棋盤在相機前方），相機中心 C = -(r1·t, r2·t, r3·t)。
@@ -40,12 +49,25 @@ export function estimateArPose(
   if (!corners || corners.length < 4 || !cornerReference || cornerReference.length < 4) return null;
   const H = homography(cornerReference, corners);
   if (!H) return null;
-  const focalPx = opts.focalPx && opts.focalPx > 0 ? opts.focalPx : 1000;
   const [cx, cy] = opts.principalPoint ?? [0, 0];
+  // 焦距自解：K⁻¹ 後兩欄須等長（|r1|=|r2|=λ⁻¹）。欄 = ((h-c·h')/f, h')，
+  // 等長條件解 f² = (u1²+v1²−u2²−v2²)/(w2²−w1²)；正俯拍（分母≈0）退化時回退呼叫端焦距。
+  const u1 = H[0] - cx * H[6];
+  const v1 = H[3] - cy * H[6];
+  const u2 = H[1] - cx * H[7];
+  const v2 = H[4] - cy * H[7];
+  const num = u1 * u1 + v1 * v1 - (u2 * u2 + v2 * v2);
+  const den = H[7] * H[7] - H[6] * H[6];
+  let focalPx: number | null = null;
+  if (Math.abs(den) > 1e-18) {
+    const f2 = num / den;
+    if (f2 > 0) focalPx = Math.sqrt(f2);
+  }
+  const f = focalPx ?? (opts.focalPx && opts.focalPx > 0 ? opts.focalPx : 1000);
   // M = K⁻¹H；K = [[f,0,cx],[0,f,cy],[0,0,1]]，K⁻¹ = [[1/f,0,-cx/f],[0,1/f,-cy/f],[0,0,1]]。
   const M = [
-    [(H[0] - cx * H[6]) / focalPx, (H[1] - cx * H[7]) / focalPx, (H[2] - cx) / focalPx],
-    [(H[3] - cy * H[6]) / focalPx, (H[4] - cy * H[7]) / focalPx, (H[5] - cy) / focalPx],
+    [(H[0] - cx * H[6]) / f, (H[1] - cx * H[7]) / f, (H[2] - cx) / f],
+    [(H[3] - cy * H[6]) / f, (H[4] - cy * H[7]) / f, (H[5] - cy) / f],
     [H[6], H[7], 1],
   ];
   const col = (j: number): [number, number, number] => [M[0][j], M[1][j], M[2][j]];
@@ -85,7 +107,13 @@ export function estimateArPose(
     const py = (H[3] * bx + H[4] * by + H[5]) / w;
     err += Math.hypot(px - corners[i][0], py - corners[i][1]);
   }
-  return { position: center, lookDir, reprojectionError: err / 4 };
+  return {
+    position: center,
+    lookDir,
+    reprojectionError: err / 4,
+    focalPx,
+    rotation: { r1, r2, r3 },
+  };
 }
 
 /** 姿態是否可用於錨定 3D：誤差在門檻內（預設 25px）。 */
@@ -95,16 +123,18 @@ export function isPoseUsable(pose: ArPose | null, maxErrorPx = 25): boolean {
 
 /**
  * 棋盤座標姿態 → 世界單位（Three.js：X 右、Y 高、Z 朝南）。
- * vision 格網 780 單位（110..890）對應世界寬 extent*2，中心 (495,495)；
- * 深度（棋盤 Z，離開平面）轉成世界高 Y。純函式，Game 與測試共用。
+ * 以格距對齊：vision 每格 130 單位 ↔ 世界 stride（tileSize+gap），
+ * 中心為格網中心 (500,500)（boardOrigin 110 + 3×130）；深度（棋盤 Z）轉世界高 Y。
+ * 純函式，Game 與測試共用。
  */
 export function poseToWorld(
   pose: ArPose,
-  opts: { extent: number; gridSpan?: number; center?: [number, number] }
+  opts: { stride?: number; cellSpan?: number; center?: [number, number] }
 ): { position: [number, number, number]; lookAt: [number, number, number] } {
-  const span = opts.gridSpan ?? 780;
-  const [cx, cy] = opts.center ?? [495, 495];
-  const scale = (opts.extent * 2) / span;
+  const cellSpan = opts.cellSpan ?? 130;
+  const stride = opts.stride ?? 1.12;
+  const [cx, cy] = opts.center ?? [500, 500];
+  const scale = stride / cellSpan;
   return {
     position: [
       (pose.position[0] - cx) * scale,

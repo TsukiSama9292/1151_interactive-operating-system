@@ -97,7 +97,7 @@ export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const arSceneRef = useRef<ReturnType<typeof createArScene> | null>(null);
   // AR 錨定場景（Board3D 內的 board-scene）：相機開啟時與 video 疊合，姿態由四角點驅動。
-  const boardSceneRef = useRef<{ boardSpace: import("./Board3D").BoardSceneHandle["boardSpace"]; setArMode: (e: boolean) => void; setArPose: (p: [number, number, number], l: [number, number, number]) => void } | null>(null);
+  const boardSceneRef = useRef<{ boardSpace: import("./Board3D").BoardSceneHandle["boardSpace"]; setArMode: (e: boolean) => void; setArPose: (p: [number, number, number], look: [number, number, number], rotation: { r1: [number, number, number]; r2: [number, number, number]; r3: [number, number, number] }, opts?: { focalPx?: number; videoWidth?: number; videoHeight?: number; principalPoint?: [number, number]; canvasWidth?: number; canvasHeight?: number }) => void } | null>(null);
   const arPoseRef = useRef<ReturnType<typeof estimateArPose>>(null);
   const rafRef = useRef(0);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -523,18 +523,27 @@ export default function Game() {
             // AR 姿態：四角影像點 → 相機在棋盤座標系的位置，驅動 Board3D 錨定渲染（俯拍對齊實拍）。
             // 棋盤座標單位 → 世界單位：vision 格網 780 單位（110..890）對應世界寬 extent*2，中心 (495,495)。
             const pose = estimateArPose(effectiveCorners, vision.cornerReference, {
-              // three 的 fov=42 為垂直 FOV：focalPx 以畫布（容器）高換算，使投影與渲染畫布對齊；
-              // 以影片尺寸估會差一個畫布/影片高度比（實測放大 1.18 倍）。
-              focalPx: (fh / 2) / Math.tan((42 * Math.PI) / 360),
-              principalPoint: [fw / 2, fh / 2],
+              // 焦距由單應自解；principalPoint 必須是影片像素中心（corners 是影片像素座標），
+              // 用畫布中心會引入垂直偏（實測約 63px）。
+              principalPoint: [vw / 2, vh / 2],
             });
             if (pose && isPoseUsable(pose)) {
               arPoseRef.current = pose;
               const scene = boardSceneRef.current;
               const space = scene?.boardSpace;
               if (scene && space) {
-                const world = poseToWorld(pose, { extent: space.extent });
-                scene.setArPose(world.position, world.lookAt);
+                const world = poseToWorld(pose, {
+                  stride: space.tileSize + space.gap,
+                  cellSpan: vision.cell,
+                });
+                scene.setArPose(world.position, world.lookAt, pose.rotation, {
+                  focalPx: pose.focalPx ?? undefined,
+                  videoWidth: vw,
+                  videoHeight: vh,
+                  principalPoint: [vw / 2, vh / 2],
+                  canvasWidth: fw,
+                  canvasHeight: fh,
+                });
               }
             }
           }

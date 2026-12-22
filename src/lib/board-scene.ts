@@ -267,8 +267,22 @@ export interface BoardScene {
   pickTile(clientX: number, clientY: number): number | null;
   /** AR 模式：true 時場景改由外部姿態（實體棋盤四角）驅動鏡頭，相機畫面當現實底圖；false 回 Orbit 單機模式。 */
   setArMode(enabled: boolean): void;
-  /** AR 姿態更新（相機開啟且四角定位成功時由 Game 呼叫）；worldPos 為棋盤座標系相機位置，lookAt 為棋盤中心方向。 */
-  setArPose(worldPos: [number, number, number], lookAt: [number, number, number]): void;
+  /** AR 姿態更新（相機開啟且四角定位成功時由 Game 呼叫）。
+   * worldPos 為棋盤座標系相機位置（世界單位）；rotation 為棋盤三軸在相機座標的列向量（r1,r2,r3），
+   * focalPx 為影片像素焦距，videoSize/principalPoint/cameraBox 供畫布主點與 letterbox 換算。 */
+  setArPose(
+    worldPos: [number, number, number],
+    lookAt: [number, number, number],
+    rotation: { r1: [number, number, number]; r2: [number, number, number]; r3: [number, number, number] },
+    opts: {
+      focalPx?: number;
+      videoWidth?: number;
+      videoHeight?: number;
+      principalPoint?: [number, number];
+      canvasWidth?: number;
+      canvasHeight?: number;
+    }
+  ): void;
   /** 上一幀的繪製統計（calls／triangles）與平滑 FPS，供 ?perf=1 開發 overlay 與預算量測。 */
   perfStats(): { calls: number; triangles: number; fps: number };
   render(): void;
@@ -2209,7 +2223,17 @@ export function createBoardScene(
   let intro: { started: number; duration: number } | null = null;
   // AR 模式：開啟時鏡頭改由實體棋盤姿態驅動（setArPose），Orbit 停用；關閉時恢復單機視角。
   let arMode = false;
-  let arPose: { pos: [number, number, number]; look: [number, number, number] } | null = null;
+  let arPose: {
+    pos: [number, number, number];
+    look: [number, number, number];
+    rotation: { r1: [number, number, number]; r2: [number, number, number]; r3: [number, number, number] };
+    focalPx?: number;
+    videoWidth?: number;
+    videoHeight?: number;
+    principalPoint?: [number, number];
+    canvasWidth?: number;
+    canvasHeight?: number;
+  } | null = null;
 
   function cameraSpec(): CameraSpec {
     const target = controls.target;
@@ -2622,7 +2646,7 @@ export function createBoardScene(
         (puff.material as THREE.MeshBasicMaterial).opacity = (1 - q) * 0.5;
       }
     }
-    if (intro) {
+    if (intro && !arMode) {
       const t = reduced ? 1 : introProgress(performance.now() - intro.started, intro.duration);
       applyCamera(sampleCameraTrack(introFrames, t));
       if (t >= 1 || reduced) finishIntro();
@@ -2630,13 +2654,49 @@ export function createBoardScene(
       return;
     }
     if (arMode) {
-      // AR：鏡頭由實體棋盤姿態驅動（俯拍對齊實拍），3D 錨定在現實棋盤上；無姿態時不畫。
+      // AR：鏡頭由實體棋盤姿態驅動，逐點對齊影片像素（俯拍對齊實拍）；無姿態時不畫。
       if (arPose) {
         camera.position.set(arPose.pos[0], arPose.pos[1], arPose.pos[2]);
-        // 相機上方向固定朝棋盤上緣（世界 -Z）：畫面與實拍同向（地圖上緣朝上），
-        // 避免正俯拍時 lookAt 的 up 退化翻轉（之前旋轉 90° 的原因）。
+        camera.matrixAutoUpdate = true;
+        // 相機上方向固定朝棋盤上緣（世界 -Z）：畫面與實拍同向（地圖上緣朝上）。
         camera.up.set(0, 0, -1);
         camera.lookAt(arPose.look[0], arPose.look[1], arPose.look[2]);
+        // FOV 對齊：焦距由影片像素經 letterbox 換算到畫布像素後再換 FOV。
+        if (arPose.focalPx && arPose.focalPx > 0 && viewHeight > 0) {
+          const vwVideo = arPose.videoWidth ?? 0;
+          const vhVideo = arPose.videoHeight ?? 0;
+          // 畫布尺寸以場景實際渲染尺寸為準（Game 傳入的是 AR 標籤畫布，可能尚未量測）；
+          // letterbox 與焦距縮放都須對齊實際畫布，否則會以影片尺寸誤判。
+          const cw = viewWidth;
+          const ch = viewHeight;
+          // contain 縮放：顯示尺寸 = min(cw/vw, ch/vh)；焦距隨縮放線性變化。
+          const scale = vwVideo > 0 && vhVideo > 0 ? Math.min(cw / vwVideo, ch / vhVideo) : 1;
+          const focalCanvas = arPose.focalPx * scale;
+          const fovDeg = (2 * Math.atan(viewHeight / 2 / focalCanvas) * 180) / Math.PI;
+          if (Math.abs(camera.fov - fovDeg) > 0.01) {
+            camera.fov = fovDeg;
+            camera.updateProjectionMatrix();
+          }
+          // 主點對齊：姿態在影片像素解出，主點是影片中心；three 預設畫布中心。
+          // contain 後影片顯示區中心與畫布中心若不同，棋盤會整體偏一個 letterbox 偏移
+          // （實測垂直約 63px）。用 setViewOffset 把投影主點移到影片中心在畫布上的位置。
+          if (vwVideo > 0 && vhVideo > 0 && arPose.principalPoint) {
+            const dispW = vwVideo * scale;
+            const dispH = vhVideo * scale;
+            const offX = (cw - dispW) / 2;
+            const offY = (ch - dispH) / 2;
+            const ppCanvasX = offX + arPose.principalPoint[0] * scale;
+            const ppCanvasY = offY + arPose.principalPoint[1] * scale;
+            // 依 three updateProjectionMatrix：left += offsetX*width/fullWidth、
+            // top -= offsetY*height/fullHeight；主點在 NDC 的中心為 (-w/2+left, top-h/2)：
+            // offsetX>0 使中心右移、offsetY>0 使 top 減小使中心下移並同時縮小高度…
+            // 全尺寸=畫布且子視圖=全尺寸時 width/height 不變，中心偏移 = (dx, dy) 直接以像素給：
+            // offsetX = dx、offsetY = dy（已驗證：dy>0 時畫面下移；方向反了則改負號）。
+            const dx = ppCanvasX - cw / 2;
+            const dy = ppCanvasY - ch / 2;
+            camera.setViewOffset(cw, ch, dx, dy, cw, ch);
+          }
+        }
         drawScene();
       } else {
         renderer.render(scene, camera);
@@ -2709,11 +2769,25 @@ export function createBoardScene(
       if (!enabled) {
         arPose = null;
         goal = null;
+        camera.matrixAutoUpdate = true;
+        camera.clearViewOffset();
+        camera.fov = CAMERA_LIMITS.fovDeg;
+        camera.updateProjectionMatrix();
         applyCamera(home);
       }
     },
-    setArPose(worldPos, lookAt) {
-      arPose = { pos: worldPos, look: lookAt };
+    setArPose(worldPos, lookAt, rotation, opts) {
+      arPose = {
+        pos: worldPos,
+        look: lookAt,
+        rotation,
+        focalPx: opts?.focalPx,
+        videoWidth: opts?.videoWidth,
+        videoHeight: opts?.videoHeight,
+        principalPoint: opts?.principalPoint,
+        canvasWidth: opts?.canvasWidth,
+        canvasHeight: opts?.canvasHeight,
+      };
     },
     skipIntro() {
       if (intro) finishIntro();
