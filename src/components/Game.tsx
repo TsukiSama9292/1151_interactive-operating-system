@@ -292,9 +292,18 @@ export default function Game() {
       index: 0,
       timer: null,
     };
-    // AR 模式（相機或示範模式）：不自動演走路動畫，必須等玩家手動把實體代表物
-    // 移到骰子落點（辨識穩定或按「手動確認」）才套用移動並放出題目／卡片。
+    // AR 模式（相機或示範模式）：擲骰動畫照常播放（骰子翻滾+落定），
+    // 但不自動走路：不啟動 walk 階段，必須等玩家手動把實體代表物
+    // 移到落點（辨識穩定或按「手動確認」）才套用移動並放出題目／卡片。
     if (cameraOnRef.current || fakeCvEnabled()) {
+      setAnimation("dice");
+      // 骰子動畫結束後清掉限定，避免手動確認被 animating 擋下。
+      animationRef.current.timer = setTimeout(() => {
+        if (animationRef.current) {
+          animationRef.current = null;
+          setAnimation(null);
+        }
+      }, config.diceRollMs);
       return;
     }
     if (prefersReducedMotion()) {
@@ -1028,6 +1037,7 @@ export default function Game() {
             rollReason={rollReason}
             moving={state.phase === PHASE.MOVING}
             animating={animation !== null}
+            showSkip={!cameraOn}
             dice={state.dice}
             hint={hintLine}
             cvStatus={cameraOn ? "" : cvStatus}

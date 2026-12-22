@@ -228,13 +228,17 @@ test("AR 模式：擲骰後不自動移動，必須手動確認才觸發題目�
   await screen.findByRole("button", { name: "關閉相機" });
 
   fireEvent.click(screen.getByRole("button", { name: "擲骰" }));
-  // AR：不演走路動畫、不出現跳過；代表物尚未移動，不應放出題目／卡片面板。
+  // AR：骰子動畫照常播放（dice 顯示、無跳過按鈕），結束後才提示手動移動；
+  // 代表物尚未移動，不應放出題目／卡片面板。
   await waitFor(() => {
     expect(container.querySelector(".dice")).toBeTruthy();
   });
   expect(screen.queryByRole("button", { name: "跳過動畫" })).toBeNull();
   expect(container.querySelector(".quiz-panel, .card-panel")).toBeNull();
-  expect(screen.getByText(/把代表物放到骰子落點/)).toBeTruthy();
+  // 骰子動畫約 650ms 後結束，期間 hint 隱藏；等待手動確認可用後再斷言提示。
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" })).toBeTruthy();
+  }, { timeout: 3000 });
 
   // 按手動確認（示範模式自動給落點）後才進入題目／卡片（容許任一面板出現）。
   fireEvent.click(screen.getByRole("button", { name: "以目前辨識到的代表物位置確認移動" }));

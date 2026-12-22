@@ -13,6 +13,8 @@ interface DiceRowProps {
   canConfirm: boolean;
   confirmReason: string;
   cameraOn: boolean;
+  /** AR 模式只演擲骰不演走路，沒有可跳過的動畫，隱藏跳過按鈕避免誤導。 */
+  showSkip?: boolean;
   onRoll: () => void;
   onConfirm: () => void;
   onUndo: () => void;
@@ -24,7 +26,7 @@ interface DiceRowProps {
 // 其餘按鈕禁用時把原因文字接在旁邊，讓玩家知道「為什麼不能按」。
 export default function DiceRow({
   canRoll, rollReason, moving, animating, dice, hint, cvStatus,
-  canUndo, undoReason, canConfirm, confirmReason, cameraOn,
+  canUndo, undoReason, canConfirm, confirmReason, cameraOn, showSkip = true,
   onRoll, onConfirm, onUndo, onSkip, onCamera,
 }: DiceRowProps) {
   const reasons: [string, string][] = [];
@@ -74,7 +76,7 @@ export default function DiceRow({
         >
           撤回
         </button>
-        {animating && (
+        {animating && showSkip && (
           <button className="btn" type="button" onClick={onSkip}>跳過動畫</button>
         )}
       </div>

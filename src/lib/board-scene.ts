@@ -2325,9 +2325,11 @@ export function createBoardScene(
           };
         } else {
           mesh.hop = undefined;
-          mesh.group.scale.set(1, 1, 1);
+          mesh.group.scale.setScalar(arMode ? 1.6 : 1);
         }
-        mesh.group.position.set(targetX, 0.35, targetZ);
+        mesh.group.position.set(targetX, arMode ? 0.55 : 0.35, targetZ);
+        // AR 俯拍時人物放大多一點並墊高底座，讓頭部/身體不被底座與徽章遮住（單機斜視角維持原尺寸）。
+        mesh.group.scale.setScalar(arMode ? 1.6 : 1);
         mesh.tile = tileIndex;
         mesh.group.userData.playerId = player.id;
       });
@@ -2580,14 +2582,14 @@ export function createBoardScene(
         const p = Math.min(1, elapsed / walkStepMs);
         entry.group.position.set(
           entry.hop.fromX + (entry.hop.toX - entry.hop.fromX) * p,
-          0.35 + pose.height,
+          (arMode ? 0.55 : 0.35) + pose.height,
           entry.hop.fromZ + (entry.hop.toZ - entry.hop.fromZ) * p
         );
       }
       entry.group.scale.set(pose.scaleXZ, pose.scaleY, pose.scaleXZ);
       if (elapsed > walkStepMs + LAND_SQUASH_MS) {
         entry.hop = undefined;
-        entry.group.scale.set(1, 1, 1);
+        entry.group.scale.setScalar(arMode ? 1.6 : 1);
       }
     }
   }
@@ -2755,7 +2757,7 @@ export function createBoardScene(
       puff.visible = false;
       for (const entry of pieceMeshes.values()) {
         entry.hop = undefined;
-        entry.group.scale.set(1, 1, 1);
+        entry.group.scale.setScalar(arMode ? 1.6 : 1);
       }
     },
     resize(nextWidth, nextHeight) {
@@ -2807,7 +2809,7 @@ export function createBoardScene(
         // 減少動態：取消進行中的跳躍與骰子動畫，直接落定（狀態本身不變）。
         for (const entry of pieceMeshes.values()) {
           entry.hop = undefined;
-          entry.group.scale.set(1, 1, 1);
+          entry.group.scale.setScalar(arMode ? 1.6 : 1);
         }
         if (diceAnim) applyDiceRest(diceAnim.value);
         puffStartedAt = null;
