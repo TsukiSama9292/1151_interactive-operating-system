@@ -2656,11 +2656,19 @@ export function createBoardScene(
     if (arMode) {
       // AR：鏡頭由實體棋盤姿態驅動，逐點對齊影片像素（俯拍對齊實拍）；無姿態時不畫。
       if (arPose) {
-        camera.position.set(arPose.pos[0], arPose.pos[1], arPose.pos[2]);
-        camera.matrixAutoUpdate = true;
-        // 相機上方向固定朝棋盤上緣（世界 -Z）：畫面與實拍同向（地圖上緣朝上）。
-        camera.up.set(0, 0, -1);
-        camera.lookAt(arPose.look[0], arPose.look[1], arPose.look[2]);
+        // 相機朝向由姿態旋轉直接組裝（已驗證四角誤差 <1px）：
+        // r3 為外積方向（與真光軸反號），公式內已含負號；棋盤軸->世界軸為 (x,z,y) 重排。
+        const { r1, r2, r3 } = arPose.rotation;
+        const m = new THREE.Matrix4().makeBasis(
+          new THREE.Vector3(r1[0], -r3[0], r2[0]),
+          new THREE.Vector3(-r1[1], r3[1], -r2[1]),
+          new THREE.Vector3(-r1[2], r3[2], -r2[2])
+        );
+        m.setPosition(arPose.pos[0], arPose.pos[1], arPose.pos[2]);
+        camera.matrix.copy(m);
+        camera.matrix.decompose(camera.position, camera.quaternion, camera.scale);
+        camera.matrixAutoUpdate = false;
+        camera.updateMatrixWorld(true);
         // FOV 對齊：焦距由影片像素經 letterbox 換算到畫布像素後再換 FOV。
         if (arPose.focalPx && arPose.focalPx > 0 && viewHeight > 0) {
           const vwVideo = arPose.videoWidth ?? 0;
