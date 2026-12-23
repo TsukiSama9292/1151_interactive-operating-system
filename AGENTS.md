@@ -264,7 +264,11 @@ bash scripts/check-tracked-secrets.sh
 
 ## 企劃書 docx
 
-- 現行版：`docs/proposal/期末專題企劃書.docx`；舊版在 `archive/`。
+- 內容只改 `docs/proposal/期末專題企劃書.md`，再執行 `uv run scripts/build_proposal_docx.py`
+  由原始範本重新產生同資料夾的 `期末專題企劃書.docx` 與 `期末專題企劃書.pdf`；**不手改這兩個輸出檔**。
+- 原始範本 `docs/proposal/archive/期末專題企劃書_原始範本.docx` 唯讀，腳本以 SHA-256 鎖定；
+  舊版一律查 git 歷史，不另存副本。
+- 輸出 PDF 需要 LibreOffice 與標楷體；只要 docx 可加 `--no-pdf`。
 - **不改老師範本格式（字型、大小、表格樣式）**，只增刪內容與圖片。
 
 ## Verification Before Final Response
