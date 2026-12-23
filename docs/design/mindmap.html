@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>專題心智圖</title>
+<!-- 直式供企劃書使用；網址加 ?wide 會切成橫式，供簡報使用。 -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  .canvas {
+    position: relative;
+    width: 1000px;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 1fr 150px 1fr;
+    column-gap: 46px;
+    align-items: center;
+    background: #fff;
+    color: #24313a;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+  }
+  .side { display: flex; flex-direction: column; gap: 22px; }
+  .group { display: flex; align-items: center; gap: 34px; }
+  .left .group { flex-direction: row-reverse; }
+  .branch {
+    flex: 0 0 112px;
+    padding: 11px 0;
+    border-radius: 10px;
+    background: var(--c);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .leaves { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+  .leaf {
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--c) 35%, #fff);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--c) 8%, #fff);
+    line-height: 1.35;
+  }
+  .leaf b { display: block; font-size: 16px; font-weight: 700; }
+  .leaf span { display: block; font-size: 13.5px; color: #4d5b66; }
+  .root {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: #1f3a5f;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .root, .branch, .leaf { position: relative; z-index: 1; }
+
+  .goal { --c: #2f6f8f; } .user { --c: #4f7fab; } .tool { --c: #b8823c; }
+  .play { --c: #4f8663; } .gain { --c: #7561a3; } .learn { --c: #2f6f8f; }
+  .sdg { --c: #b4432f; } .client { --c: #4f7fab; } .system { --c: #65727b; }
+
+  .wide .canvas { width: 1500px; padding: 14px 16px; column-gap: 60px; grid-template-columns: 1fr 156px 1fr; }
+  .wide .side { gap: 13px; }
+  .wide .group { gap: 40px; }
+  .wide .branch { flex-basis: 132px; font-size: 20px; padding: 9px 0; }
+  .wide .leaves { gap: 4px; }
+  .wide .leaf { display: flex; align-items: baseline; gap: 12px; padding: 2px 12px; white-space: nowrap; }
+  .wide .leaf b { font-size: 18px; }
+  .wide .leaf span { font-size: 16.5px; }
+  .wide .root { width: 156px; height: 156px; font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <svg class="lines" aria-hidden="true"></svg>
+
+  <div class="side left">
+    <div class="group goal"><div class="branch">專案目標</div><div class="leaves">
+      <div class="leaf"><b>為何重要</b><span>每天都在用 AI，卻不懂原理</span></div>
+      <div class="leaf"><b>核心問題</b><span>門檻高，又少有動手的機會</span></div>
+      <div class="leaf"><b>解決方式</b><span>AR 加上實體桌遊</span></div>
+      <div class="leaf"><b>預期改變</b><span>能判斷、負責任地使用 AI</span></div>
+    </div></div>
+    <div class="group user"><div class="branch">使用對象</div><div class="leaves">
+      <div class="leaf"><b>高中</b><span>資訊課、社團活動</span></div>
+      <div class="leaf"><b>大學</b><span>通識課、營隊</span></div>
+      <div class="leaf"><b>社會人士</b><span>社區工作坊、企業內訓</span></div>
+    </div></div>
+    <div class="group tool"><div class="branch">工具</div><div class="leaves">
+      <div class="leaf"><b>ChatGPT</b><span>發想、題庫與卡牌草稿</span></div>
+      <div class="leaf"><b>OpenCode</b><span>Vibe Coding 開發</span></div>
+      <div class="leaf"><b>Mermaid</b><span>圖表初稿確認</span></div>
+      <div class="leaf"><b>Three.js</b><span>3D 棋盤與 AR 疊合</span></div>
+      <div class="leaf"><b>OpenCV.js</b><span>ArUco 標記辨識</span></div>
+    </div></div>
+    <div class="group play"><div class="branch">遊戲內容</div><div class="leaves">
+      <div class="leaf"><b>人數</b><span>2～4 人</span></div>
+      <div class="leaf"><b>時長</b><span>一局 15～25 分鐘</span></div>
+      <div class="leaf"><b>玩法</b><span>擲骰、答題、抽卡、事件</span></div>
+      <div class="leaf"><b>題庫與卡牌</b><span>100 題、21 張迷因卡</span></div>
+      <div class="leaf"><b>勝負條件</b><span>有人破產或銀行沒有 GPU</span></div>
+    </div></div>
+  </div>
+
+  <div class="root"><span>大富翁</span><span>AI 通識教育</span></div>
+
+  <div class="side right">
+    <div class="group learn"><div class="branch">教育內容</div><div class="leaves">
+      <div class="leaf"><b>AI 基礎</b><span>運作原理與生成式 AI</span></div>
+      <div class="leaf"><b>AI 倫理</b><span>隱私、著作權、偏見</span></div>
+      <div class="leaf"><b>AI 永續</b><span>算力與能源</span></div>
+    </div></div>
+    <div class="group sdg"><div class="branch">SDGs</div><div class="leaves">
+      <div class="leaf"><b>SDG 4</b><span>優質教育</span></div>
+      <div class="leaf"><b>SDG 10</b><span>減少不平等</span></div>
+      <div class="leaf"><b>SDG 12</b><span>責任消費與生產</span></div>
+    </div></div>
+    <div class="group client"><div class="branch">操作與客戶端</div><div class="leaves">
+      <div class="leaf"><b>電腦網頁</b><span>主要客戶端，免安裝</span></div>
+      <div class="leaf"><b>WebCam</b><span>選配，辨識實體棋盤</span></div>
+      <div class="leaf"><b>實體配件</b><span>紙棋盤、棋子、GPU 紙幣</span></div>
+      <div class="leaf"><b>虛擬骰子</b><span>由系統擲骰並記錄</span></div>
+    </div></div>
+    <div class="group system"><div class="branch">系統架構</div><div class="leaves">
+      <div class="leaf"><b>前端</b><span>Next.js、TypeScript</span></div>
+      <div class="leaf"><b>影像辨識</b><span>四角定位、棋子格位</span></div>
+      <div class="leaf"><b>遊戲邏輯</b><span>狀態機判定規則</span></div>
+      <div class="leaf"><b>資料層</b><span>JSON、localStorage</span></div>
+    </div></div>
+    <div class="group gain"><div class="branch">預期效益</div><div class="leaves">
+      <div class="leaf"><b>學習面</b><span>在情境題中理解 AI</span></div>
+      <div class="leaf"><b>互動面</b><span>面對面討論與競爭</span></div>
+      <div class="leaf"><b>社會面</b><span>低成本，人人可用</span></div>
+    </div></div>
+  </div>
+</div>
+<script>
+  // 連線：依排版後的位置畫曲線，增減節點時不必手動改座標。
+  if (new URLSearchParams(location.search).has("wide")) document.body.classList.add("wide");
+  document.fonts.ready.then(() => {
+    const svg = document.querySelector(".lines");
+    const base = svg.getBoundingClientRect();
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2, cx: r.left - base.left + r.width / 2 };
+    };
+    const curve = (x1, y1, x2, y2, color, width) => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const mid = (x1 + x2) / 2;
+      path.setAttribute("d", `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", color);
+      path.setAttribute("stroke-width", width);
+      svg.append(path);
+    };
+    const root = box(document.querySelector(".root"));
+    for (const group of document.querySelectorAll(".group")) {
+      const left = group.closest(".left") !== null;
+      const color = getComputedStyle(group).getPropertyValue("--c").trim();
+      const branch = box(group.querySelector(".branch"));
+      curve(root.cx, root.y, left ? branch.r : branch.l, branch.y, color, 4);
+      for (const leaf of group.querySelectorAll(".leaf")) {
+        const b = box(leaf);
+        curve(left ? branch.l : branch.r, branch.y, left ? b.r : b.l, b.y, color, 1.75);
+      }
+    }
+    document.body.dataset.ready = "true";
+  });
+</script>
+</body>
+</html>

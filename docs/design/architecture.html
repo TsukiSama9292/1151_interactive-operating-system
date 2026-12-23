@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>系統架構圖</title>
+<!-- 直式供企劃書使用；網址加 ?wide 會切成橫式，供簡報使用。 -->
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #fff; }
@@ -231,6 +232,42 @@
   }
   .dev .chip .t { font-size: 17px; font-weight: 600; }
   .dev .chip .s { font-size: 12.5px; color: #60707b; }
+
+  /* 橫式：分層在左、資料層與開發工具在右，字級放大供投影閱讀。 */
+  .wide .canvas { width: 1500px; height: 700px; }
+  .wide .layer { left: 16px; width: 1010px; height: 136px; }
+  .wide .layer .tab { width: 160px; height: 136px; }
+  .wide .layer .tab .num { font-size: 16px; }
+  .wide .layer .tab .name { font-size: 24px; }
+  .wide .layer .cards { left: 178px; right: 18px; top: 18px; gap: 14px; }
+  .wide .card { height: 97px; }
+  .wide .card .t { font-size: 24px; }
+  .wide .card .s { font-size: 18px; }
+  .wide .physical { top: 14px !important; }
+  .wide .input { top: 192px !important; }
+  .wide .core { top: 370px !important; }
+  .wide .present { top: 548px !important; }
+  .wide .arrow { left: 580px; }
+  .wide .arrow .label { font-size: 18px; top: 7px; }
+  .wide .physical + .arrow { top: 151px !important; }
+  .wide .input + .arrow { top: 329px !important; }
+  .wide .core + .arrow { top: 507px !important; }
+  .wide .side { left: 1110px; top: 314px; width: 374px; height: 370px; }
+  .wide .side .tab { width: 374px; height: 56px; font-size: 24px; }
+  .wide .side .stack { top: 70px; }
+  .wide .side .card { height: 88px; }
+  .wide .side .card .t { font-size: 22px; }
+  .wide .side .card .s { font-size: 17px; }
+  .wide .link { left: 1026px; top: 429px; width: 84px; }
+  .wide .link svg { width: 84px; }
+  .wide .link .label { left: 0; top: -26px; width: 84px; font-size: 18px; }
+  .wide .dev { left: 1110px; top: 14px; width: 374px; height: 276px; }
+  .wide .dev .head { font-size: 20px; top: 12px; }
+  .wide .dev .head span { display: block; margin: 0; font-size: 15px; }
+  .wide .dev .chips { top: 72px; left: 14px; right: 14px; flex-direction: column; gap: 8px; }
+  .wide .dev .chip { flex: none; height: 58px; flex-direction: row; gap: 12px; }
+  .wide .dev .chip .t { font-size: 20px; }
+  .wide .dev .chip .s { font-size: 16px; }
 </style>
 </head>
 <body>
@@ -276,7 +313,7 @@
   <div class="layer core" style="top:352px;">
     <div class="tab"><span class="num">03</span><span class="name">遊戲核心</span></div>
     <div class="cards">
-      <div class="card"><div class="t">回合與移動</div><div class="s">擲骰、前進</div></div>
+      <div class="card"><div class="t">回合與移動</div><div class="s">虛擬骰子、前進</div></div>
       <div class="card"><div class="t">格子事件</div><div class="s">答題／抽卡</div></div>
       <div class="card"><div class="t">GPU 結算</div><div class="s">破產與勝負</div></div>
     </div>
@@ -314,7 +351,7 @@
 
   <div class="link">
     <div class="label">讀寫</div>
-    <svg width="36" height="18" viewBox="0 0 36 18">
+    <svg width="36" height="18" viewBox="0 0 36 18" preserveAspectRatio="none">
       <line x1="0" y1="9" x2="36" y2="9" stroke="#7a8e9b" stroke-width="2"/>
       <polygon points="0,3 0,15 9,9" fill="#7a8e9b"/>
       <polygon points="36,3 36,15 27,9" fill="#7a8e9b"/>
@@ -326,12 +363,14 @@
     <div class="head">開發輔助工具<span>離線使用，不屬於遊戲執行時的必要元件</span></div>
     <div class="chips">
       <div class="chip"><div class="t">ChatGPT</div><div class="s">題庫與卡牌草稿</div></div>
-      <div class="chip"><div class="t">SceneView</div><div class="s">3D／AR 原型</div></div>
       <div class="chip"><div class="t">OpenCode</div><div class="s">Vibe Coding</div></div>
-      <div class="chip"><div class="t">Mermaid</div><div class="s">心智圖</div></div>
+      <div class="chip"><div class="t">Mermaid</div><div class="s">圖表初稿確認</div></div>
     </div>
   </div>
 
 </div>
+<script>
+  if (new URLSearchParams(location.search).has("wide")) document.body.classList.add("wide");
+</script>
 </body>
 </html>
