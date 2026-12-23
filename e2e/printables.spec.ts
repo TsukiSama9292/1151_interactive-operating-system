@@ -57,5 +57,14 @@ test("列印素材頁在 1024×768 不橫向溢出，列印媒體只留素材", 
   await expect(page.locator(".print-actions")).toBeHidden();
   await expect(page.locator("svg[data-piece-number]").first()).toBeVisible();
   await expect(page.locator("svg[data-gpu-sheet]")).toBeVisible();
-  await expect(page.locator(".print-sheet-grid > .print-sheet").first()).toHaveCSS("page-break-after", "always");
+
+  // 省紙排版：四張展開圖同頁（彼此不換頁），整區結束才換頁；棋盤地圖、展開圖、GPU 紙片共 3 頁。
+  const nets = page.locator(".print-sheet-grid > .print-sheet");
+  await expect(nets).toHaveCount(4);
+  for (const net of await nets.all()) {
+    await expect(net).toHaveCSS("break-after", "auto");
+  }
+  await expect(page.locator(".print-section:has(> .print-sheet-grid)")).toHaveCSS("break-after", "page");
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(3);
 });
