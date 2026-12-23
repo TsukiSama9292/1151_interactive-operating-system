@@ -1,0 +1,125 @@
+# NOTICE — 第三方元件、素材與授權範圍
+
+大富翁 AI 通識教育（1151 互動式系統設計期末專案）
+Repository: <https://github.com/TsukiSama9292/1151_interactive-operating-system>
+
+Copyright (c) 2026 TsukiSama9292
+
+本檔案整理本專案散布物中的第三方元件、第三方素材與授權邊界。
+除 [LICENSE](LICENSE) 明確授予的 MIT 條款外，下列第三方內容仍依其各自授權條款提供。
+標示為「排除於 MIT 範圍」的項目，不得視為以 MIT 授權釋出。
+
+## 1. 授權範圍
+
+- **納入 MIT**：本專案原創的程式碼、測試、資料檔、原創文件、原創視覺素材與列印稿，
+  除個別檔案另有標示或本檔案另有列舉外，皆依 [LICENSE](LICENSE) 的 MIT 條款提供。
+- **第三方軟體與元件**：依其原本授權提供，清單見第 2、3 節。
+- **第三方或非開源素材**：依原本授權或僅供課堂展示，清單見第 4、5 節；
+  其中列為排除項者不屬於 MIT 授權範圍。
+- 素材的逐筆來源與授權登記以 `docs/legal/asset-licenses.md`、
+  `docs/legal/card-image-rights.md`、`src/data/assets.json`、
+  `src/data/card-assets.json`、`src/data/tile-art.json` 與
+  `src/data/board-map.json` 為準。
+
+## 2. 第三方套件（pnpm 相依套件）
+
+以下套件由 pnpm 依 `pnpm-lock.yaml` 安裝，不直接包含在本專案的原始碼版本庫中；
+各套件仍受其自身授權條款約束。
+
+| 套件 | 版本 | 授權 | 用途 |
+| --- | --- | --- | --- |
+| `next` | 16.5.1 | MIT | Web 框架（App Router） |
+| `react`、`react-dom` | 19.3.1 | MIT | 使用者介面 |
+| `three` | 0.187.0 | MIT | 3D 渲染與相機 AR 疊合 |
+| `@techstark/opencv-js` | 5.0.0-release.1 | Apache-2.0 | OpenCV.js 影像處理與 ArUco 辨識 |
+
+開發與測試工具（不安裝於正式執行映像）：
+
+| 套件 | 授權 |
+| --- | --- |
+| `@playwright/test` | Apache-2.0 |
+| `typescript` | Apache-2.0 |
+| `vitest`、`@vitejs/plugin-react` | MIT |
+| `eslint`、`eslint-config-next` | MIT |
+| `@testing-library/react`、`@testing-library/jest-dom`、`jsdom` | MIT |
+| `@types/node`、`@types/react`、`@types/react-dom`、`@types/three` | MIT |
+
+各套件的完整授權全文可於安裝後的 `node_modules/<套件>/LICENSE*` 查看。
+
+## 3. 隨專案散布的第三方程式碼與衍生資料
+
+| 內容 | 檔案 | 作者／來源 | 授權 |
+| --- | --- | --- | --- |
+| Draco GLTF 解碼器（wasm 與 JS fallback） | `public/assets/vendor/draco/draco_decoder.wasm`、`draco_decoder.js`、`draco_wasm_wrapper.js` | Google Draco team／three.js authors，取自 <https://github.com/mrdoob/three.js/tree/dev/examples/jsm/libs/draco> | Apache-2.0 |
+| ArUco `DICT_4X4_50` 字典位元圖樣（本專案使用之 ID 0–3、10–13） | `src/data/aruco-markers.json` | OpenCV 預定義字典衍生資料 | Apache-2.0 |
+
+Apache License 2.0 全文：<https://www.apache.org/licenses/LICENSE-2.0>
+
+## 4. 第三方 CC0 素材（3D 模型、HDRI 與貼圖）
+
+本專案 3D 場景使用下列以 CC0-1.0 釋出的素材；CC0 不要求署名，本專案仍逐筆登記來源。
+
+- **Quaternius**（<https://quaternius.com/>）：`public/assets/models/` 下的 3D 模型
+  （資料中心、圖書館、綠能設施、樹木、岩石、碼頭、小船、浮島與山脈等），
+  經 `trebeljahr/quaternius-showcase` 鏡像下載。
+- **Poly Haven**（<https://polyhaven.com/>）：`public/assets/env/aarfontein-sunrise-1k.hdr`
+  （Dario Barresi）與 `public/assets/textures/sand-*.jpg`（Rob Tuytel）。
+
+逐筆檔名、作者、來源 URL、下載日期與位元組數見 `docs/legal/asset-licenses.md`
+與 `src/data/assets.json`。CC0-1.0 全文：<https://creativecommons.org/publicdomain/zero/1.0/>。
+
+專案原創的格位插畫、棋盤地圖與列印稿（`public/assets/tiles/`、
+`public/assets/board-map.*`、`src/assets/`、`src/lib/printables.ts`）依
+`docs/legal/asset-licenses.md` 之原創宣告納入 MIT 範圍。
+
+## 5. 排除於 MIT 範圍的素材與文件
+
+以下項目**不屬於** MIT 授權範圍，請勿視為可自由商業利用或再散布的開源素材。
+
+### 5.1 範例人物模型（玩家 1–4）
+
+- 檔案：`public/assets/models/ar-characters/jensen_huang.glb`、`elon_musk.glb`、
+  `sam_altman.glb`、`dario_amodei.glb`
+- 來源：使用者提供的 `AR_quartet.zip`（黃仁勳、Elon Musk、Sam Altman、Dario Amodei 造型）
+- 權利狀態：未附開源授權，僅作為本專案課堂展示的造型範例；不宣稱 MIT、CC0 或任何開源授權。
+- 替換方式：缺檔時遊戲自動改用程序化探險員；公開散布或商業使用前應替換為自製或已授權模型。
+
+### 5.2 迷因卡牌圖片（21 張）
+
+- 檔案：`public/assets/cards/card-meme-01.webp` 至 `card-meme-21.webp`
+- 來源：以使用者提供的 `finish.zip` 卡面模板搭配 `src/data/cards.json` 烘焙；
+  卡面含網路流傳迷因／改圖，原始權利人未經查證。
+- 權利狀態：`src/data/card-assets.json` 標示為 `classroom-use`，僅供本專案課堂教學展示，
+  不宣稱可商業再利用或公開散布；不屬於 MIT 授權範圍。
+- 替換方式：收到權利通知或發現疑慮時，依 `docs/legal/card-image-rights.md` 替換或移除；
+  缺圖時卡牌面板以真實文字完成整個流程。
+
+### 5.3 課程文件與範本
+
+- `docs/proposal/archive/期末專題企劃書_原始範本.docx` 為課程提供的原始範本，
+  其範本權利屬原提供者，不納入 MIT；由團隊自行撰寫的企劃書文字內容依 MIT 提供，
+  但範本格式本身不主張為本專案原創。
+- `電腦網路工程 - 期末報告 額外.pdf` 為與本專案無關的另一課程報告，
+  非本專案作品且不納入 MIT；建議開源前自版本庫移除。
+
+## 6. 文件與研究引用
+
+- `docs/research/references.bib` 與相關文獻回顧僅引用第三方學術文獻；
+  被引用文獻本身與其摘要、圖表之著作權屬原作者與出版者，不因本專案 MIT 授權而改變。
+- 題庫與卡牌文案引用之公開資料來源記載於 `src/data/questions.json` 的 `source` 欄位與
+  `src/data/cards.json`；第三方網站內容不隨本專案以 MIT 釋出。
+
+## 7. 改作自第三方之 agent 技能文件
+
+`.agents/skills/` 部分內容改作自下列 MIT 授權專案；依 MIT 條款保留其著作權與授權聲明：
+
+- `mattpocock/skills`（<https://github.com/mattpocock/skills>）
+  — Copyright (c) 2026 Matt Pocock，MIT License。
+  本專案改作之技能：`codebase-design`、`code-review`、`grilling`、`implement`、
+  `setup-matt-pocock-skills`、`tdd`、`to-spec`、`to-tickets`。
+- `Leonxlnx/taste-skill`（<https://github.com/Leonxlnx/taste-skill>）
+  — Copyright (c) 2026 Leonxlnx，MIT License。
+  本專案收錄之技能：`design-taste-frontend`（依本專案需求調整部分內容）。
+
+其餘 `.agents/skills/` 內容為本專案自行撰寫或依專案需求改作。
+上述 MIT 授權條款與 [LICENSE](LICENSE) 之 MIT 條款相同。
