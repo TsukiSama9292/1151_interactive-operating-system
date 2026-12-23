@@ -931,6 +931,34 @@ test("命運卡負效果扣至破產：套用後立即結束並結算勝負", as
   expect(errors).toEqual([]);
 });
 
+test("銀行沒有 GPU 可以發放時立即結算，結束面板說明原因", async ({ page }) => {
+  const errors = watchErrors(page);
+  // 植入：銀行只剩 1 GPU（p1 3、p2 26），p1 答對即把銀行領空。
+  await seedState(page, (state) => {
+    const blank = { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } };
+    state.players = [
+      { id: "p1", name: "玩家 1", gpu: 3, position: 0, skipTurns: 0, stats: structuredClone(blank) },
+      { id: "p2", name: "玩家 2", gpu: 26, position: 0, skipTurns: 0, stats: structuredClone(blank) },
+    ];
+  });
+
+  await playQuizTile(page, 1);
+  const quiz = page.getByRole("dialog");
+  const question = questionForText((await quiz.getByRole("heading", { level: 2 }).textContent()) ?? "");
+  await quiz.getByRole("button", { name: new RegExp(`^${question.correctOptionId}．`) }).click();
+  await quiz.getByRole("button", { name: "送出答案" }).click();
+  await quiz.getByRole("button", { name: "繼續" }).click();
+
+  await expect(page.getByRole("heading", { name: "遊戲結束" })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole("dialog")).toContainText("銀行沒有 GPU 可以發放了，立即結算");
+  await expect(page.locator(".banner")).toContainText("銀行沒有 GPU 可以發放了，遊戲結束");
+  const after = await readSave(page);
+  expect(after.phase).toBe("GAME_OVER");
+  expect(after.bank).toBe(0);
+  expect(after.winnerIds).toEqual(["p2"]);
+  expect(errors).toEqual([]);
+});
+
 test("離線操作：套件已本機安裝，斷網仍能完成一回合", async ({ page, context }) => {
   const errors = watchErrors(page);
   await freshGame(page);

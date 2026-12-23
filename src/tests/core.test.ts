@@ -3,7 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   PHASE, createGame, canRoll, rollDice, movePlayer, triggerTile,
-  resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn, gpuCensus,
+  resolveQuiz, resolveCard, rankPlayers, attachBoard, passSkippedTurn, gpuCensus, gameOverReason,
 } from "../lib/core";
 import { config, board, questions, cards } from "../lib/data";
 
@@ -626,6 +626,60 @@ test("卡牌正向截斷與負向繳回都走銀行", () => {
   assert.ok(trunc.log.some((line: string) => line.includes("銀行 GPU 已發完")));
   assert.match(trunc.banner ?? "", /\+1 GPU/);
   assert.match(trunc.banner ?? "", /銀行 GPU 已發完/);
+});
+
+// ---------- 銀行沒有 GPU 可以發放 ----------
+
+// 讓銀行只剩 pool，其餘 GPU 放在另一位玩家身上（目前玩家維持初始量）。
+function drainBankTo(state: any, pool: number) {
+  const s = structuredClone(state);
+  return setGpu(s, 1, config.gpuTotal - pool - s.players[0].gpu);
+}
+
+test("銀行沒有 GPU 可以發放時立即結算（答題、事件、抽卡），GPU 最多者獲勝", () => {
+  const start = (tile: number, pool: number) =>
+    triggerTile(rollTo(drainBankTo(newGame(), pool), tile), { board, questions, cards, config });
+
+  // 銀行剩 1、基礎題 +1：剛好發到 0 也要結算。
+  const quiz = start(1, 1);
+  const byQuiz = resolveQuiz(quiz, { given: answerOf(quiz), config });
+  // 事件格 +2，銀行只剩 1：先撥剩餘再結束。
+  const byEvent = start(2, 1);
+  const cardState = structuredClone(start(5, 2));
+  cardState.pending.card = withFixedEffect(cardState.pending.card, 2);
+  const byCard = resolveCard(cardState, { config });
+
+  for (const done of [byQuiz, byEvent, byCard]) {
+    assert.equal(done.bank, 0);
+    assert.equal(done.phase, PHASE.OVER);
+    assert.equal(done.pending, null);
+    assert.deepEqual(done.winnerIds, ["p2"]);
+    assert.equal(done.turnIndex, 0, "結束時不換手");
+    assert.match(done.banner, /\+\d GPU/, "橫幅保留本次效果");
+    assert.match(done.banner, /銀行沒有 GPU 可以發放了，遊戲結束/);
+    assert.equal(gpuTotalOf(done), config.gpuTotal);
+    assert.match(gameOverReason(done), /銀行/);
+  }
+});
+
+test("銀行還有 GPU 時，遊戲照常換手", () => {
+  const left = triggerTile(rollTo(drainBankTo(newGame(), 3), 2), { board, questions, cards, config });
+  assert.equal(left.bank, 1);
+  assert.equal(left.phase, PHASE.WAIT_ROLL);
+  assert.equal(left.turnIndex, 1);
+
+  const quiz = triggerTile(rollTo(drainBankTo(newGame(), 1), 1), { board, questions, cards, config });
+  const paid = resolveQuiz(quiz, { given: wrongAnswerOf(quiz), config });
+  assert.equal(paid.bank, 1 + config.wrongPenalty);
+  assert.equal(paid.phase, PHASE.WAIT_ROLL);
+});
+
+test("有人破產時，結束原因顯示破產", () => {
+  const quiz = triggerTile(rollTo(setGpu(newGame(), 0, 1), 1), { board, questions, cards, config });
+  const done = resolveQuiz(quiz, { given: wrongAnswerOf(quiz), config });
+  assert.equal(done.phase, PHASE.OVER);
+  assert.match(done.banner, /破產/);
+  assert.match(gameOverReason(done), /A.*破產/);
 });
 
 test("總量不變式：連續操作後玩家總和＋銀行恆為 30、玩家不為負", () => {

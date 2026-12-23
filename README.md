@@ -2,8 +2,8 @@
 
 結合**實體桌遊、WebCam 辨識與 AR 疊合**的 AI 通識教材。主畫面是 Three.js 立體棋盤島嶼，
 2–4 位玩家輪流擲骰前進，在題目格回答分級 AI 題目（+1／+2／+3）、踩事件格增減 GPU、
-抽機會／命運卡，以 GPU 結算勝負。全場固定 30 GPU 銀行制、每人初始 3 GPU，任一玩家歸零破產
-立即結束。對象為高中、大學與非資工背景的社會人士，呼應 SDG 4、10、12。
+抽機會／命運卡，以 GPU 結算勝負。全場固定 30 GPU 銀行制、每人初始 3 GPU。
+任一玩家破產，或銀行沒有 GPU 可以發放，都會立即結算。對象為高中、大學與非資工背景的社會人士，呼應 SDG 4、10、12。
 
 主畫面同時提供完整 **2D 棋盤降級**、**小地圖** 與可選的 **相機 AR 視圖**：按下「開啟相機」後，
 系統以棋盤四角 ArUco 標記對位，將同一套 3D 內容疊在實體棋盤上；攝影機畫面只留在瀏覽器記憶體，
@@ -23,7 +23,7 @@
 - **21 張機會／命運卡**：每張只有固定 GPU 效果，沒有選項或額外危機計量表；卡面圖片缺失時仍可
   以純文字完成抽卡與結算。
 - **3D 主視角與相機 AR**：立體棋盤可旋轉、縮放與跟隨代表物；相機模式支援四角定位、代表物辨識、
-  骰子落點比對，以及可自由開關、旋轉與點格的 AR 3D 小窗。
+  虛擬骰子落點比對，以及可自由開關、旋轉與點格的 AR 3D 小窗。
 - **完整列印素材**：`/print` 一次產出 A4 三頁（棋盤地圖、玩家代表物展開圖、30 張 GPU 紙片）；
   另附 50×50 cm 大圖 `board-layout.svg`／`.pdf`。
 - **無障礙與隱私**：主要流程可用鍵盤操作，尊重 `prefers-reduced-motion`；WebGL 或攝影機不可用時
@@ -63,8 +63,8 @@ pnpm run dev                 # http://localhost:3100
 pnpm run dev:restart         # 停止既有 dev server 後重新啟動
 pnpm run dev:stop            # 只停止 dev server
 pnpm run build && pnpm start # 正式建置並啟動（http://localhost:3100）
-pnpm run test                # Vitest（380 項）
-pnpm run e2e                 # Playwright（30 情境；首次先 pnpm exec playwright install chromium）
+pnpm run test                # Vitest（384 項）
+pnpm run e2e                 # Playwright（31 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
 ```
@@ -134,10 +134,10 @@ soffice --headless --norestore --convert-to pdf --outdir src/assets src/assets/b
 
 ## 驗證與已知限制
 
-- `pnpm run test` 覆蓋 **380 項** Vitest；`pnpm run e2e` 覆蓋 **30 情境**（含工具鏈首頁）；
+- `pnpm run test` 覆蓋 **384 項** Vitest；`pnpm run e2e` 覆蓋 **31 情境**（含工具鏈首頁）；
   typecheck、lint、build 與 `pre-commit run --all-files` 皆為必要檢查。
 - E2E 涵蓋 3D 主視角、擲骰與自動走格、跳過／減少動態、撤回、小地圖、2D 降級、假 CV 全流程、
-  相機 AR 開關與權限失敗指引、列印素材頁、暫停與入監、2 人／4 人破產結算與離線操作。
+  相機 AR 開關與權限失敗指引、列印素材頁、暫停與入監、2 人／4 人破產結算、銀行沒有 GPU 時結算與離線操作。
 - `?fakeCv=1` 是測試接縫（`?fakeCvTile=<格位>` 可強制錯誤落點以驗證手動確認），不是真實辨識。
 - 真實 ArUco 辨識已用 3D 虛擬攝影機驗證：`pnpm run demo:cv` 會擲骰、以 Three.js 渲染棋盤、
   用 Chromium 假攝影機餵入 Y4M，確認 App 辨識 7 個標記、完成四角定位並依骰子點數自動移動；

@@ -63,6 +63,21 @@ function stateWithAttempts(): GameState {
   } as unknown as GameState;
 }
 
+describe("遊戲結束面板：說明結束原因", () => {
+  test("玩家破產與銀行沒有 GPU 顯示不同原因", () => {
+    const bankEmpty = stateWithAttempts();
+    bankEmpty.bank = 0;
+    const { unmount } = render(<GameOverPanel state={bankEmpty} questions={QUESTIONS} onClose={() => {}} />);
+    expect(screen.getByText("銀行沒有 GPU 可以發放了，立即結算。")).toBeTruthy();
+    unmount();
+
+    const bankrupt = stateWithAttempts();
+    bankrupt.players[0].gpu = 0;
+    render(<GameOverPanel state={bankrupt} questions={QUESTIONS} onClose={() => {}} />);
+    expect(screen.getByText("玩家 1 破產了，立即結算。")).toBeTruthy();
+  });
+});
+
 describe("遊戲結束面板：直接看答案不計入錯題與主題分母", () => {
   test("錯題回顧只列真正答錯者；主題表現分母排除 revealed", () => {
     render(<GameOverPanel state={stateWithAttempts()} questions={QUESTIONS} onClose={() => {}} />);

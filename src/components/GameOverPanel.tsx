@@ -1,6 +1,6 @@
 "use client";
 
-import { rankPlayers } from "../lib/core";
+import { gameOverReason, rankPlayers } from "../lib/core";
 import { correctAnswerText, optionLabel } from "../lib/ui";
 import type { GameState, Question } from "../lib/types";
 import GpuChip from "./GpuChip";
@@ -14,6 +14,7 @@ interface GameOverPanelProps {
 
 export default function GameOverPanel({ state, questions, onClose }: GameOverPanelProps) {
   const ranking = rankPlayers(state);
+  const reason = gameOverReason(state);
   const dialog = useDialogFocus();
   const byId = new Map(questions.map((q) => [q.id, q]));
   const totalWagers = state.players.reduce((sum, player) => sum + (player.stats.wagers?.double ?? 0), 0);
@@ -28,6 +29,7 @@ export default function GameOverPanel({ state, questions, onClose }: GameOverPan
     <div className="modal">
       <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="over-title" ref={dialog}>
         <h2 id="over-title">遊戲結束</h2>
+        {reason && <p>{reason}</p>}
         <ol className="log">
           {ranking.map((row: { ids: string[]; name: string; gpu: number; correct: number }, index: number) => {
             const names = row.ids

@@ -2,7 +2,7 @@
 // 所有函式回傳「新的 state」（structuredClone），不修改輸入。
 // 遊戲數值一律由呼叫者從 data/*.json 傳入，本檔不硬編。
 // 流程：WAIT_ROLL → MOVING → TRIGGER_TILE →（QUIZ／CARD 為其子狀態）
-// → settle() 完成 SETTLE 並換手 → WAIT_ROLL；破產 → GAME_OVER。
+// → settle() 完成 SETTLE 並換手 → WAIT_ROLL；玩家破產或銀行沒有 GPU → GAME_OVER。
 // QUIZ/CARD 是 TRIGGER_TILE 等待玩家輸入的細分，不是獨立的合法轉移起點。
 import { correctAnswerText, isCorrectAnswer } from "./ui";
 import type { QuizAttempt } from "./types";
@@ -358,7 +358,7 @@ export function resolveCard(state: any, { config }: any) {
 
 // ---------- 結算與勝負 ----------
 
-// 破產結束：立即 GAME_OVER，依 GPU → 答對題數排名；待處理事件清空。
+// 遊戲結束（玩家破產或銀行沒有 GPU）：立即 GAME_OVER，依 GPU → 答對題數排名；待處理事件清空。
 function endGame(next: any, message: string) {
   next.phase = PHASE.OVER;
   next.pending = null;
@@ -381,7 +381,19 @@ export function settle(state: any, config: any) {
     return endGame(next, `${p.name} 破產，遊戲結束`);
   }
 
+  // 銀行沒有 GPU 可以發放了，立即結算；橫幅先保留這次的效果，再說明結束原因。
+  if (next.bank <= 0) {
+    return endGame(next, `${next.banner ? `${next.banner} ` : ""}銀行沒有 GPU 可以發放了，遊戲結束`);
+  }
+
   return advanceTurn(next);
+}
+
+// 結束原因（給結算面板）：由最終狀態推導，不另存欄位。
+export function gameOverReason(state: any) {
+  const bankrupt = state.players.filter((p: any) => p.gpu <= 0).map((p: any) => p.name);
+  if (bankrupt.length > 0) return `${bankrupt.join("、")} 破產了，立即結算。`;
+  return state.bank <= 0 ? "銀行沒有 GPU 可以發放了，立即結算。" : "";
 }
 
 // 依序比較：GPU → 答對題數；同分合併
