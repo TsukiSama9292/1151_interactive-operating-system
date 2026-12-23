@@ -1,6 +1,7 @@
 // Vitest：文件契約 — 文件寫的指令、數字與限制要和實際可下的指令一致
 import { expect, test } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
+import { PIECE_EDGE_MM } from "../lib/printables";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
@@ -52,11 +53,11 @@ test("本機 dev／start 固定 3100，且 lock 防護與文件一致", () => {
   expect(read("README.md")).toContain("pnpm start");
 });
 
-test("文件標示目前的 371 項測試，且無過期數字與舊限制", () => {
+test("文件標示目前的 380 項測試，且無過期數字與舊限制", () => {
   for (const path of ["README.md", "docs/development/plan.md"]) {
     const text = read(path);
-    expect(text, `${path} 缺少目前的 371 項`).toContain("371 項");
-    expect(text, `${path} 仍有過期數字`).not.toContain("379 項");
+    expect(text, `${path} 缺少目前的 380 項`).toContain("380 項");
+    expect(text, `${path} 仍有過期數字`).not.toMatch(/37[19] 項/);
     expect(text, `${path} 缺少目前的 30 情境`).toContain("30 情境");
     expect(text, `${path} 仍有過期情境數`).not.toContain("28 情境");
     expect(text, `${path} 仍有「真實多標記辨識尚未驗證」的舊說法`).not.toMatch(
@@ -103,7 +104,8 @@ test("文件涵蓋 3D 主視角、小地圖、相機 AR 與列印素材頁", () 
       expect(text, `文件缺少「${term}」說明`).toContain(term);
     }
   }
-  expect(rules).toContain("40 mm");
+  expect(rules).toContain(`${PIECE_EDGE_MM} mm 立方體`);
+  expect(readme).toContain(`${PIECE_EDGE_MM} mm 立方體`);
   expect(rules).toContain("30×30 mm");
   expect(rules).toContain("ArUco 10～13");
   expect(existsSync("docs/proposal/implementation-conflicts.md")).toBe(true);

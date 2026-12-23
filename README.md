@@ -24,7 +24,7 @@
   以純文字完成抽卡與結算。
 - **3D 主視角與相機 AR**：立體棋盤可旋轉、縮放與跟隨代表物；相機模式支援四角定位、代表物辨識、
   骰子落點比對，以及可自由開關、旋轉與點格的 AR 3D 小窗。
-- **完整列印素材**：`/print` 一次產出 A4 四頁（棋盤地圖、玩家代表物展開圖兩頁、30 張 GPU 紙片）；
+- **完整列印素材**：`/print` 一次產出 A4 三頁（棋盤地圖、玩家代表物展開圖、30 張 GPU 紙片）；
   另附 50×50 cm 大圖 `board-layout.svg`／`.pdf`。
 - **無障礙與隱私**：主要流程可用鍵盤操作，尊重 `prefers-reduced-motion`；WebGL 或攝影機不可用時
   改用 2D 棋盤、滑鼠、方向鍵與手動選格，遊戲可完整玩完。
@@ -63,7 +63,7 @@ pnpm run dev                 # http://localhost:3100
 pnpm run dev:restart         # 停止既有 dev server 後重新啟動
 pnpm run dev:stop            # 只停止 dev server
 pnpm run build && pnpm start # 正式建置並啟動（http://localhost:3100）
-pnpm run test                # Vitest（371 項）
+pnpm run test                # Vitest（380 項）
 pnpm run e2e                 # Playwright（30 情境；首次先 pnpm exec playwright install chromium）
 pnpm run demo:cv             # 3D 虛擬攝影機驗證真 ArUco 辨識（需系統 ffmpeg）
 pnpm run typecheck && pnpm run lint
@@ -114,10 +114,10 @@ E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e
 
 ## 列印素材
 
-從主畫面右上角「列印素材」進入 `/print`，可一次印出 A4 彩色四頁：
+從主畫面右上角「列印素材」進入 `/print`，可一次印出 A4 彩色三頁：
 
-1. **棋盤地圖**：194 mm 滿寬的 2D 地圖與四角 ArUco 標記。
-2. **玩家代表物展開圖（兩頁）**：40 mm 立方體、黏合舌 7 mm，共四張；頂面為 ArUco 10～13。
+1. **棋盤地圖**：外框 194 mm（棋盤 166 mm，格距約 27.7 mm）的 2D 地圖與四角 ArUco 標記。
+2. **玩家代表物展開圖**：12 mm 立方體、黏合舌 2.5 mm，四張同印一頁；頂面為 ArUco 10～13。
 3. **GPU 紙片整版**：30 張 30×30 mm 紙片，1 張 ＝ 1 GPU，與全場 30 GPU 銀行制一致。
 
 請用 A4、180–200 g/m² 卡紙彩色列印（勿選灰階），並選「實際大小（100%）」。
@@ -134,7 +134,7 @@ soffice --headless --norestore --convert-to pdf --outdir src/assets src/assets/b
 
 ## 驗證與已知限制
 
-- `pnpm run test` 覆蓋 **371 項** Vitest；`pnpm run e2e` 覆蓋 **30 情境**（含工具鏈首頁）；
+- `pnpm run test` 覆蓋 **380 項** Vitest；`pnpm run e2e` 覆蓋 **30 情境**（含工具鏈首頁）；
   typecheck、lint、build 與 `pre-commit run --all-files` 皆為必要檢查。
 - E2E 涵蓋 3D 主視角、擲骰與自動走格、跳過／減少動態、撤回、小地圖、2D 降級、假 CV 全流程、
   相機 AR 開關與權限失敗指引、列印素材頁、暫停與入監、2 人／4 人破產結算與離線操作。
