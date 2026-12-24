@@ -20,9 +20,11 @@
 
 Markdown 寫法
 -------------
-- ``##`` 標題必須與範本標題一一對應且順序相同（編號由範本自動產生，不用寫）。
+- ``##`` 標題必須與範本標題一一對應且順序相同（編號由範本自動產生，不用寫）；
+  只有全文最後可以多一節 ``## 參考文獻``，沿用範本的標題格式接著編號。
 - ``## 題目：值`` 這類欄位把值寫在冒號後；兩個表格用 Markdown 表格，``<br>`` 為換段。
 - 其他章節可用段落與圖片；「（一）小標」與「姓名：」會與下一段同頁，「圖 1：…」為置中圖說。
+- 「[1] …, doi: 10.…」為 IEEE 參考文獻：編號凸排、靠左，``*刊名*`` 轉為斜體。
 
 PDF 需要 LibreOffice 與標楷體；沒有 Times New Roman 時由相同字寬的字型代替。
 """
@@ -61,6 +63,7 @@ CJK_FONT = "標楷體"
 LATIN_FONT = "Times New Roman"
 BODY_SIZE = Pt(12)
 FIRST_LINE_INDENT = Pt(24)  # 兩個字
+REFERENCE_INDENT = Pt(28)  # 容得下「[12]」
 MAX_IMAGE_WIDTH = Cm(16)
 MAX_IMAGE_HEIGHT = Cm(18.7)
 
@@ -68,9 +71,12 @@ HEADING_STYLE_ID = "a3"  # 範本的 List Paragraph，所有章節標題都用�
 FIELDS = ("題目", "教育科目", "使用對象")
 TABLES = ("組員資料及分工表", "SDGs相關性說明")
 
+REFERENCES = "參考文獻"  # 範本沒有、允許加在最後的章節
+
 IMAGE = re.compile(r"!\[(.*?)\]\((.*?)\)")
 SUBHEADING = re.compile(r"（[一二三四五六七八九十]+）[^。]{1,40}|[^\s，。：]{2,4}：")  # 「（一）小標」或心得的「姓名：」
 CAPTION = re.compile(r"圖\s*\d+\s*[：:].+")
+REFERENCE = re.compile(r"(\[\d+\])\s+(.+doi: 10\.\S+)")  # IEEE 書目
 
 
 class BuildError(RuntimeError):
@@ -121,16 +127,34 @@ def heading_key(text: str) -> str:
 # --- 填入 Word ------------------------------------------------------------------
 
 
-def add_text(paragraph: Paragraph, text: str) -> None:
+def add_text(
+    paragraph: Paragraph, text: str, *, cjk_font: str = CJK_FONT, italic: bool | None = None
+) -> None:
     run = paragraph.add_run(text)
     run.font.size = BODY_SIZE
+    run.font.italic = italic
     fonts = run._element.get_or_add_rPr().get_or_add_rFonts()
     for attribute in ("ascii", "hAnsi", "cs"):
         fonts.set(qn(f"w:{attribute}"), LATIN_FONT)
-    fonts.set(qn("w:eastAsia"), CJK_FONT)
+    fonts.set(qn("w:eastAsia"), cjk_font)
+
+
+def make_reference(doc, number: str, entry: str) -> Paragraph:
+    paragraph = doc.add_paragraph()
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT  # DOI 很長，左右對齊會把字距拉開
+    paragraph.paragraph_format.left_indent = REFERENCE_INDENT
+    paragraph.paragraph_format.first_line_indent = -REFERENCE_INDENT
+    # 全用西文字型，彎引號與「á」等字元才不會被 Word 當成全形中文字。
+    entry = entry.replace("doi: ", "doi:\u00a0")  # DOI 不與前綴拆成兩行
+    for index, part in enumerate(f"{number}\t{entry}".split("*")):
+        if part:
+            add_text(paragraph, part, cjk_font=LATIN_FONT, italic=True if index % 2 else None)
+    return paragraph
 
 
 def make_text(doc, text: str) -> Paragraph:
+    if reference := REFERENCE.fullmatch(text):
+        return make_reference(doc, *reference.groups())
     paragraph = doc.add_paragraph()
     if CAPTION.fullmatch(text):
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -180,10 +204,19 @@ def fill_template(doc, sections: list[tuple[str, list[tuple]]], image_dir: Path)
     headings = [p for p in doc.paragraphs if p.style.style_id == HEADING_STYLE_ID]
     expected = [heading_key(p.text) for p in headings]
     actual = [heading_key(title) for title, _ in sections]
+    if actual and actual[-1] == REFERENCES:
+        extra = Paragraph(deepcopy(headings[-1]._p), headings[-1]._parent)
+        for run in extra.runs[1:]:
+            run._r.getparent().remove(run._r)
+        extra.runs[0].text = REFERENCES
+        headings.append(extra)
+        expected.append(REFERENCES)
     if actual != expected:
         raise BuildError(f"Markdown 章節與範本不一致。\n  範本：{expected}\n  內容：{actual}")
 
     for heading, key, (title, blocks) in zip(headings, expected, sections):
+        if key == REFERENCES:
+            cursor.addnext(heading._p)  # 接在最後一節內容之後
         if key in FIELDS:
             # 用範本標題當前綴，標題括號內的冒號（如：數學科）才不會被誤認。
             value = title.removeprefix(heading.text.strip()).strip()

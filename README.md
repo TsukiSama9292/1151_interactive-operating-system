@@ -143,7 +143,7 @@ soffice --headless --norestore --convert-to pdf --outdir src/assets src/assets/b
   用 Chromium 假攝影機餵入 Y4M，確認 App 辨識 7 個標記、完成四角定位並依骰子點數自動移動；
   原理與重跑方式見 [虛擬攝影機驗證文件](docs/development/cv-virtual-camera.md)。
 - **實體印刷棋盤與真實鏡頭已實際玩過，但尚未在各種環境完整驗證**：我們用紙棋盤、紙棋子與實物攝影機
-  玩過並拍下[試玩影片](https://youtu.be/0i6Mmc57Ow8)；不同照明、鏡頭與場地還沒有逐一測試，
+  玩過並拍下[試玩影片](https://youtu.be/8kfh3kNrOSA)；不同照明、鏡頭與場地還沒有逐一測試，
   反光、陰影或手部遮擋仍可能影響辨識，這時可改用手動選格或關閉相機。
 - 驗收截圖位於 [docs/development/acceptance/](docs/development/acceptance/)（1600×1000 與 1024×768
   各涵蓋 3D 主視角、答題面板、虛擬攝影機 AR 與列印素材頁），由

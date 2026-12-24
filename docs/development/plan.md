@@ -9,7 +9,7 @@
 
 - [x] 專案文件重整（`docs/` 分層、AGENTS.md 生成管線）
 - [x] 品質閘門：pre-commit ＋ post-commit auto-push（`scripts/git-hooks/`）
-- [x] 研究背景文件：文獻回顧、研究設計、BibTeX（29 筆已查證文獻）
+- [x] 研究背景文件：文獻回顧、研究設計、BibTeX（40 筆已查證文獻）
 - [x] 舊原型（純 HTML/JS）完成並驗證核心、CV、AR 整合，已全部移植後移除
 - [x] **遷移工單 01**：pnpm＋Next.js＋TypeScript 工具鏈、Vitest／Testing Library／Playwright、HARD rules 重寫
 - [x] **遷移工單 02**：JSON 集中 `src/data/`、純函式集中 `src/lib/`、核心測試移植為 Vitest

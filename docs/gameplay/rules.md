@@ -173,3 +173,22 @@ WAIT_ROLL（擲骰）→ MOVING（走格）→ TRIGGER_TILE（答題／抽卡／
 
 `docs/research/` 的研究設計與量表文件**僅作文獻背景參考**，本 PoC **不執行**前後測問卷或
 學習成效分析；答題統計只作為課堂反思與學習診斷的參考，題目 `topic` 欄位供日後延伸評量使用。
+
+### 遊戲機制對應的文獻
+
+編號與[企劃書](../proposal/期末專題企劃書.md)的 IEEE 參考文獻相同，key 對應 [`references.bib`](../research/references.bib)。
+
+| 編號 | 文獻 key | 對應的設計 |
+|---|---|---|
+| [1] | `connollyEtAl2012` | 以遊戲作為 AI 通識教材 |
+| [2] | `wuEtAl2013` | AR 模式只保留棋盤、棋子、骰子與回合提示 |
+| [3] | `cuendetEtAl2013` | 完全線上／AR 兩種玩法可隨時切換；畫面只顯示當下需要的資訊 |
+| [4] | `daiEtAl2026` | 四選一的生活情境題 |
+| [5] | `sungHwang2013` | 作答前可一起討論 |
+| [6] | `woutersVanOostendorp2013` | 每題附文字提示與教學影片 |
+| [7] | `barzilaiBlau2014` | 作答前就能開啟提示 |
+| [8] | `ibanezDelgadoKloos2018` | AR 模式同樣提供提示與解析 |
+| [9] | `connellPenskyEtAl2026` | 作答後立即顯示解析與資料來源 |
+| [10] | `shenEtAl2026` | 倫理題從基礎題就開始出現 |
+| [11] | `darvishiEtAl2024` | 「不用了，我現在有 ChatGPT」命運卡的說明 |
+| [12] | `allEtAl2016` | 日後評估學習成效的研究設計（本 PoC 未執行） |
