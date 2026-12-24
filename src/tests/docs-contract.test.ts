@@ -66,7 +66,7 @@ test("文件標示目前的 384 項測試，且無過期數字與舊限制", () 
   }
 });
 
-test("README 如實區分虛擬已驗證與實體尚未驗證", () => {
+test("README 如實區分虛擬已驗證與實體尚未完整驗證，且展示腳本跟上存檔版本", () => {
   const readme = read("README.md");
   expect(scripts["demo:cv"], "package.json 缺少 demo:cv 腳本").toBe(
     "node scripts/cv-demo/run.mjs"
@@ -79,6 +79,14 @@ test("README 如實區分虛擬已驗證與實體尚未驗證", () => {
   expect(readme).toContain("docs/development/cv-virtual-camera.md");
   expect(readme).toMatch(/實體印刷棋盤[^\n]*尚未[^\n]*驗證/);
   expect(readme).toContain("?fakeCv=1");
+
+  // 展示腳本直接寫入存檔；版本落後時 App 會丟棄存檔，腳本只會逾時而看不出原因。
+  const saveKey = read("src/lib/storage.ts").match(/const KEY = "(monopoly-ai-save-v\d+)"/)?.[1];
+  expect(saveKey, "storage.ts 找不到主存檔 key").toBeTruthy();
+  for (const path of ["scripts/cv-demo/run.mjs", "scripts/acceptance-shots.mjs"]) {
+    const used = [...new Set(read(path).match(/monopoly-ai-save-v\d+/g))];
+    expect(used, `${path} 的存檔 key 與 storage.ts 不一致`).toEqual([saveKey]);
+  }
 });
 
 test("玩法、README 與設計文件不再出現退場詞彙", () => {

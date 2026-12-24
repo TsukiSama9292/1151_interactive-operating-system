@@ -19,9 +19,11 @@ const GPU_TOTAL = JSON.parse(readFileSync("src/data/config.json", "utf8")).gpuTo
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const OUT = "docs/development/acceptance";
-const KEY = "monopoly-ai-save-v3";
+const KEY = "monopoly-ai-save-v4";
 const CAMERA_FILE = join(process.cwd(), "scripts/cv-demo/out/origin.y4m");
 const EXPECTED_SUMMARY = "棋盤四角 4/4 · 代表物 3";
+// 只影響截圖：假攝影機的裝置名稱是本機檔案的完整路徑，不可留在版控圖片裡；一併隱藏 Next.js 開發圖示。
+const SHOT_STYLE = ".camera-device select { color: transparent !important; } nextjs-portal { display: none !important; }";
 const VIEWPORTS = [
   { width: 1600, height: 1000, tag: "1600x1000" },
   { width: 1024, height: 768, tag: "1024x768" },
@@ -34,7 +36,7 @@ function player(id, name, gpu, position) {
     gpu,
     position,
     skipTurns: 0,
-    stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], choices: [], crises: { total: 0, success: 0 }, wagers: { double: 0, correct: 0, wrong: 0 } },
+    stats: { correct: 0, wrong: 0, topics: {}, wrongIds: [], attempts: [], wagers: { double: 0, correct: 0, wrong: 0 } },
   };
 }
 
@@ -61,7 +63,6 @@ function seedState(phase, dice) {
     banner: null,
     log: [],
     winnerIds: [],
-    sharedRisk: 0,
     boardSize: 20,
     savedAt: Date.now(),
   };
@@ -81,7 +82,7 @@ async function seed(page, state, url = BASE) {
 }
 
 async function shot(page, name) {
-  await page.screenshot({ path: join(OUT, `${name}.png`) });
+  await page.screenshot({ path: join(OUT, `${name}.png`), style: SHOT_STYLE });
 }
 
 async function waitAssetsSettled(page) {
@@ -95,6 +96,8 @@ async function mainView(page, tag) {
   await page.goto(HIGH_URL);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  // 「新遊戲」收在右上角的設定選單裡。
+  await page.getByRole("button", { name: "設定" }).click();
   await page.getByRole("button", { name: "新遊戲" }).click();
   await page.locator(".board-stage canvas").waitFor({ state: "visible", timeout: 20000 });
   await waitAssetsSettled(page);

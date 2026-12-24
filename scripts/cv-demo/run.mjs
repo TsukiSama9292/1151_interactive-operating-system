@@ -38,7 +38,7 @@ const DOCS_SHOTS = join(ROOT, "docs/development/cv-demo");
 const BOARD = JSON.parse(readFileSync(join(ROOT, "src/data/board.json"), "utf8"));
 const VISION = JSON.parse(readFileSync(join(ROOT, "src/data/vision.json"), "utf8"));
 
-const SAVE_KEY = "monopoly-ai-save-v3";
+const SAVE_KEY = "monopoly-ai-save-v4";
 const BASE_URL = process.env.CV_DEMO_BASE_URL ?? "http://127.0.0.1:3100";
 const FPS = 15;
 const DURATION = 4;
@@ -55,6 +55,8 @@ const EXPECTED = {
 };
 const EXPECTED_SUMMARY = `棋盤四角 ${EXPECTED.cornerTotal}/${EXPECTED.cornerTotal} · 代表物 ${EXPECTED.players}`;
 const SHOT_FRAME = Math.min(FRAME_COUNT - 1, Math.round(MOVE_END * FPS));
+// 只影響截圖：假攝影機的裝置名稱是本機檔案的完整路徑，不可留在版控圖片裡；一併隱藏 Next.js 開發圖示。
+const SHOT_STYLE = ".camera-device select { color: transparent !important; } nextjs-portal { display: none !important; }";
 const UPDATE_DOCS = process.argv.includes("--update-docs");
 // 靜態伺服器只開放場景需要的目錄，不把整個 repo（含 .env）曝露在 loopback。
 const ALLOWED_ROOTS = [
@@ -181,7 +183,16 @@ async function rollDice(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   try {
     await page.goto(BASE_URL);
+    // 「新遊戲」收在右上角的設定選單裡。
+    await page.getByRole("button", { name: "設定" }).click();
     await page.getByRole("button", { name: "新遊戲" }).click();
+    await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY, { timeout: 15000 });
+    // 新局的先手是隨機的；3D 場景裡會移動的是玩家 1 的代表物（標記 10），故固定由玩家 1 先擲骰。
+    await page.evaluate((key) => {
+      const saved = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...saved, turnIndex: 0 }));
+    }, SAVE_KEY);
+    await page.reload();
     await page.getByRole("button", { name: "擲骰" }).click();
     await page.waitForFunction(
       (key) => {
@@ -333,7 +344,7 @@ async function captureArOverlay(save) {
         { expected: EXPECTED_SUMMARY, hold: 400 },
         { timeout: 60000 }
       );
-      await page.screenshot({ path: join(OUT, "ar-overlay.png") });
+      await page.screenshot({ path: join(OUT, "ar-overlay.png"), style: SHOT_STYLE });
       const summary = (await page.locator(".camera-summary").textContent())?.trim() ?? "";
       // 留一張沒有事件面板遮擋的 AR 疊合畫面。
       const current = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY));
@@ -374,7 +385,7 @@ async function verifyAutoMove(save, target) {
         { timeout: 60000 }
       );
       await sleep(400);
-      await page.screenshot({ path: join(OUT, "after-move.png"), fullPage: true });
+      await page.screenshot({ path: join(OUT, "after-move.png"), fullPage: true, style: SHOT_STYLE });
       const finalSave = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY));
       return { summary, finalSave, consoleErrors };
     } catch (error) {

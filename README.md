@@ -114,7 +114,7 @@ E2E_BASE_URL=http://127.0.0.1:48080 pnpm run e2e
 
 ## 列印素材
 
-從主畫面右上角「列印素材」進入 `/print`，可一次印出 A4 彩色三頁：
+從主畫面右上角「設定」選單的「列印素材」進入 `/print`，可一次印出 A4 彩色三頁：
 
 1. **棋盤地圖**：外框 194 mm（棋盤 166 mm，格距約 27.7 mm）的 2D 地圖與四角 ArUco 標記。
 2. **玩家代表物展開圖**：12 mm 立方體、黏合舌 2.5 mm，四張同印一頁；頂面為 ArUco 10～13。
@@ -142,11 +142,12 @@ soffice --headless --norestore --convert-to pdf --outdir src/assets src/assets/b
 - 真實 ArUco 辨識已用 3D 虛擬攝影機驗證：`pnpm run demo:cv` 會擲骰、以 Three.js 渲染棋盤、
   用 Chromium 假攝影機餵入 Y4M，確認 App 辨識 7 個標記、完成四角定位並依骰子點數自動移動；
   原理與重跑方式見 [虛擬攝影機驗證文件](docs/development/cv-virtual-camera.md)。
-- **實體印刷棋盤與真實鏡頭尚未驗證**：紙張反光、照明、對焦、鏡頭畸變與遮擋仍需真人與器材實測；
-  虛擬驗證只證明程式管線正確，不代表實體環境可用。
+- **實體印刷棋盤與真實鏡頭已實際玩過，但尚未在各種環境完整驗證**：我們用紙棋盤、紙棋子與實物攝影機
+  玩過並拍下[試玩影片](https://youtu.be/0i6Mmc57Ow8)；不同照明、鏡頭與場地還沒有逐一測試，
+  反光、陰影或手部遮擋仍可能影響辨識，這時可改用手動選格或關閉相機。
 - 驗收截圖位於 [docs/development/acceptance/](docs/development/acceptance/)（1600×1000 與 1024×768
-  各涵蓋 3D 主視角、答題面板、虛擬攝影機 AR 與列印素材頁）；截圖為升級前後版本，最新一輪
-  AR 截圖待補。投影 2 公尺可讀性、50 cm 實際印製與真人實玩節奏尚未全面實測。
+  各涵蓋 3D 主視角、答題面板、虛擬攝影機 AR 與列印素材頁），由
+  `pnpm run acceptance:shots` 產生。投影 2 公尺可讀性、50 cm 大圖印製與真人實玩節奏尚未全面實測。
 - 玩家 1–4 的 3D 代表物使用「範例人物」GLB（`public/assets/models/ar-characters/`），
   隨專案版控供課堂造型展示；其授權狀態與替換方式見 [NOTICE](NOTICE)。
 
