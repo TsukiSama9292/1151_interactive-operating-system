@@ -12,6 +12,7 @@
 | `mindmap.png` | 高解析度輸出圖，已插入 `期末專題企劃書.docx` 的圖 1 |
 | `architecture.html` | 系統架構圖原稿（HTML＋CSS），同樣支援 `?wide` |
 | `architecture.png` | 高解析度輸出圖，已插入 `期末專題企劃書.docx` 的圖 2 |
+| `modes.html` | 兩種玩法比較圖原稿，直接輸出為企劃書圖 4（`docs/proposal/assets/image4.png`） |
 | `mindmap-tree.mmd` | Mermaid 初稿，只用來確認內容，不作為正式圖 |
 
 修改後重新輸出（同時更新企劃書用圖）：
@@ -26,7 +27,8 @@ node scripts/render_diagrams.mjs --wide <資料夾>   # 另外輸出簡報用橫
 - **根節點**：大富翁 AI 通識教育
 - **九大面向**：專案目標、教育內容、使用對象、SDGs、工具、操作與客戶端、遊戲內容、系統架構、預期效益
 - **工具**：ChatGPT（發想、題庫與卡牌草稿）、OpenCode（Vibe Coding）、Mermaid（圖表初稿確認）、Three.js（3D 棋盤與 AR 疊合）、OpenCV.js（ArUco 標記辨識）
-- **操作與客戶端**：電腦網頁、WebCam、實體配件、虛擬骰子
+- **使用對象**：高中、大學、社會人士；適合破冰、課間活動、招生等場合
+- **操作與客戶端**：完全線上模式、AR 模式、實體配件、虛擬骰子
 
 ## 現行介面與替代路徑
 

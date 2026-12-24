@@ -1,4 +1,4 @@
-// 把 docs/design 的心智圖與架構圖（HTML＋CSS）輸出成 PNG，並同步企劃書用圖。
+// 把 docs/design 的心智圖、架構圖與兩種玩法圖（HTML＋CSS）輸出成 PNG，並同步企劃書用圖。
 // 用法：node scripts/render_diagrams.mjs（需先 pnpm exec playwright install chromium）
 // 加 --wide <資料夾>：另外輸出簡報用的橫式圖到指定資料夾。
 import { copyFileSync, mkdirSync } from "node:fs";
@@ -15,6 +15,8 @@ if (wideAt > 0 && !wideDir) throw new Error("--wide 需要指定輸出資料夾"
 const jobs = [
   { html: "mindmap.html", png: join(design, "mindmap.png"), asset: "image1.png" },
   { html: "architecture.html", png: join(design, "architecture.png"), asset: "image2.png" },
+  // 只給企劃書用，沒有橫式版本，也不另外留一份 PNG 在 docs/design。
+  { html: "modes.html", png: join(root, "docs/proposal/assets/image4.png"), portraitOnly: true },
 ];
 
 const browser = await chromium.launch();
@@ -36,8 +38,8 @@ async function render(html, png, query = "") {
 try {
   for (const job of jobs) {
     await render(job.html, job.png);
-    copyFileSync(job.png, join(root, "docs/proposal/assets", job.asset));
-    if (wideDir) {
+    if (job.asset) copyFileSync(job.png, join(root, "docs/proposal/assets", job.asset));
+    if (wideDir && !job.portraitOnly) {
       mkdirSync(wideDir, { recursive: true });
       await render(job.html, join(wideDir, job.html.replace(".html", ".png")), "?wide");
     }

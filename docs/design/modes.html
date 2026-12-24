@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>兩種玩法</title>
+<!-- 企劃書圖 4；由 scripts/render_diagrams.mjs 輸出。 -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  .canvas {
+    width: 1000px; padding: 20px; background: #fff; color: #24313a;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+  }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .mode { border: 2px solid var(--c); border-radius: 14px; overflow: hidden; }
+  .online { --c: #2f6f8f; } .ar { --c: #4f8663; }
+  .head { padding: 14px 20px; background: var(--c); color: #fff; }
+  .head b { display: block; font-size: 25px; line-height: 1.35; }
+  .head span { font-size: 18px; }
+  .body { padding: 16px 20px 18px; }
+  .row { display: grid; grid-template-columns: 62px 1fr; gap: 12px; padding: 5px 0; font-size: 18px; line-height: 1.5; }
+  .row b { color: var(--c); }
+  .steps { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .card {
+    display: flex; align-items: center; gap: 12px; padding: 9px 14px; font-size: 18px; line-height: 1.4;
+    border-radius: 9px; background: color-mix(in srgb, var(--c) 10%, #fff);
+  }
+  .card i {
+    flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff;
+    font-style: normal; font-weight: 700; font-size: 16px; line-height: 28px; text-align: center;
+  }
+  .same {
+    margin-top: 20px; padding: 13px 20px; border-radius: 12px; background: #eef1f4;
+    font-size: 19px; line-height: 1.5; text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="modes">
+    <div class="mode online">
+      <div class="head"><b>完全線上模式</b><span>時間很趕，想馬上開始</span></div>
+      <div class="body">
+        <div class="row"><b>準備</b><span>一台電腦，不用列印、裁剪、組裝</span></div>
+        <div class="row"><b>走棋</b><span>3D 棋子自己走到骰子落點</span></div>
+        <div class="row"><b>適合</b><span>課間活動、破冰、招生攤位</span></div>
+        <div class="steps">
+          <div class="card"><i>1</i>打開網頁</div>
+          <div class="card"><i>2</i>選擇 2～4 人</div>
+          <div class="card"><i>3</i>按「擲骰」開始</div>
+        </div>
+      </div>
+    </div>
+    <div class="mode ar">
+      <div class="head"><b>AR 模式</b><span>時間允許，想圍著桌子玩</span></div>
+      <div class="body">
+        <div class="row"><b>準備</b><span>一台電腦、WebCam、列印好的配件</span></div>
+        <div class="row"><b>走棋</b><span>玩家移動紙棋子，鏡頭辨識</span></div>
+        <div class="row"><b>適合</b><span>正式課程、營隊、工作坊</span></div>
+        <div class="steps">
+          <div class="card"><i>1</i>列印、裁剪、組裝配件</div>
+          <div class="card"><i>2</i>架好 WebCam，拍到棋盤四個角</div>
+          <div class="card"><i>3</i>按「開啟相機」，再擲骰</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="same"><b>規則、題庫、卡牌和勝負完全相同</b>，同一局中可以隨時開關相機</div>
+</div>
+</body>
+</html>

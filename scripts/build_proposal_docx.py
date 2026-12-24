@@ -22,7 +22,7 @@ Markdown 寫法
 -------------
 - ``##`` 標題必須與範本標題一一對應且順序相同（編號由範本自動產生，不用寫）。
 - ``## 題目：值`` 這類欄位把值寫在冒號後；兩個表格用 Markdown 表格，``<br>`` 為換段。
-- 其他章節可用段落與圖片；「（一）小標」會與下一段同頁，「圖 1：…」為置中圖說。
+- 其他章節可用段落與圖片；「（一）小標」與「姓名：」會與下一段同頁，「圖 1：…」為置中圖說。
 
 PDF 需要 LibreOffice 與標楷體；沒有 Times New Roman 時由相同字寬的字型代替。
 """
@@ -69,7 +69,7 @@ FIELDS = ("題目", "教育科目", "使用對象")
 TABLES = ("組員資料及分工表", "SDGs相關性說明")
 
 IMAGE = re.compile(r"!\[(.*?)\]\((.*?)\)")
-SUBHEADING = re.compile(r"（[一二三四五六七八九十]+）[^。]{1,40}")
+SUBHEADING = re.compile(r"（[一二三四五六七八九十]+）[^。]{1,40}|[^\s，。：]{2,4}：")  # 「（一）小標」或心得的「姓名：」
 CAPTION = re.compile(r"圖\s*\d+\s*[：:].+")
 
 
@@ -195,6 +195,8 @@ def fill_template(doc, sections: list[tuple[str, list[tuple]]], image_dir: Path)
                 raise BuildError(f"「{key}」下方必須剛好是一個表格。")
             fill_table(Table(heading._p.getnext(), heading._parent), blocks[0][1], key)
         else:
+            if blocks:
+                heading.paragraph_format.keep_with_next = True  # 標題不單獨留在頁尾
             cursor = heading._p
             for kind, *args in blocks:
                 if kind == "table":
